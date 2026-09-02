@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Settings{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<!-- API Key for Chrome Extension -->
+<div class="card mb-6">
+    <div class="card-header">
+        <h2>🧩 Chrome Extension API Key</h2>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-4">Use this API key in the SetuSync Chrome extension to connect it to your account.</p>
+        <div class="form-group">
+            <label class="form-label">Your API Key</label>
+            <div style="display: flex; gap: 8px;">
+                <input type="text" class="form-input font-mono" value="{{ user.api_key or 'Not generated' }}" readonly id="apiKeyField" style="flex: 1;">
+                <button class="btn btn-outline btn-sm" onclick="copyApiKey()">📋 Copy</button>
+                <button class="btn btn-outline btn-sm" onclick="regenerateApiKey()">🔄 Regenerate</button>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label">App URL (for the extension)</label>
+            <input type="text" class="form-input" value="{{ app_url }}" readonly>
+        </div>
+    </div>
+</div>
+
+<!-- Change Password -->
+<div class="card mb-6">
+    <div class="card-header">
+        <h2>🔒 Change Password</h2>
+    </div>
+    <div class="card-body">
+        {% if password_success %}
+        <div class="alert alert-success">✅ Password changed successfully!</div>
+        {% endif %}
+        {% if password_error %}
+        <div class="alert alert-error">{{ password_error }}</div>
+        {% endif %}
+        <form method="post" action="/settings/password">
+            <div class="form-group">
+                <label class="form-label" for="current_password">Current Password</label>
+                <input type="password" id="current_password" name="current_password" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="new_password">New Password</label>
+                <input type="password" id="new_password" name="new_password" class="form-input" required minlength="6">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="confirm_password">Confirm New Password</label>
+                <input type="password" id="confirm_password" name="confirm_password" class="form-input" required>
+            </div>
+            <button type="submit" class="btn btn-primary">Update Password</button>
+        </form>
+    </div>
+</div>
+
+<!-- OpenRouter API Key -->
+<div class="card mb-6">
+    <div class="card-header">
+        <h2>🤖 OpenRouter API Key</h2>
+    </div>
+    <div class="card-body">
+        <p class="text-muted mb-4">This API key is used for AI-powered memo reading. Get one from <a href="https://openrouter.ai" target="_blank">openrouter.ai</a></p>
+        {% if api_success %}
+        <div class="alert alert-success">✅ API key updated!</div>
+        {% endif %}
+        <form method="post" action="/settings/apikey">
+            <div class="form-group">
+                <label class="form-label" for="openrouter_key">API Key</label>
+                <input type="password" id="openrouter_key" name="openrouter_key" class="form-input" 
+                       value="{{ masked_api_key }}" placeholder="sk-or-...">
+            </div>
+            <button type="submit" class="btn btn-primary">Save API Key</button>
+        </form>
+    </div>
+</div>
+
+<!-- Account Info -->
+<div class="card">
+    <div class="card-header">
+        <h2>ℹ️ Account Info</h2>
+    </div>
+    <div class="card-body">
+        <p><strong>Username:</strong> {{ user.username }}</p>
+        <p><strong>App Version:</strong> SetuSync v1.0</p>
+        <p><strong>Powered by:</strong> SetuOps</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function copyApiKey() {
+    const field = document.getElementById('apiKeyField');
+    navigator.clipboard.writeText(field.value).then(() => {
+        showToast('API key copied to clipboard!');
+    });
+}
+
+async function regenerateApiKey() {
+    if (!confirm('Are you sure? The old API key will stop working.')) return;
+    const response = await fetch('/settings/regenerate-key', { method: 'POST' });
+    const data = await response.json();
+    if (data.api_key) {
+        document.getElementById('apiKeyField').value = data.api_key;
+        showToast('New API key generated!');
+    }
+}
+</script>
+{% endblock %}

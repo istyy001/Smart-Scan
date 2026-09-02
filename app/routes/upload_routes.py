@@ -1,0 +1,169 @@
+import uuid
+import os
+from datetime import date, datetime
+
+from fastapi import APIRouter, Request, Depends, UploadFile, File, Form
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.auth import get_current_user
+from app.models import UploadBatch, SalesEntry, Customer
+from app.config import settings
+from app.services.ocr import extract_memo_data
+
+router = APIRouter()
+templates = Jinja2Templates(directory="templates")
+
+
+@router.get("/upload", response_class=HTMLResponse)
+async def upload_page(request: Request, db: Session = Depends(get_db)):
+    """Show the memo upload page."""
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    return templates.TemplateResponse("upload.html", {
+        "request": request,
+        "user": user,
+        "active_page": "upload",
+    })
+
+
+@router.post("/upload/process")
+async def process_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db)
+):
+    """Process an uploaded memo image with AI OCR."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    # Validate file type
+    allowed = {".jpg", ".jpeg", ".png", ".webp"}
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in allowed:
+        return JSONResponse({"error": "Only JPG, PNG, or WebP images are allowed"}, status_code=400)
+
+    # Save the uploaded file
+    batch_id = str(uuid.uuid4())
+    filename = f"{batch_id}{ext}"
+    filepath = os.path.join(settings.UPLOAD_DIR, filename)
+
+    contents = await file.read()
+    with open(filepath, "wb") as f:
+        f.write(contents)
+
+    # Run OCR
+    try:
+        ocr_result = await extract_memo_data(filepath)
+    except Exception as e:
+        return JSONResponse({
+            "error": f"OCR processing failed: {str(e)}",
+            "batch_id": batch_id
+        }, status_code=500)
+
+    # Parse date
+    memo_date_str = ocr_result.get("date", date.today().isoformat())
+    try:
+        memo_date = datetime.strptime(memo_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        memo_date = date.today()
+
+    # Create batch record
+    batch = UploadBatch(
+        id=batch_id,
+        memo_date=memo_date,
+        image_path=f"/uploads/{filename}",
+        status="PENDING",
+        entry_count=len(ocr_result.get("entries", [])),
+    )
+    db.add(batch)
+    db.commit()
+
+    return JSONResponse({
+        "batch_id": batch_id,
+        "date": memo_date.isoformat(),
+        "entries": ocr_result.get("entries", []),
+        "image_url": f"/uploads/{filename}",
+    })
+
+
+@router.post("/upload/commit")
+async def commit_entries(request: Request, db: Session = Depends(get_db)):
+    """Commit reviewed entries to the database."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    body = await request.json()
+    batch_id = body.get("batch_id", "")
+    entries_data = body.get("entries", [])
+    memo_date_str = body.get("date", date.today().isoformat())
+
+    try:
+        memo_date = datetime.strptime(memo_date_str, "%Y-%m-%d").date()
+    except ValueError:
+        memo_date = date.today()
+
+    saved_count = 0
+    for entry_data in entries_data:
+        # Auto-create or find customer
+        customer_name = entry_data.get("customer_name", "").strip()
+        if customer_name:
+            customer = db.query(Customer).filter(
+                Customer.name == customer_name
+            ).first()
+            if not customer:
+                customer = Customer(
+                    name=customer_name,
+                    address=entry_data.get("address", ""),
+                    ledger_page=entry_data.get("ledger_page", ""),
+                )
+                db.add(customer)
+                db.flush()
+            customer_id = customer.id
+        else:
+            customer_id = None
+
+        entry = SalesEntry(
+            date=memo_date,
+            serial_no=entry_data.get("serial_no", 0),
+            customer_name=customer_name,
+            address=entry_data.get("address", ""),
+            ledger_page=entry_data.get("ledger_page", ""),
+            vehicle_no=entry_data.get("vehicle_no", ""),
+            challan_no=str(entry_data.get("challan_no", "")),
+            brick_type=entry_data.get("brick_type", "1st Class"),
+            quantity=float(entry_data.get("quantity", 0)),
+            unit=entry_data.get("unit", "PIS"),
+            rate_with_fare=float(entry_data.get("rate_with_fare", 0)),
+            rate_without_fare=float(entry_data.get("rate_without_fare", 0)),
+            truck_fare=float(entry_data.get("truck_fare", 0)),
+            total_amount=float(entry_data.get("total_amount", 0)),
+            dispatch_point=entry_data.get("dispatch_point", "FACTORY"),
+            payment_type=entry_data.get("payment_type", "CASH"),
+            remarks=entry_data.get("remarks", ""),
+            batch_id=batch_id if batch_id else None,
+            customer_id=customer_id,
+        )
+        db.add(entry)
+        saved_count += 1
+
+    # Update batch status
+    if batch_id:
+        batch = db.query(UploadBatch).filter(UploadBatch.id == batch_id).first()
+        if batch:
+            batch.status = "COMMITTED"
+            batch.entry_count = saved_count
+
+    db.commit()
+
+    return JSONResponse({
+        "success": True,
+        "message": f"{saved_count} entries saved successfully!",
+        "count": saved_count,
+    })

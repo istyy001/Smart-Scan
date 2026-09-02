@@ -1,0 +1,312 @@
+/**
+ * SetuSync Upload Page — JavaScript
+ * Handles image upload, OCR processing, inline table editing, and commit flow.
+ */
+
+let currentBatchId = null;
+let entriesData = [];
+let selectedFile = null;
+
+// ==================== Upload Zone ====================
+
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+
+// Drag and drop
+uploadZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+});
+
+uploadZone.addEventListener('dragleave', () => {
+    uploadZone.classList.remove('dragover');
+});
+
+uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    const files = e.dataTransfer.files;
+    if (files.length > 0) handleFileSelect(files[0]);
+});
+
+// File input change
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
+});
+
+function handleFileSelect(file) {
+    // Validate
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!validTypes.includes(file.type)) {
+        showToast('Please select a JPG, PNG, or WebP image');
+        return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+        showToast('File is too large. Maximum 10MB.');
+        return;
+    }
+
+    selectedFile = file;
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        document.getElementById('previewImg').src = e.target.result;
+        document.getElementById('imagePreview').classList.remove('hidden');
+        uploadZone.classList.add('hidden');
+    };
+    reader.readAsDataURL(file);
+}
+
+// ==================== Process Image ====================
+
+async function processImage() {
+    if (!selectedFile) return;
+
+    // Show processing overlay
+    document.getElementById('processingOverlay').classList.add('active');
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try {
+        const response = await fetch('/upload/process', {
+            method: 'POST',
+            body: formData,
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Processing failed');
+        }
+
+        currentBatchId = data.batch_id;
+        entriesData = data.entries || [];
+
+        // Set date
+        document.getElementById('memoDate').value = data.date;
+
+        // Render the editable table
+        renderEntriesTable();
+
+        // Show Step 2
+        document.getElementById('step-upload').classList.add('hidden');
+        document.getElementById('step-review').classList.remove('hidden');
+        updateTotals();
+
+    } catch (error) {
+        alert('Error: ' + error.message);
+    } finally {
+        document.getElementById('processingOverlay').classList.remove('active');
+    }
+}
+
+// ==================== Render Editable Table ====================
+
+const BRICK_TYPES = ['1st Class', 'Picket', '2nd Class', 'Adhla', 'Macadam', 'Siptin', 'Rabish'];
+const UNITS = ['PIS', 'CFT'];
+const PAYMENT_TYPES = ['CASH', 'ADVANCE', 'K1'];
+
+function renderEntriesTable() {
+    const tbody = document.getElementById('entriesBody');
+    tbody.innerHTML = '';
+
+    entriesData.forEach((entry, index) => {
+        const tr = createEntryRow(entry, index);
+        tbody.appendChild(tr);
+    });
+
+    document.getElementById('entryCount').textContent = `${entriesData.length} entries`;
+}
+
+function createEntryRow(entry, index) {
+    const tr = document.createElement('tr');
+    tr.dataset.index = index;
+
+    tr.innerHTML = `
+        <td class="text-muted text-sm">${index + 1}</td>
+        <td><input class="cell-input" data-field="customer_name" value="${esc(entry.customer_name || '')}"></td>
+        <td><input class="cell-input" data-field="address" value="${esc(entry.address || '')}"></td>
+        <td><input class="cell-input" data-field="ledger_page" value="${esc(entry.ledger_page || '')}" style="width:60px;"></td>
+        <td><input class="cell-input" data-field="vehicle_no" value="${esc(entry.vehicle_no || '')}" style="width:80px;"></td>
+        <td><input class="cell-input" data-field="challan_no" value="${esc(entry.challan_no || '')}" style="width:70px;"></td>
+        <td>
+            <select class="cell-select" data-field="brick_type">
+                ${BRICK_TYPES.map(bt => `<option value="${bt}" ${entry.brick_type === bt ? 'selected' : ''}>${bt}</option>`).join('')}
+            </select>
+        </td>
+        <td><input class="cell-input" type="number" data-field="quantity" value="${entry.quantity || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
+        <td>
+            <select class="cell-select" data-field="unit" style="width:60px;">
+                ${UNITS.map(u => `<option value="${u}" ${entry.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
+            </select>
+        </td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="rate_with_fare" value="${entry.rate_with_fare || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="rate_without_fare" value="${entry.rate_without_fare || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="truck_fare" value="${entry.truck_fare || 0}" style="width:60px;"></td>
+        <td><input class="cell-input" type="number" data-field="total_amount" value="${entry.total_amount || 0}" style="width:90px; font-weight:600;"></td>
+        <td>
+            <select class="cell-select" data-field="payment_type">
+                ${PAYMENT_TYPES.map(pt => `<option value="${pt}" ${entry.payment_type === pt ? 'selected' : ''}>${pt}</option>`).join('')}
+            </select>
+        </td>
+        <td>
+            <button class="btn btn-ghost btn-sm" onclick="removeRow(${index})" title="Remove row" style="color: var(--danger);">✕</button>
+        </td>
+    `;
+
+    // Update data on input change
+    tr.querySelectorAll('.cell-input, .cell-select').forEach(input => {
+        input.addEventListener('change', () => {
+            const field = input.dataset.field;
+            let value = input.value;
+            if (input.type === 'number') value = parseFloat(value) || 0;
+            entriesData[index][field] = value;
+            updateTotals();
+        });
+    });
+
+    return tr;
+}
+
+function recalcRow(input) {
+    const tr = input.closest('tr');
+    const idx = parseInt(tr.dataset.index);
+    const qty = parseFloat(tr.querySelector('[data-field="quantity"]').value) || 0;
+    const rateWith = parseFloat(tr.querySelector('[data-field="rate_with_fare"]').value) || 0;
+    const rateWithout = parseFloat(tr.querySelector('[data-field="rate_without_fare"]').value) || 0;
+
+    // Auto-calculate total if rate_with_fare is set
+    const rate = rateWith > 0 ? rateWith : rateWithout;
+    const total = Math.round(qty * rate);
+    tr.querySelector('[data-field="total_amount"]').value = total;
+    entriesData[idx].quantity = qty;
+    entriesData[idx].rate_with_fare = rateWith;
+    entriesData[idx].rate_without_fare = rateWithout;
+    entriesData[idx].total_amount = total;
+    updateTotals();
+}
+
+function addRow() {
+    const newEntry = {
+        serial_no: entriesData.length + 1,
+        customer_name: '',
+        address: '',
+        ledger_page: '',
+        vehicle_no: '',
+        challan_no: '',
+        brick_type: '1st Class',
+        quantity: 0,
+        unit: 'PIS',
+        rate_with_fare: 0,
+        rate_without_fare: 0,
+        truck_fare: 0,
+        total_amount: 0,
+        dispatch_point: document.getElementById('defaultDispatch').value,
+        payment_type: 'CASH',
+    };
+    entriesData.push(newEntry);
+    renderEntriesTable();
+}
+
+function removeRow(index) {
+    entriesData.splice(index, 1);
+    renderEntriesTable();
+    updateTotals();
+}
+
+function updateTotals() {
+    const totalQty = entriesData.reduce((sum, e) => sum + (parseFloat(e.quantity) || 0), 0);
+    const totalAmt = entriesData.reduce((sum, e) => sum + (parseFloat(e.total_amount) || 0), 0);
+    document.getElementById('totalQty').innerHTML = `<strong>${formatNumber(totalQty)}</strong>`;
+    document.getElementById('totalAmount').innerHTML = `<strong>৳${formatNumber(totalAmt)}</strong>`;
+    document.getElementById('entryCount').textContent = `${entriesData.length} entries`;
+}
+
+// ==================== Commit Entries ====================
+
+async function commitEntries() {
+    if (entriesData.length === 0) {
+        showToast('No entries to save');
+        return;
+    }
+
+    const memoDate = document.getElementById('memoDate').value;
+    const dispatch = document.getElementById('defaultDispatch').value;
+
+    // Apply dispatch point to all entries
+    entriesData.forEach(e => {
+        if (!e.dispatch_point) e.dispatch_point = dispatch;
+    });
+
+    // Collect latest values from the table
+    const rows = document.querySelectorAll('#entriesBody tr');
+    rows.forEach((tr, index) => {
+        if (index < entriesData.length) {
+            tr.querySelectorAll('.cell-input, .cell-select').forEach(input => {
+                const field = input.dataset.field;
+                let value = input.value;
+                if (input.type === 'number') value = parseFloat(value) || 0;
+                entriesData[index][field] = value;
+            });
+        }
+    });
+
+    const commitBtn = document.getElementById('commitBtn');
+    commitBtn.disabled = true;
+    commitBtn.textContent = 'Saving...';
+
+    try {
+        const response = await fetch('/upload/commit', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                batch_id: currentBatchId,
+                date: memoDate,
+                entries: entriesData,
+            }),
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || 'Failed to save');
+        }
+
+        // Show success
+        document.getElementById('step-review').classList.add('hidden');
+        document.getElementById('step-success').classList.remove('hidden');
+        document.getElementById('successMessage').textContent =
+            `${data.count} entries have been saved to the database.`;
+
+    } catch (error) {
+        alert('Error: ' + error.message);
+        commitBtn.disabled = false;
+        commitBtn.textContent = '✅ Proceed — Save to Database';
+    }
+}
+
+// ==================== Helpers ====================
+
+function resetUpload() {
+    selectedFile = null;
+    currentBatchId = null;
+    entriesData = [];
+    fileInput.value = '';
+    document.getElementById('imagePreview').classList.add('hidden');
+    uploadZone.classList.remove('hidden');
+    document.getElementById('step-upload').classList.remove('hidden');
+    document.getElementById('step-review').classList.add('hidden');
+    document.getElementById('step-success').classList.add('hidden');
+}
+
+function esc(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML.replace(/"/g, '&quot;');
+}
+
+function formatNumber(n) {
+    return new Intl.NumberFormat('en-IN').format(Math.round(n));
+}

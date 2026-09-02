@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Party Ledger{% endblock %}
+{% block page_title %}Party Ledger{% endblock %}
+
+{% block header_actions %}
+{% if selected_customer %}
+<a href="/reports/export/ledger?customer={{ selected_customer }}" class="btn btn-outline btn-sm">📥 Export Excel</a>
+<button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Print</button>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="filter-bar">
+    <form method="get" action="/reports/ledger" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <label class="form-label" style="margin: 0;">Customer:</label>
+        <select name="customer" class="form-select" style="width: 250px;" onchange="this.form.submit()">
+            <option value="">— Select Customer —</option>
+            {% for c in customers %}
+            <option value="{{ c.name }}" {% if c.name == selected_customer %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label class="form-label" style="margin: 0;">From:</label>
+        <input type="date" name="start_date" class="form-input" value="{{ start_date }}" style="width: auto;">
+
+        <label class="form-label" style="margin: 0;">To:</label>
+        <input type="date" name="end_date" class="form-input" value="{{ end_date }}" style="width: auto;">
+
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+</div>
+
+{% if selected_customer %}
+<!-- Summary Stats -->
+<div class="stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom: 20px;">
+    <div class="stat-card">
+        <div class="stat-icon blue">📋</div>
+        <div class="stat-info">
+            <div class="stat-label">Total Transactions</div>
+            <div class="stat-value">{{ entries|length }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon amber">🧱</div>
+        <div class="stat-info">
+            <div class="stat-label">Total Quantity</div>
+            <div class="stat-value">{{ "{:,.0f}".format(total_quantity) }}</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">💰</div>
+        <div class="stat-info">
+            <div class="stat-label">Total Amount</div>
+            <div class="stat-value">৳{{ "{:,.0f}".format(total_amount) }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Ledger Table -->
+<div class="card">
+    <div class="card-header">
+        <h2>{{ selected_customer }}</h2>
+        <span class="text-muted text-sm">Complete transaction history</span>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if entries %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Brick Type</th>
+                        <th class="text-right">Quantity</th>
+                        <th class="text-right">Rate</th>
+                        <th class="text-right">Amount (৳)</th>
+                        <th>Payment</th>
+                        <th class="text-right">Running Balance (৳)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                    <tr>
+                        <td class="text-muted">{{ loop.index }}</td>
+                        <td>{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
+                        <td class="text-right">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                        <td class="text-right">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                        <td>
+                            {% if entry.payment_type == 'CASH' %}
+                                <span class="badge badge-green">Cash</span>
+                            {% elif entry.payment_type == 'ADVANCE' %}
+                                <span class="badge badge-amber">Advance</span>
+                            {% else %}
+                                <span class="badge badge-red">K-1</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-right"><strong>৳{{ "{:,.0f}".format(entry._running_balance) }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="3" class="text-right"><strong>TOTAL</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
+                        <td></td>
+                        <td class="text-right"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📒</div>
+            <h3>No transactions found</h3>
+            <p>No sales entries found for {{ selected_customer }} in the selected date range.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <div class="empty-state">
+            <div class="empty-icon">📒</div>
+            <h3>Select a customer</h3>
+            <p>Choose a customer from the dropdown above to view their ledger.</p>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

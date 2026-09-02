@@ -1,0 +1,189 @@
+"""API routes for the Chrome Extension + Settings page routes."""
+import os
+from fastapi import APIRouter, Request, Depends, Form
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.auth import (
+    get_current_user, verify_api_key, verify_password,
+    hash_password, generate_api_key
+)
+from app.models import SalesEntry, User
+from app.config import settings
+
+router = APIRouter()
+templates = Jinja2Templates(directory="templates")
+
+
+# ==================== Chrome Extension API ====================
+
+@router.get("/api/ext/entries")
+async def ext_get_entries(
+    request: Request,
+    date: str = None,
+    db: Session = Depends(get_db)
+):
+    """Get entries for the Chrome extension. Requires API key auth."""
+    api_key = request.headers.get("X-API-Key", "")
+    user = verify_api_key(api_key, db)
+    if not user:
+        return JSONResponse({"error": "Invalid API key"}, status_code=401)
+
+    from datetime import datetime, date as date_type
+
+    target_date = date_type.today()
+    if date:
+        try:
+            target_date = datetime.strptime(date, "%Y-%m-%d").date()
+        except ValueError:
+            pass
+
+    entries = db.query(SalesEntry).filter(
+        SalesEntry.date == target_date,
+        SalesEntry.synced_to_erp == False,
+    ).order_by(SalesEntry.serial_no).all()
+
+    return JSONResponse({
+        "date": target_date.isoformat(),
+        "entries": [
+            {
+                "id": e.id,
+                "customer_name": e.customer_name,
+                "address": e.address,
+                "challan_no": e.challan_no,
+                "brick_type": e.brick_type,
+                "quantity": e.quantity,
+                "unit": e.unit,
+                "rate_with_fare": e.rate_with_fare,
+                "rate_without_fare": e.rate_without_fare,
+                "truck_fare": e.truck_fare,
+                "total_amount": e.total_amount,
+                "dispatch_point": e.dispatch_point,
+                "payment_type": e.payment_type,
+                "vehicle_no": e.vehicle_no,
+                "date": e.date.isoformat(),
+            }
+            for e in entries
+        ],
+        "count": len(entries),
+    })
+
+
+@router.post("/api/ext/entries/{entry_id}/synced")
+async def ext_mark_synced(entry_id: int, request: Request, db: Session = Depends(get_db)):
+    """Mark an entry as synced to ERP. Called by extension after form fill."""
+    api_key = request.headers.get("X-API-Key", "")
+    user = verify_api_key(api_key, db)
+    if not user:
+        return JSONResponse({"error": "Invalid API key"}, status_code=401)
+
+    entry = db.query(SalesEntry).filter(SalesEntry.id == entry_id).first()
+    if not entry:
+        return JSONResponse({"error": "Entry not found"}, status_code=404)
+
+    entry.synced_to_erp = True
+    db.commit()
+    return JSONResponse({"success": True})
+
+
+# ==================== Settings Routes ====================
+
+@router.get("/settings", response_class=HTMLResponse)
+async def settings_page(
+    request: Request,
+    db: Session = Depends(get_db),
+    password_success: bool = False,
+    password_error: str = "",
+    api_success: bool = False,
+):
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    # Mask API key
+    api_key = settings.OPENROUTER_API_KEY
+    masked = ""
+    if api_key and len(api_key) > 8:
+        masked = api_key[:6] + "..." + api_key[-4:]
+
+    return templates.TemplateResponse("settings.html", {
+        "request": request,
+        "user": user,
+        "active_page": "settings",
+        "app_url": settings.APP_URL,
+        "masked_api_key": masked,
+        "password_success": request.query_params.get("pw_ok", False),
+        "password_error": request.query_params.get("pw_err", ""),
+        "api_success": request.query_params.get("api_ok", False),
+    })
+
+
+@router.post("/settings/password")
+async def change_password(
+    request: Request,
+    current_password: str = Form(...),
+    new_password: str = Form(...),
+    confirm_password: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    if not verify_password(current_password, user.password_hash):
+        return RedirectResponse(url="/settings?pw_err=Current+password+is+incorrect", status_code=303)
+
+    if new_password != confirm_password:
+        return RedirectResponse(url="/settings?pw_err=Passwords+do+not+match", status_code=303)
+
+    if len(new_password) < 6:
+        return RedirectResponse(url="/settings?pw_err=Password+must+be+at+least+6+characters", status_code=303)
+
+    user.password_hash = hash_password(new_password)
+    db.commit()
+    return RedirectResponse(url="/settings?pw_ok=1", status_code=303)
+
+
+@router.post("/settings/apikey")
+async def update_api_key(
+    request: Request,
+    openrouter_key: str = Form(...),
+    db: Session = Depends(get_db),
+):
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    # Update the .env file
+    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    if os.path.exists(env_path):
+        with open(env_path, "r") as f:
+            lines = f.readlines()
+        with open(env_path, "w") as f:
+            found = False
+            for line in lines:
+                if line.startswith("OPENROUTER_API_KEY="):
+                    f.write(f"OPENROUTER_API_KEY={openrouter_key}\n")
+                    found = True
+                else:
+                    f.write(line)
+            if not found:
+                f.write(f"OPENROUTER_API_KEY={openrouter_key}\n")
+
+    # Update runtime config
+    settings.OPENROUTER_API_KEY = openrouter_key
+    return RedirectResponse(url="/settings?api_ok=1", status_code=303)
+
+
+@router.post("/settings/regenerate-key")
+async def regenerate_ext_key(request: Request, db: Session = Depends(get_db)):
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    new_key = generate_api_key()
+    user.api_key = new_key
+    db.commit()
+    return JSONResponse({"api_key": new_key})

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+
+{% block title %}Daily Report{% endblock %}
+{% block page_title %}Daily Sales Report{% endblock %}
+
+{% block header_actions %}
+<a href="/reports/export/daily?report_date={{ report_date.isoformat() }}" class="btn btn-outline btn-sm">📥 Export Excel</a>
+<button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Print</button>
+{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="filter-bar">
+    <form method="get" action="/reports/daily" style="display: flex; gap: 12px; align-items: center;">
+        <label class="form-label" style="margin: 0;">Date:</label>
+        <input type="date" name="report_date" class="form-input" value="{{ report_date.isoformat() }}" onchange="this.form.submit()">
+    </form>
+    <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
+        <span class="badge badge-blue">{{ entries|length }} entries</span>
+        <span class="badge badge-green">৳{{ "{:,.0f}".format(total_amount) }}</span>
+    </div>
+</div>
+
+<!-- Report Card -->
+<div class="card">
+    <div class="card-header">
+        <h2>H. Auto Bricks Limited — Sales Report</h2>
+        <span class="text-muted text-sm">{{ report_date.strftime('%d %B %Y') }}</span>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if entries %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Date</th>
+                        <th>Name of Party</th>
+                        <th>Address</th>
+                        <th>Challan No</th>
+                        <th>Type of Bricks</th>
+                        <th class="text-right">Quantity</th>
+                        <th class="text-right">Rate</th>
+                        <th class="text-right">Amount (৳)</th>
+                        <th>Payment</th>
+                        <th>ERP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in entries %}
+                    <tr>
+                        <td class="text-muted">{{ loop.index }}</td>
+                        <td>{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                        <td><strong>{{ entry.customer_name }}</strong></td>
+                        <td>{{ entry.address }}</td>
+                        <td class="font-mono">{{ entry.challan_no }}</td>
+                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
+                        <td class="text-right">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                        <td class="text-right">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
+                        <td>
+                            {% if entry.payment_type == 'CASH' %}
+                                <span class="badge badge-green">Cash</span>
+                            {% elif entry.payment_type == 'ADVANCE' %}
+                                <span class="badge badge-amber">Advance</span>
+                            {% else %}
+                                <span class="badge badge-red">K-1</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry.synced_to_erp %}
+                                <span class="badge badge-green">✓</span>
+                            {% else %}
+                                <span class="badge badge-gray">—</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="total-row">
+                        <td colspan="6" class="text-right"><strong>TOTAL</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
+                        <td></td>
+                        <td class="text-right"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h3>No entries for this date</h3>
+            <p>There are no sales entries recorded for {{ report_date.strftime('%d %B %Y') }}.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

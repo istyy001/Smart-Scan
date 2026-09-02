@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block header_actions %}
+<a href="/upload" class="btn btn-primary">📷 Upload Memo</a>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">📋</div>
+        <div class="stat-info">
+            <div class="stat-label">Today's Entries</div>
+            <div class="stat-value">{{ today_count }}</div>
+            <div class="stat-sub">{{ today.strftime('%d %b %Y') }}</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon green">💰</div>
+        <div class="stat-info">
+            <div class="stat-label">Today's Sales</div>
+            <div class="stat-value">৳{{ "{:,.0f}".format(today_amount) }}</div>
+            <div class="stat-sub">Total amount</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon amber">🧱</div>
+        <div class="stat-info">
+            <div class="stat-label">Today's Quantity</div>
+            <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }}</div>
+            <div class="stat-sub">Bricks dispatched</div>
+        </div>
+    </div>
+
+    <div class="stat-card">
+        <div class="stat-icon cyan">📦</div>
+        <div class="stat-info">
+            <div class="stat-label">All Time Entries</div>
+            <div class="stat-value">{{ "{:,}".format(total_entries) }}</div>
+            <div class="stat-sub">৳{{ "{:,.0f}".format(total_amount) }} total</div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mb-6">
+    <div class="card-header">
+        <h2>Quick Actions</h2>
+    </div>
+    <div class="card-body" style="display: flex; gap: 12px; flex-wrap: wrap;">
+        <a href="/upload" class="btn btn-primary btn-lg">📷 Upload New Memo</a>
+        <a href="/reports/daily" class="btn btn-outline">📋 Today's Report</a>
+        <a href="/reports/monthly" class="btn btn-outline">📈 Monthly Summary</a>
+        <a href="/reports/ledger" class="btn btn-outline">📒 Party Ledger</a>
+    </div>
+</div>
+
+<!-- Recent Entries -->
+<div class="card">
+    <div class="card-header">
+        <h2>Recent Entries</h2>
+        <a href="/reports/daily" class="btn btn-ghost btn-sm">View All →</a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if recent_entries %}
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Customer</th>
+                        <th>Brick Type</th>
+                        <th>Quantity</th>
+                        <th class="text-right">Amount</th>
+                        <th>Payment</th>
+                        <th>ERP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in recent_entries %}
+                    <tr>
+                        <td>{{ entry.date.strftime('%d/%m/%Y') }}</td>
+                        <td><strong>{{ entry.customer_name }}</strong></td>
+                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
+                        <td>{{ "{:,.0f}".format(entry.quantity) }}</td>
+                        <td class="text-right">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                        <td>
+                            {% if entry.payment_type == 'CASH' %}
+                                <span class="badge badge-green">Cash</span>
+                            {% elif entry.payment_type == 'ADVANCE' %}
+                                <span class="badge badge-amber">Advance</span>
+                            {% else %}
+                                <span class="badge badge-red">K-1</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if entry.synced_to_erp %}
+                                <span class="badge badge-green">✓ Synced</span>
+                            {% else %}
+                                <span class="badge badge-gray">Pending</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">📋</div>
+            <h3>No entries yet</h3>
+            <p>Upload your first handwritten memo to get started!</p>
+            <a href="/upload" class="btn btn-primary mt-4">📷 Upload Memo</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

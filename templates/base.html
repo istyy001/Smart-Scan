@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}SetuSync{% endblock %} — H. Auto Bricks</title>
+    <meta name="description" content="SetuSync — Sales automation for H. Auto Bricks Limited">
+    <link rel="stylesheet" href="/static/css/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-brand">
+                <div class="logo">S</div>
+                <div>
+                    <span class="brand-name">SetuSync</span>
+                    <span class="brand-sub">H. Auto Bricks Ltd</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <div class="nav-section-title">Main</div>
+                    <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                        <span class="nav-icon">📊</span> Dashboard
+                    </a>
+                    <a href="/upload" class="nav-link {% if active_page == 'upload' %}active{% endif %}">
+                        <span class="nav-icon">📷</span> Upload Memo
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Reports</div>
+                    <a href="/reports/daily" class="nav-link {% if active_page == 'daily_report' %}active{% endif %}">
+                        <span class="nav-icon">📋</span> Daily Report
+                    </a>
+                    <a href="/reports/monthly" class="nav-link {% if active_page == 'monthly' %}active{% endif %}">
+                        <span class="nav-icon">📈</span> Monthly Summary
+                    </a>
+                    <a href="/reports/ledger" class="nav-link {% if active_page == 'ledger' %}active{% endif %}">
+                        <span class="nav-icon">📒</span> Party Ledger
+                    </a>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">System</div>
+                    <a href="/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
+                        <span class="nav-icon">⚙️</span> Settings
+                    </a>
+                </div>
+            </nav>
+
+            <div class="sidebar-footer">
+                <a href="/logout" class="nav-link">
+                    <span class="nav-icon">🚪</span> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Sidebar overlay for mobile -->
+        <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="page-header">
+                <div class="flex items-center gap-4">
+                    <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+                    <h1>{% block page_title %}Dashboard{% endblock %}</h1>
+                </div>
+                <div class="header-actions">
+                    {% block header_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <div class="page-body">
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast notification -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // Sidebar toggle for mobile
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('active');
+        }
+
+        // Toast helper
+        function showToast(message, duration = 3000) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), duration);
+        }
+
+        // Format number with commas
+        function formatNumber(n) {
+            return new Intl.NumberFormat('en-IN').format(n);
+        }
+
+        // Set active page highlight based on current URL
+        document.querySelectorAll('.nav-link').forEach(link => {
+            if (link.getAttribute('href') === window.location.pathname) {
+                link.classList.add('active');
+            }
+        });
+    </script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

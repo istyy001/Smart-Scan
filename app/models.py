@@ -1,0 +1,78 @@
+import uuid
+from datetime import datetime, date
+
+from sqlalchemy import (
+    Column, Integer, String, Text, Float, Date, DateTime,
+    Enum as SAEnum, ForeignKey, Boolean
+)
+from sqlalchemy.orm import relationship
+
+from app.database import Base
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    username = Column(String(100), unique=True, nullable=False)
+    password_hash = Column(String(255), nullable=False)
+    api_key = Column(String(64), unique=True, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class Customer(Base):
+    __tablename__ = "customers"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(255), nullable=False, index=True)
+    address = Column(String(255), default="")
+    ledger_page = Column(String(50), default="")
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    entries = relationship("SalesEntry", back_populates="customer")
+
+
+class UploadBatch(Base):
+    __tablename__ = "upload_batches"
+
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    memo_date = Column(Date, nullable=False)
+    image_path = Column(String(500), default="")
+    uploaded_at = Column(DateTime, default=datetime.utcnow)
+    status = Column(String(20), default="PENDING")  # PENDING, REVIEWED, COMMITTED
+    entry_count = Column(Integer, default=0)
+
+    entries = relationship("SalesEntry", back_populates="batch")
+
+
+class SalesEntry(Base):
+    __tablename__ = "sales_entries"
+
+    id = Column(Integer, primary_key=True, index=True)
+    date = Column(Date, nullable=False, index=True)
+    serial_no = Column(Integer, default=0)
+    customer_name = Column(String(255), nullable=False, index=True)
+    address = Column(String(255), default="")
+    ledger_page = Column(String(50), default="")
+    vehicle_no = Column(String(50), default="")
+    challan_no = Column(String(50), default="")
+    brick_type = Column(String(50), nullable=False)
+    # 1st Class, Picket, 2nd Class, Adhla, Macadam, Siptin, Rabish
+    quantity = Column(Float, nullable=False, default=0)
+    unit = Column(String(10), default="PIS")  # PIS or CFT
+    rate_with_fare = Column(Float, default=0)
+    rate_without_fare = Column(Float, default=0)
+    truck_fare = Column(Float, default=0)
+    total_amount = Column(Float, default=0)
+    dispatch_point = Column(String(20), default="FACTORY")  # HEAD_OFFICE or FACTORY
+    payment_type = Column(String(20), default="CASH")  # CASH, ADVANCE, K1
+    remarks = Column(Text, default="")
+    synced_to_erp = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    # Foreign keys
+    batch_id = Column(String(36), ForeignKey("upload_batches.id"), nullable=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
+
+    batch = relationship("UploadBatch", back_populates="entries")
+    customer = relationship("Customer", back_populates="entries")

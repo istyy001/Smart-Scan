@@ -1,0 +1,297 @@
+/* SetuSync Chrome Extension — Popup Styles */
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', -apple-system, sans-serif;
+    width: 360px;
+    max-height: 500px;
+    overflow-y: auto;
+    background: #F8FAFC;
+    color: #1E293B;
+    font-size: 13px;
+}
+
+/* Header */
+.popup-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.popup-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.popup-logo {
+    width: 32px;
+    height: 32px;
+    background: #2563EB;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.popup-title {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.popup-subtitle {
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px;
+    border-radius: 4px;
+}
+
+.icon-btn:hover {
+    background: #F1F5F9;
+}
+
+/* Settings Panel */
+.settings-panel {
+    padding: 12px 16px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.form-group {
+    margin-bottom: 10px;
+}
+
+.form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    color: #64748B;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    font-size: 13px;
+    font-family: inherit;
+}
+
+.form-group input:focus {
+    outline: none;
+    border-color: #2563EB;
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.1);
+}
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 6px;
+    background: #FFFFFF;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+}
+
+.btn:hover {
+    background: #F1F5F9;
+}
+
+.btn-primary {
+    background: #2563EB;
+    color: white;
+    border-color: #2563EB;
+}
+
+.btn-primary:hover {
+    background: #1D4ED8;
+}
+
+.btn-success {
+    background: #059669;
+    color: white;
+    border-color: #059669;
+}
+
+.btn-success:hover {
+    background: #047857;
+}
+
+.btn-full {
+    width: 100%;
+}
+
+.btn-sm {
+    padding: 4px 10px;
+    font-size: 11px;
+}
+
+/* Status Bar */
+.status-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 12px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #94A3B8;
+}
+
+.status-dot.connected { background: #059669; }
+.status-dot.error { background: #DC2626; }
+
+/* Date Bar */
+.date-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #FFFFFF;
+    border-bottom: 1px solid #E2E8F0;
+}
+
+.date-bar label {
+    font-weight: 600;
+    font-size: 12px;
+    color: #64748B;
+}
+
+.date-bar input {
+    flex: 1;
+    padding: 5px 8px;
+    border: 1px solid #E2E8F0;
+    border-radius: 4px;
+    font-size: 12px;
+    font-family: inherit;
+}
+
+/* Entries List */
+.entries-list {
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.entry-card {
+    padding: 10px 16px;
+    border-bottom: 1px solid #F1F5F9;
+    background: #FFFFFF;
+    transition: background 0.15s;
+}
+
+.entry-card:hover {
+    background: #F8FAFC;
+}
+
+.entry-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 4px;
+}
+
+.entry-name {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.entry-details {
+    display: flex;
+    gap: 12px;
+    color: #64748B;
+    font-size: 11px;
+}
+
+.entry-actions {
+    margin-top: 8px;
+    display: flex;
+    gap: 6px;
+}
+
+.badge {
+    display: inline-flex;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.badge-blue { background: #DBEAFE; color: #2563EB; }
+.badge-green { background: #D1FAE5; color: #059669; }
+.badge-amber { background: #FEF3C7; color: #D97706; }
+
+.synced-badge {
+    background: #D1FAE5;
+    color: #059669;
+    padding: 2px 8px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+/* Footer */
+.footer-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 16px;
+    background: #FFFFFF;
+    border-top: 1px solid #E2E8F0;
+    font-size: 12px;
+    color: #64748B;
+}
+
+/* Empty & Messages */
+.empty-msg {
+    text-align: center;
+    padding: 32px 16px;
+    color: #94A3B8;
+    font-size: 13px;
+}
+
+.msg {
+    text-align: center;
+    padding: 6px;
+    border-radius: 4px;
+    font-size: 12px;
+    margin-top: 8px;
+}
+
+.msg.success { background: #D1FAE5; color: #059669; }
+.msg.error { background: #FEE2E2; color: #DC2626; }
+
+.hidden {
+    display: none !important;
+}
