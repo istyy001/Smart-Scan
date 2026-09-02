@@ -85,8 +85,10 @@ async def process_upload(
     db.commit()
 
     return JSONResponse({
+        "success": True,
         "batch_id": batch_id,
         "date": memo_date.isoformat(),
+        "count": len(ocr_result.get("entries", [])),
         "entries": ocr_result.get("entries", []),
         "image_url": f"/uploads/{filename}",
     })
