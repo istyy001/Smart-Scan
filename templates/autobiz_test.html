@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutoBiz ERP :: Sales Memo — Test Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Tahoma, Arial, sans-serif;
+            font-size: 11px;
+        }
+
+        body {
+            background-color: #f0f7f8;
+            color: #333;
+        }
+
+        /* Testing Instructions Banner */
+        .test-instruction-bar {
+            background: linear-gradient(135deg, #1e3a8a, #2563eb);
+            color: white;
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+
+        .test-instruction-bar strong {
+            font-size: 14px;
+        }
+
+        .test-steps {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .test-step-badge {
+            background: rgba(255,255,255,0.2);
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .btn-test-action {
+            background: #10b981;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        .btn-test-action:hover { background: #059669; }
+
+        /* AutoBiz Top Navigation */
+        .autobiz-top-bar {
+            background: linear-gradient(to bottom, #008899, #006677);
+            color: white;
+            padding: 6px 12px;
+            display: flex;
+            gap: 20px;
+            font-weight: bold;
+            font-size: 12px;
+            border-bottom: 1px solid #004d5a;
+        }
+
+        .autobiz-sub-bar {
+            background: linear-gradient(to bottom, #007788, #005566);
+            color: #d1f2f5;
+            padding: 5px 12px;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 2px solid #004455;
+        }
+
+        /* Tabs */
+        .tab-bar {
+            background-color: #d8edf0;
+            padding: 8px 12px 0 12px;
+            display: flex;
+            gap: 4px;
+            border-bottom: 1px solid #8ec2c8;
+        }
+
+        .tab-item {
+            padding: 5px 16px;
+            font-weight: bold;
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            border: 1px solid #8ec2c8;
+            border-bottom: none;
+            cursor: pointer;
+        }
+
+        .tab-item.inactive {
+            background-color: #b5dde2;
+            color: #004d5a;
+        }
+
+        .tab-item.active {
+            background-color: #eaf6f7;
+            color: #000;
+            border-bottom: 1px solid #eaf6f7;
+            margin-bottom: -1px;
+        }
+
+        /* Main Form Area */
+        .erp-container {
+            background-color: #eaf6f7;
+            padding: 16px;
+            min-height: calc(100vh - 170px);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 380px 380px 220px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .form-col {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-row {
+            display: flex;
+            align-items: center;
+            min-height: 24px;
+        }
+
+        .form-row label {
+            width: 130px;
+            text-align: right;
+            padding-right: 8px;
+            color: #222;
+            white-space: nowrap;
+        }
+
+        .form-row label.required::after {
+            content: " *";
+            color: red;
+        }
+
+        .input-group {
+            display: flex;
+            align-items: center;
+            flex: 1;
+        }
+
+        input[type="text"], input[type="number"], select, textarea {
+            border: 1px solid #7ba5a9;
+            padding: 3px 6px;
+            font-size: 11px;
+            background: #fff;
+            color: #000;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: 1px solid #008899;
+            background-color: #fffef0;
+        }
+
+        .input-ref {
+            background-color: #ffcc66 !important;
+            border: 1px solid #cc9933 !important;
+            font-weight: bold;
+        }
+
+        .input-btn {
+            border: 1px solid #7ba5a9;
+            background: #e0f0f2;
+            padding: 2px 6px;
+            cursor: pointer;
+            margin-left: 2px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 48px;
+            resize: none;
+            font-size: 11px;
+        }
+
+        /* Summary Box */
+        .summary-card {
+            border: 1px solid #008899;
+            background: #fff;
+        }
+
+        .summary-header {
+            background: linear-gradient(to bottom, #008899, #006677);
+            color: white;
+            font-weight: bold;
+            padding: 4px 8px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .summary-body {
+            padding: 8px 10px;
+            background-color: #f7fcfe;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 11px;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 2px 0;
+            border-bottom: 1px dashed #d1e7eb;
+        }
+
+        .summary-row.bold {
+            font-weight: bold;
+            color: #8b0000;
+        }
+
+        .action-icons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .action-icon-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            cursor: pointer;
+            font-size: 10px;
+            color: #004d5a;
+            border: none;
+            background: none;
+        }
+
+        .action-icon-btn span {
+            font-size: 18px;
+        }
+
+        /* Line Items Section */
+        .line-items-divider {
+            border-top: 1px solid #8ec2c8;
+            margin: 20px 0 12px 0;
+        }
+
+        .line-item-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: #e0f2f3;
+            padding: 8px 12px;
+            border: 1px solid #99c2c6;
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            font-weight: bold;
+        }
+
+        /* Footer */
+        .erp-footer {
+            background-color: #d8edf0;
+            border-top: 1px solid #8ec2c8;
+            padding: 6px 16px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: #555;
+        }
+
+        /* Highlight animation for filled fields */
+        .setusync-highlight {
+            animation: pulseSuccess 1.5s ease;
+        }
+
+        @keyframes pulseSuccess {
+            0% { background-color: #bbf7d0; outline: 2px solid #22c55e; }
+            70% { background-color: #dcfce7; outline: 1px solid #86efac; }
+            100% { background-color: #fff; outline: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Test Helper Top Banner -->
+    <div class="test-instruction-bar">
+        <div>
+            <strong>🧪 AutoBiz ERP Test Simulator</strong> — Recreated from your client's screenshot (<code style="color: #fef08a;">resources/image.png</code>)
+        </div>
+        <div class="test-steps">
+            <span class="test-step-badge">Step 1: Open Extension</span>
+            <span class="test-step-badge">Step 2: Click "▶ Fill ERP Form"</span>
+            <a href="/settings" class="btn-test-action" target="_blank">Get API Key</a>
+            <a href="/upload" class="btn-test-action" target="_blank">Upload New Memo</a>
+        </div>
+    </div>
+
+    <!-- AutoBiz Top Bar -->
+    <div class="autobiz-top-bar">
+        <span>AutoBiz</span>
+        <span>Sales</span>
+    </div>
+
+    <!-- Sub bar -->
+    <div class="autobiz-sub-bar">
+        <span>🏠</span>
+        <span>AutoBiz ERP :: Sales Memo &gt;&gt; User :: Md. Noor Murshedul Alam &lt;&lt; H. Auto Bricks Limited</span>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+        <div class="tab-item inactive">Search</div>
+        <div class="tab-item active">Invoice</div>
+    </div>
+
+    <!-- ERP Content -->
+    <div class="erp-container">
+        <div class="form-grid">
+            
+            <!-- Left Column -->
+            <div class="form-col">
+                <div class="form-row">
+                    <label class="required">Date:</label>
+                    <div class="input-group">
+                        <input type="text" id="txtDate" name="txtDate" value="{{ today_formatted }}" style="width: 130px;">
+                        <button class="input-btn" type="button" title="Select Date">📅</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="required">Reference:</label>
+                    <div class="input-group">
+                        <input type="text" id="txtReference" name="txtReference" class="input-ref" style="width: 170px;" placeholder="Challan / Gate Pass">
+                        <button class="input-btn" type="button" title="Lookup">🔍</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="required">Customer</label>
+                    <div class="input-group">
+                        <input type="text" id="txtCustomer" name="txtCustomer" style="width: 200px;" placeholder="Customer Name">
+                        <button class="input-btn" type="button">▶</button>
+                    </div>
+                </div>
+
+                <div class="form-row" style="align-items: flex-start; margin-top: 4px;">
+                    <label>Remarks</label>
+                    <div class="input-group" style="flex-direction: column; align-items: flex-start;">
+                        <textarea id="txtRemarks" name="txtRemarks" placeholder="[Write in short, and it will effect in Accounts]"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Middle Column -->
+            <div class="form-col">
+                <div class="form-row">
+                    <label>Transportation</label>
+                    <div class="input-group">
+                        <input type="text" id="txtTransportation" name="txtTransportation" value="0" style="width: 110px; text-align: right;">
+                        <button class="input-btn" type="button">💾</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="required">Transportation Payable A/C</label>
+                    <div class="input-group">
+                        <input type="text" id="txtTransPayable" name="txtTransPayable" style="width: 160px;">
+                        <button class="input-btn" type="button">▶</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label>Loading &amp; Un-Loading</label>
+                    <div class="input-group">
+                        <input type="text" id="txtLoading" name="txtLoading" value="0" style="width: 110px; text-align: right;">
+                        <span style="margin-left: 6px; color: #555;">/PCs</span>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label>Sales Commission</label>
+                    <div class="input-group">
+                        <input type="text" id="txtSalesCommission" name="txtSalesCommission" value="0" style="width: 110px; text-align: right;">
+                        <span style="margin-left: 6px; color: #555;">/PCs</span>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label class="required">Sales Commission Payable A/C</label>
+                    <div class="input-group">
+                        <input type="text" id="txtCommPayable" name="txtCommPayable" style="width: 160px;">
+                        <button class="input-btn" type="button">▶</button>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <label>Sales Rep</label>
+                    <div class="input-group">
+                        <select id="ddlSalesRep" name="ddlSalesRep" style="width: 180px;">
+                            <option value="">-- Select --</option>
+                            <option selected value="1">Md. Noor Murshedul Alam</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column (Actions & Summary) -->
+            <div class="form-col">
+                <div class="action-icons">
+                    <button class="action-icon-btn" type="button" onclick="clearForm()">
+                        <span>📄</span>
+                        New
+                    </button>
+                    <button class="action-icon-btn" type="button" onclick="simulateSave()">
+                        <span>💾</span>
+                        Save
+                    </button>
+                </div>
+
+                <!-- Invoice Summary Box -->
+                <div class="summary-card">
+                    <div class="summary-header">Invoice Summary</div>
+                    <div class="summary-body">
+                        <div class="summary-row">
+                            <span>Total Quantity</span>
+                            <span id="lblTotalQty" style="font-weight: bold;">0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Gross Sales TK.</span>
+                            <span id="lblGrossSales">0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>[Less] Discount TK.</span>
+                            <span id="lblDiscount">0.00</span>
+                        </div>
+                        <div class="summary-row bold">
+                            <span>Net Sales TK.</span>
+                            <span id="lblNetSales">0.00</span>
+                        </div>
+                        <div class="summary-row bold" style="color: #b91c1c; font-size: 12px;">
+                            <span>Net Receivable TK.</span>
+                            <span id="lblNetReceivable">0.00</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Transportation:</span>
+                            <span id="lblTransport">0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Loading/Un-loading:</span>
+                            <span>0</span>
+                        </div>
+                        <div class="summary-row">
+                            <span>Sales Commission:</span>
+                            <span>0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Line Item Row (Product, Qty, Unit Price) -->
+        <div class="line-items-divider"></div>
+        <div class="line-item-row">
+            <div class="radio-group">
+                <label><input type="radio" name="saleType" value="Sales" checked> Sales</label>
+                <label><input type="radio" name="saleType" value="Return"> Return</label>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="font-weight: bold;">Product Code<span style="color:red;">*</span></label>
+                <input type="text" id="txtProductCode" name="txtProductCode" style="width: 140px;" placeholder="1st Class / Picket">
+                <button class="input-btn" type="button">🔍</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="font-weight: bold;">Quantity<span style="color:red;">*</span></label>
+                <input type="text" id="txtQuantity" name="txtQuantity" value="0.0" style="width: 80px; text-align: right;">
+                <button class="input-btn" type="button">💾</button>
+                <button class="input-btn" type="button">🗑️</button>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="font-weight: bold;">Unit Price<span style="color:red;">*</span></label>
+                <input type="text" id="txtUnitPrice" name="txtUnitPrice" value="0.0" style="width: 80px; text-align: right;">
+                <label style="margin-left: 4px;"><input type="checkbox" id="chkFree"> Free?</label>
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 4px;">
+                <label style="font-weight: bold;">Discount</label>
+                <input type="text" id="txtDiscount" name="txtDiscount" value="0.0" style="width: 70px; text-align: right;">
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="erp-footer">
+        <div>Licensed To: <strong style="color: #6b7280;">MAMTech Limited</strong></div>
+        <div>Powered By: <strong style="color: #dc2626;">MAMTech Limited</strong></div>
+    </div>
+
+    <script>
+        // Automatic Calculation on Input Changes
+        const qtyInput = document.getElementById('txtQuantity');
+        const priceInput = document.getElementById('txtUnitPrice');
+        const discountInput = document.getElementById('txtDiscount');
+        const transportInput = document.getElementById('txtTransportation');
+
+        function recalculate() {
+            const qty = parseFloat(qtyInput.value) || 0;
+            const price = parseFloat(priceInput.value) || 0;
+            const discount = parseFloat(discountInput.value) || 0;
+            const transport = parseFloat(transportInput.value) || 0;
+
+            const gross = qty * price;
+            const netSales = gross - discount;
+            const netReceivable = netSales + transport;
+
+            document.getElementById('lblTotalQty').textContent = qty.toLocaleString();
+            document.getElementById('lblGrossSales').textContent = gross.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('lblDiscount').textContent = discount.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('lblNetSales').textContent = netSales.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('lblNetReceivable').textContent = netReceivable.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+            document.getElementById('lblTransport').textContent = transport.toLocaleString();
+        }
+
+        [qtyInput, priceInput, discountInput, transportInput].forEach(el => {
+            el.addEventListener('input', recalculate);
+            el.addEventListener('change', recalculate);
+        });
+
+        // Clear Form function
+        function clearForm() {
+            document.getElementById('txtReference').value = '';
+            document.getElementById('txtCustomer').value = '';
+            document.getElementById('txtRemarks').value = '';
+            document.getElementById('txtTransportation').value = '0';
+            document.getElementById('txtQuantity').value = '0.0';
+            document.getElementById('txtUnitPrice').value = '0.0';
+            document.getElementById('txtProductCode').value = '';
+            document.getElementById('txtDiscount').value = '0.0';
+            recalculate();
+        }
+
+        function simulateSave() {
+            alert('Simulated Save: In the real AutoBiz ERP, clicking Save submits this Sales Memo voucher.');
+        }
+
+        // Mutation / Visual indicator for SetuSync fill
+        const inputsToWatch = [
+            'txtDate', 'txtReference', 'txtCustomer', 'txtRemarks',
+            'txtTransportation', 'txtQuantity', 'txtUnitPrice', 'txtProductCode'
+        ];
+
+        inputsToWatch.forEach(id => {
+            const input = document.getElementById(id);
+            if (input) {
+                input.addEventListener('change', () => {
+                    input.classList.remove('setusync-highlight');
+                    void input.offsetWidth; // trigger reflow
+                    input.classList.add('setusync-highlight');
+                    recalculate();
+                });
+            }
+        });
+    </script>
+</body>
+</html>

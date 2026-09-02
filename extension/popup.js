@@ -132,11 +132,13 @@ async function loadEntries() {
                     <span>🧾 ${entry.challan_no || '—'}</span>
                 </div>
                 <div class="entry-actions">
-                    <button class="btn btn-primary btn-sm" data-entry-id="${entry.id}" onclick="fillForm(${entry.id})">
+                    <button class="btn btn-primary btn-sm fill-btn" data-entry-id="${entry.id}">
                         ▶ Fill ERP Form
                     </button>
                 </div>
             `;
+            const fillBtn = card.querySelector('.fill-btn');
+            fillBtn.addEventListener('click', () => fillForm(entry.id));
             list.appendChild(card);
         });
 

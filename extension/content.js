@@ -41,44 +41,55 @@ function fillAutoBizForm(entry) {
     console.log('[SetuSync] Filling form with:', entry);
 
     // Helper: set value and trigger events
-    function setField(selector, value) {
-        const el = typeof selector === 'string' ? document.querySelector(selector) : selector;
-        if (!el) {
-            console.warn(`[SetuSync] Field not found: ${selector}`);
-            return false;
-        }
+    function setField(elOrSelector, value) {
+        const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
+        if (!el) return false;
         
         // Set value
         el.value = value;
         
-        // Trigger input events so the ERP system registers the change
+        // Trigger standard and keyboard events
         el.dispatchEvent(new Event('input', { bubbles: true }));
         el.dispatchEvent(new Event('change', { bubbles: true }));
         el.dispatchEvent(new Event('blur', { bubbles: true }));
-        
-        // For older systems, also try keyup
         el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
+
+        // Visual flash highlight
+        try {
+            el.classList.remove('setusync-highlight');
+            void el.offsetWidth; // trigger reflow
+            el.classList.add('setusync-highlight');
+        } catch (e) {}
         
         return true;
+    }
+
+    // Helper: find input by CSS selectors first, then fallback to label
+    function findField(selectors, labelText) {
+        for (const sel of selectors) {
+            try {
+                const el = document.querySelector(sel);
+                if (el) return el;
+            } catch (e) {}
+        }
+        return findFieldByLabel(labelText);
     }
 
     // Helper: find input by nearby label text
     function findFieldByLabel(labelText) {
         const labels = document.querySelectorAll('td, label, span');
         for (const label of labels) {
-            if (label.textContent.trim().includes(labelText)) {
-                // Look for input in same row or next sibling
+            if (label.textContent.trim().toLowerCase().includes(labelText.toLowerCase())) {
                 const row = label.closest('tr');
                 if (row) {
                     const input = row.querySelector('input, select, textarea');
                     if (input) return input;
                 }
-                // Try next element sibling
                 let sibling = label.nextElementSibling;
                 while (sibling) {
                     const input = sibling.querySelector ? sibling.querySelector('input, select, textarea') : null;
                     if (input) return input;
-                    if (sibling.tagName === 'INPUT' || sibling.tagName === 'SELECT') return sibling;
+                    if (sibling.tagName === 'INPUT' || sibling.tagName === 'SELECT' || sibling.tagName === 'TEXTAREA') return sibling;
                     sibling = sibling.nextElementSibling;
                 }
             }
@@ -86,12 +97,9 @@ function fillAutoBizForm(entry) {
         return null;
     }
 
-    // Try to fill fields based on the AutoBiz ERP layout
-
     // 1. Date
-    const dateField = findFieldByLabel('Date');
+    const dateField = findField(['#txtDate', 'input[name*="Date" i]', 'input[id*="Date" i]'], 'Date');
     if (dateField && entry.date) {
-        // Format date for the ERP (it uses "Sep 1, 2026" format)
         const d = new Date(entry.date);
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const formatted = `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
@@ -99,56 +107,56 @@ function fillAutoBizForm(entry) {
     }
 
     // 2. Reference (challan number)
-    const refField = findFieldByLabel('Reference');
+    const refField = findField(['#txtReference', 'input[name*="Reference" i]', 'input[id*="Reference" i]', '.input-ref'], 'Reference');
     if (refField && entry.challan_no) {
         setField(refField, entry.challan_no);
     }
 
     // 3. Customer
-    const customerField = findFieldByLabel('Customer');
+    const customerField = findField(['#txtCustomer', 'input[name*="Customer" i]', 'select[name*="Customer" i]', 'input[id*="Customer" i]'], 'Customer');
     if (customerField && entry.customer_name) {
         setField(customerField, entry.customer_name);
     }
 
     // 4. Remarks
-    const remarksField = findFieldByLabel('Remarks');
+    const remarksField = findField(['#txtRemarks', 'textarea[name*="Remark" i]', 'textarea[id*="Remark" i]', 'textarea'], 'Remarks');
     if (remarksField) {
         const remark = `${entry.brick_type} - ${entry.address || ''} - Vehicle: ${entry.vehicle_no || ''}`;
         setField(remarksField, remark);
     }
 
-    // 5. Transportation (truck fare × quantity)
-    const transportField = findFieldByLabel('Transportation');
-    if (transportField && entry.truck_fare) {
-        const totalTransport = Math.round(entry.truck_fare * entry.quantity);
+    // 5. Transportation
+    const transportField = findField(['#txtTransportation', 'input[name*="Transport" i]', 'input[id*="Transport" i]'], 'Transportation');
+    if (transportField) {
+        const totalTransport = entry.truck_fare ? Math.round(entry.truck_fare * entry.quantity) : 0;
         setField(transportField, totalTransport);
     }
 
     // 6. Quantity
-    const qtyField = findFieldByLabel('Quantity');
+    const qtyField = findField(['#txtQuantity', 'input[name*="Quantity" i]', 'input[id*="Quantity" i]'], 'Quantity');
     if (qtyField && entry.quantity) {
         setField(qtyField, entry.quantity);
     }
 
     // 7. Unit Price
-    const priceField = findFieldByLabel('Unit Price');
+    const priceField = findField(['#txtUnitPrice', 'input[name*="UnitPrice" i]', 'input[name*="Price" i]', 'input[id*="UnitPrice" i]'], 'Unit Price');
     if (priceField && entry.rate_without_fare) {
         setField(priceField, entry.rate_without_fare);
     }
 
-    // 8. Product Code (try to fill with brick type)
-    const productField = findFieldByLabel('Product Code');
+    // 8. Product Code
+    const productField = findField(['#txtProductCode', 'input[name*="Product" i]', 'input[id*="Product" i]'], 'Product Code');
     if (productField && entry.brick_type) {
         setField(productField, entry.brick_type);
     }
 
     // 9. Discount
-    const discountField = findFieldByLabel('Discount');
+    const discountField = findField(['#txtDiscount', 'input[name*="Discount" i]', 'input[id*="Discount" i]'], 'Discount');
     if (discountField) {
         setField(discountField, 0);
     }
 
-    // Show a success notification on the page
+    // Show a floating notification confirming the fill
     showFillNotification(entry);
 }
 
