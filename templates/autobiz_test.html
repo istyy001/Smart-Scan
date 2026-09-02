@@ -20,50 +20,56 @@
 
         /* Testing Instructions Banner */
         .test-instruction-bar {
-            background: linear-gradient(135deg, #1e3a8a, #2563eb);
-            color: white;
-            padding: 12px 20px;
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 10px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 13px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            font-size: 12px;
+            border-bottom: 2px solid #2563eb;
         }
 
         .test-instruction-bar strong {
-            font-size: 14px;
+            font-size: 13px;
+            color: #ffffff;
         }
 
         .test-steps {
             display: flex;
-            gap: 15px;
+            gap: 12px;
             align-items: center;
         }
 
         .test-step-badge {
-            background: rgba(255,255,255,0.2);
-            padding: 4px 10px;
+            background: #1e293b;
+            color: #cbd5e1;
+            padding: 4px 8px;
             border-radius: 4px;
-            font-weight: bold;
+            font-weight: 600;
+            border: 1px solid #334155;
         }
 
         .btn-test-action {
-            background: #10b981;
+            background: #2563eb;
             color: white;
             border: none;
-            padding: 6px 14px;
+            padding: 5px 12px;
             border-radius: 4px;
             cursor: pointer;
-            font-weight: bold;
+            font-weight: 600;
             text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
         }
-        .btn-test-action:hover { background: #059669; }
+        .btn-test-action:hover { background: #1d4ed8; }
 
         /* AutoBiz Top Navigation */
         .autobiz-top-bar {
             background: linear-gradient(to bottom, #008899, #006677);
             color: white;
-            padding: 6px 12px;
+            padding: 6px 14px;
             display: flex;
             gap: 20px;
             font-weight: bold;
@@ -74,18 +80,18 @@
         .autobiz-sub-bar {
             background: linear-gradient(to bottom, #007788, #005566);
             color: #d1f2f5;
-            padding: 5px 12px;
+            padding: 5px 14px;
             font-size: 11px;
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             border-bottom: 2px solid #004455;
         }
 
         /* Tabs */
         .tab-bar {
             background-color: #d8edf0;
-            padding: 8px 12px 0 12px;
+            padding: 8px 14px 0 14px;
             display: flex;
             gap: 4px;
             border-bottom: 1px solid #8ec2c8;
@@ -183,6 +189,18 @@
             padding: 2px 6px;
             cursor: pointer;
             margin-left: 2px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 22px;
+        }
+
+        .input-btn svg {
+            width: 12px;
+            height: 12px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
         }
 
         textarea {
@@ -230,7 +248,7 @@
 
         .action-icons {
             display: flex;
-            gap: 10px;
+            gap: 12px;
             margin-bottom: 8px;
         }
 
@@ -243,10 +261,15 @@
             color: #004d5a;
             border: none;
             background: none;
+            gap: 2px;
         }
 
-        .action-icon-btn span {
-            font-size: 18px;
+        .action-icon-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            stroke-width: 2;
+            fill: none;
         }
 
         /* Line Items Section */
@@ -299,12 +322,12 @@
     <!-- Test Helper Top Banner -->
     <div class="test-instruction-bar">
         <div>
-            <strong>🧪 AutoBiz ERP Test Simulator</strong> — Recreated from your client's screenshot (<code style="color: #fef08a;">resources/image.png</code>)
+            <strong>AutoBiz ERP Test Environment</strong> &bull; Recreated from client interface (<code>resources/image.png</code>)
         </div>
         <div class="test-steps">
-            <span class="test-step-badge">Step 1: Open Extension</span>
-            <span class="test-step-badge">Step 2: Click "▶ Fill ERP Form"</span>
-            <a href="/settings" class="btn-test-action" target="_blank">Get API Key</a>
+            <span class="test-step-badge">1. Open SetuSync Extension</span>
+            <span class="test-step-badge">2. Click "Fill ERP Form"</span>
+            <a href="/settings" class="btn-test-action" target="_blank">View API Key</a>
             <a href="/upload" class="btn-test-action" target="_blank">Upload New Memo</a>
         </div>
     </div>
@@ -317,7 +340,7 @@
 
     <!-- Sub bar -->
     <div class="autobiz-sub-bar">
-        <span>🏠</span>
+        <svg style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         <span>AutoBiz ERP :: Sales Memo &gt;&gt; User :: Md. Noor Murshedul Alam &lt;&lt; H. Auto Bricks Limited</span>
     </div>
 
@@ -337,7 +360,9 @@
                     <label class="required">Date:</label>
                     <div class="input-group">
                         <input type="text" id="txtDate" name="txtDate" value="{{ today_formatted }}" style="width: 130px;">
-                        <button class="input-btn" type="button" title="Select Date">📅</button>
+                        <button class="input-btn" type="button" title="Select Date">
+                            <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -345,7 +370,9 @@
                     <label class="required">Reference:</label>
                     <div class="input-group">
                         <input type="text" id="txtReference" name="txtReference" class="input-ref" style="width: 170px;" placeholder="Challan / Gate Pass">
-                        <button class="input-btn" type="button" title="Lookup">🔍</button>
+                        <button class="input-btn" type="button" title="Lookup">
+                            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -353,7 +380,9 @@
                     <label class="required">Customer</label>
                     <div class="input-group">
                         <input type="text" id="txtCustomer" name="txtCustomer" style="width: 200px;" placeholder="Customer Name">
-                        <button class="input-btn" type="button">▶</button>
+                        <button class="input-btn" type="button">
+                            <svg viewBox="0 0 24 24"><polygon points="6 9 12 15 18 9"></polygon></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -371,7 +400,9 @@
                     <label>Transportation</label>
                     <div class="input-group">
                         <input type="text" id="txtTransportation" name="txtTransportation" value="0" style="width: 110px; text-align: right;">
-                        <button class="input-btn" type="button">💾</button>
+                        <button class="input-btn" type="button">
+                            <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -379,7 +410,9 @@
                     <label class="required">Transportation Payable A/C</label>
                     <div class="input-group">
                         <input type="text" id="txtTransPayable" name="txtTransPayable" style="width: 160px;">
-                        <button class="input-btn" type="button">▶</button>
+                        <button class="input-btn" type="button">
+                            <svg viewBox="0 0 24 24"><polygon points="6 9 12 15 18 9"></polygon></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -403,7 +436,9 @@
                     <label class="required">Sales Commission Payable A/C</label>
                     <div class="input-group">
                         <input type="text" id="txtCommPayable" name="txtCommPayable" style="width: 160px;">
-                        <button class="input-btn" type="button">▶</button>
+                        <button class="input-btn" type="button">
+                            <svg viewBox="0 0 24 24"><polygon points="6 9 12 15 18 9"></polygon></svg>
+                        </button>
                     </div>
                 </div>
 
@@ -422,11 +457,11 @@
             <div class="form-col">
                 <div class="action-icons">
                     <button class="action-icon-btn" type="button" onclick="clearForm()">
-                        <span>📄</span>
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="12" y1="18" x2="12" y2="12"></line><line x1="9" y1="15" x2="15" y2="15"></line></svg>
                         New
                     </button>
                     <button class="action-icon-btn" type="button" onclick="simulateSave()">
-                        <span>💾</span>
+                        <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
                         Save
                     </button>
                 </div>
@@ -484,14 +519,20 @@
             <div style="display: flex; align-items: center; gap: 4px;">
                 <label style="font-weight: bold;">Product Code<span style="color:red;">*</span></label>
                 <input type="text" id="txtProductCode" name="txtProductCode" style="width: 140px;" placeholder="1st Class / Picket">
-                <button class="input-btn" type="button">🔍</button>
+                <button class="input-btn" type="button">
+                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                </button>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px;">
                 <label style="font-weight: bold;">Quantity<span style="color:red;">*</span></label>
                 <input type="text" id="txtQuantity" name="txtQuantity" value="0.0" style="width: 80px; text-align: right;">
-                <button class="input-btn" type="button">💾</button>
-                <button class="input-btn" type="button">🗑️</button>
+                <button class="input-btn" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path></svg>
+                </button>
+                <button class="input-btn" type="button">
+                    <svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                </button>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px;">
@@ -514,7 +555,6 @@
     </div>
 
     <script>
-        // Automatic Calculation on Input Changes
         const qtyInput = document.getElementById('txtQuantity');
         const priceInput = document.getElementById('txtUnitPrice');
         const discountInput = document.getElementById('txtDiscount');
@@ -543,7 +583,6 @@
             el.addEventListener('change', recalculate);
         });
 
-        // Clear Form function
         function clearForm() {
             document.getElementById('txtReference').value = '';
             document.getElementById('txtCustomer').value = '';
@@ -557,10 +596,9 @@
         }
 
         function simulateSave() {
-            alert('Simulated Save: In the real AutoBiz ERP, clicking Save submits this Sales Memo voucher.');
+            alert('Voucher submission simulated in test environment.');
         }
 
-        // Mutation / Visual indicator for SetuSync fill
         const inputsToWatch = [
             'txtDate', 'txtReference', 'txtCustomer', 'txtRemarks',
             'txtTransportation', 'txtQuantity', 'txtUnitPrice', 'txtProductCode'
@@ -571,7 +609,7 @@
             if (input) {
                 input.addEventListener('change', () => {
                     input.classList.remove('setusync-highlight');
-                    void input.offsetWidth; // trigger reflow
+                    void input.offsetWidth;
                     input.classList.add('setusync-highlight');
                     recalculate();
                 });

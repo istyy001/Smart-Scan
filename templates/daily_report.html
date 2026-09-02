@@ -1,77 +1,92 @@
 {% extends "base.html" %}
 
-{% block title %}Daily Report{% endblock %}
+{% block title %}Daily Sales Report{% endblock %}
 {% block page_title %}Daily Sales Report{% endblock %}
 
 {% block header_actions %}
-<a href="/reports/export/daily?report_date={{ report_date.isoformat() }}" class="btn btn-outline btn-sm">📥 Export Excel</a>
-<button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Print</button>
+<a href="/reports/export/daily?report_date={{ report_date.isoformat() }}" class="btn btn-outline btn-sm">
+    <i data-lucide="download" class="icon"></i>
+    <span>Export Excel</span>
+</a>
+<button class="btn btn-ghost btn-sm" onclick="window.print()">
+    <i data-lucide="printer" class="icon"></i>
+    <span>Print</span>
+</button>
 {% endblock %}
 
 {% block content %}
-<!-- Filters -->
+<!-- Filters & Highlights -->
 <div class="filter-bar">
-    <form method="get" action="/reports/daily" style="display: flex; gap: 12px; align-items: center;">
-        <label class="form-label" style="margin: 0;">Date:</label>
+    <form method="get" action="/reports/daily" style="display: flex; gap: 10px; align-items: center;">
+        <label class="form-label" style="margin: 0; font-weight: 600;">Report Date:</label>
         <input type="date" name="report_date" class="form-input" value="{{ report_date.isoformat() }}" onchange="this.form.submit()">
     </form>
-    <div style="margin-left: auto; display: flex; gap: 8px; align-items: center;">
-        <span class="badge badge-blue">{{ entries|length }} entries</span>
-        <span class="badge badge-green">৳{{ "{:,.0f}".format(total_amount) }}</span>
+    <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+        <span class="badge badge-blue">
+            <span class="badge-dot"></span>
+            <span>{{ entries|length }} Dispatches</span>
+        </span>
+        <span class="badge badge-green">
+            <span class="badge-dot"></span>
+            <span>৳{{ "{:,.0f}".format(total_amount) }} Total</span>
+        </span>
     </div>
 </div>
 
 <!-- Report Card -->
 <div class="card">
     <div class="card-header">
-        <h2>H. Auto Bricks Limited — Sales Report</h2>
-        <span class="text-muted text-sm">{{ report_date.strftime('%d %B %Y') }}</span>
+        <h2>
+            <i data-lucide="file-spreadsheet" class="icon text-primary"></i>
+            <span>H. Auto Bricks Limited — Official Daily Sales Sheet</span>
+        </h2>
+        <span class="text-muted text-sm font-mono">{{ report_date.strftime('%d %B %Y') }}</span>
     </div>
     <div class="card-body" style="padding: 0;">
         {% if entries %}
-        <div class="table-wrapper">
+        <div class="table-wrapper" style="border: none; border-radius: 0;">
             <table>
                 <thead>
                     <tr>
-                        <th>#</th>
+                        <th style="width: 35px;">#</th>
                         <th>Date</th>
-                        <th>Name of Party</th>
+                        <th>Party Name</th>
                         <th>Address</th>
                         <th>Challan No</th>
-                        <th>Type of Bricks</th>
+                        <th>Brick Type</th>
                         <th class="text-right">Quantity</th>
                         <th class="text-right">Rate</th>
                         <th class="text-right">Amount (৳)</th>
                         <th>Payment</th>
-                        <th>ERP</th>
+                        <th>ERP Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for entry in entries %}
                     <tr>
-                        <td class="text-muted">{{ loop.index }}</td>
-                        <td>{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                        <td class="text-muted text-sm">{{ loop.index }}</td>
+                        <td class="font-mono text-sm">{{ entry.date.strftime('%d.%m.%Y') }}</td>
                         <td><strong>{{ entry.customer_name }}</strong></td>
-                        <td>{{ entry.address }}</td>
-                        <td class="font-mono">{{ entry.challan_no }}</td>
+                        <td>{{ entry.address or '—' }}</td>
+                        <td class="font-mono text-sm">{{ entry.challan_no or '—' }}</td>
                         <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
-                        <td class="text-right">{{ "{:,.0f}".format(entry.quantity) }}</td>
-                        <td class="text-right">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
-                        <td class="text-right"><strong>{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
+                        <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                        <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
+                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
                         <td>
                             {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-green">Cash</span>
+                                <span class="badge badge-green"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-amber">Advance</span>
+                                <span class="badge badge-amber"><span class="badge-dot"></span>Advance</span>
                             {% else %}
-                                <span class="badge badge-red">K-1</span>
+                                <span class="badge badge-red"><span class="badge-dot"></span>K-1</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if entry.synced_to_erp %}
-                                <span class="badge badge-green">✓</span>
+                                <span class="badge badge-green"><span class="badge-dot"></span>Synced</span>
                             {% else %}
-                                <span class="badge badge-gray">—</span>
+                                <span class="badge badge-gray"><span class="badge-dot"></span>Pending</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -79,10 +94,10 @@
                 </tbody>
                 <tfoot>
                     <tr class="total-row">
-                        <td colspan="6" class="text-right"><strong>TOTAL</strong></td>
-                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
+                        <td colspan="6" class="text-right"><strong>TOTAL DISPATCH</strong></td>
+                        <td class="text-right num"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
                         <td></td>
-                        <td class="text-right"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
+                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
                         <td colspan="2"></td>
                     </tr>
                 </tfoot>
@@ -90,9 +105,11 @@
         </div>
         {% else %}
         <div class="empty-state">
-            <div class="empty-icon">📋</div>
-            <h3>No entries for this date</h3>
-            <p>There are no sales entries recorded for {{ report_date.strftime('%d %B %Y') }}.</p>
+            <div class="empty-icon-box">
+                <i data-lucide="file-x-2" class="icon-lg"></i>
+            </div>
+            <h3>No entries found for this date</h3>
+            <p>No sales or dispatches were recorded for {{ report_date.strftime('%d %B %Y') }}.</p>
         </div>
         {% endif %}
     </div>

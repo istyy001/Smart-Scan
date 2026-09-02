@@ -1,18 +1,24 @@
 {% extends "base.html" %}
 
 {% block title %}Monthly Summary{% endblock %}
-{% block page_title %}Monthly Bricks Summary{% endblock %}
+{% block page_title %}Monthly Category Summary{% endblock %}
 
 {% block header_actions %}
-<a href="/reports/export/monthly?month={{ month }}&year={{ year }}" class="btn btn-outline btn-sm">📥 Export Excel</a>
-<button class="btn btn-ghost btn-sm" onclick="window.print()">🖨️ Print</button>
+<a href="/reports/export/monthly?month={{ month }}&year={{ year }}" class="btn btn-outline btn-sm">
+    <i data-lucide="download" class="icon"></i>
+    <span>Export Excel</span>
+</a>
+<button class="btn btn-ghost btn-sm" onclick="window.print()">
+    <i data-lucide="printer" class="icon"></i>
+    <span>Print</span>
+</button>
 {% endblock %}
 
 {% block content %}
 <!-- Filters -->
 <div class="filter-bar">
-    <form method="get" action="/reports/monthly" style="display: flex; gap: 12px; align-items: center;">
-        <label class="form-label" style="margin: 0;">Month:</label>
+    <form method="get" action="/reports/monthly" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
+        <label class="form-label" style="margin: 0; font-weight: 600;">Month:</label>
         <select name="month" class="form-select" style="width: auto;" onchange="this.form.submit()">
             {% for m in range(1, 13) %}
             <option value="{{ m }}" {% if m == month %}selected{% endif %}>
@@ -20,7 +26,7 @@
             </option>
             {% endfor %}
         </select>
-        <label class="form-label" style="margin: 0;">Year:</label>
+        <label class="form-label" style="margin: 0; font-weight: 600;">Year:</label>
         <select name="year" class="form-select" style="width: auto;" onchange="this.form.submit()">
             {% for y in range(2024, 2030) %}
             <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
@@ -32,49 +38,54 @@
 <!-- Summary Card -->
 <div class="card">
     <div class="card-header">
-        <h2>{{ month_name }} — {{ year }} All Bricks Sales Report</h2>
-        <span class="text-muted text-sm">Breakdown by brick type</span>
+        <h2>
+            <i data-lucide="bar-chart-3" class="icon text-primary"></i>
+            <span>{{ month_name }} {{ year }} — All Bricks Category Report</span>
+        </h2>
+        <span class="text-muted text-sm">Head Office vs. Factory Breakdown</span>
     </div>
     <div class="card-body" style="padding: 0;">
         {% if summary %}
-        <div class="table-wrapper">
+        <div class="table-wrapper" style="border: none; border-radius: 0;">
             <table>
                 <thead>
                     <tr>
                         <th>Type Of Bricks</th>
-                        <th class="text-right">Quantity</th>
+                        <th class="text-right">Total Quantity</th>
                         <th>Unit</th>
-                        <th class="text-right">Head Office</th>
-                        <th class="text-right">Factory</th>
+                        <th class="text-right">Head Office Dispatch</th>
+                        <th class="text-right">Factory Dispatch</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for item in summary %}
                     <tr>
                         <td><strong>{{ item.brick_type }}</strong></td>
-                        <td class="text-right">{{ "{:,.0f}".format(item.quantity) }}</td>
-                        <td>{{ item.unit }}</td>
-                        <td class="text-right">{{ "{:,.0f}".format(item.head_office) }}</td>
-                        <td class="text-right">{{ "{:,.0f}".format(item.factory) }}</td>
+                        <td class="text-right num">{{ "{:,.0f}".format(item.quantity) }}</td>
+                        <td><span class="badge badge-gray">{{ item.unit }}</span></td>
+                        <td class="text-right num">{{ "{:,.0f}".format(item.head_office) }}</td>
+                        <td class="text-right num">{{ "{:,.0f}".format(item.factory) }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>
                 <tfoot>
                     <tr class="total-row">
-                        <td><strong>TOTAL</strong></td>
-                        <td class="text-right"><strong>{{ "{:,.0f}".format(grand_total_qty) }}</strong></td>
+                        <td><strong>GRAND TOTAL</strong></td>
+                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_qty) }}</strong></td>
                         <td></td>
-                        <td class="text-right"><strong>{{ "{:,.0f}".format(grand_total_ho) }}</strong></td>
-                        <td class="text-right"><strong>{{ "{:,.0f}".format(grand_total_factory) }}</strong></td>
+                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_ho) }}</strong></td>
+                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_factory) }}</strong></td>
                     </tr>
                 </tfoot>
             </table>
         </div>
         {% else %}
         <div class="empty-state">
-            <div class="empty-icon">📈</div>
-            <h3>No data for {{ month_name }} {{ year }}</h3>
-            <p>No sales entries found for this month.</p>
+            <div class="empty-icon-box">
+                <i data-lucide="bar-chart-2" class="icon-lg"></i>
+            </div>
+            <h3>No data found for {{ month_name }} {{ year }}</h3>
+            <p>No dispatch entries have been recorded for this billing cycle.</p>
         </div>
         {% endif %}
     </div>

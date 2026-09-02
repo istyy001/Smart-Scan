@@ -127,13 +127,14 @@ async function loadEntries() {
                     <span class="badge badge-blue">${escHtml(entry.brick_type)}</span>
                 </div>
                 <div class="entry-details">
-                    <span>📦 ${formatNum(entry.quantity)} ${entry.unit}</span>
-                    <span>💰 ৳${formatNum(entry.total_amount)}</span>
-                    <span>🧾 ${entry.challan_no || '—'}</span>
+                    <span>${formatNum(entry.quantity)} ${entry.unit}</span>
+                    <span>৳${formatNum(entry.total_amount)}</span>
+                    <span style="font-family: monospace;">Ref: ${entry.challan_no || '—'}</span>
                 </div>
                 <div class="entry-actions">
                     <button class="btn btn-primary btn-sm fill-btn" data-entry-id="${entry.id}">
-                        ▶ Fill ERP Form
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        <span>Autofill Form</span>
                     </button>
                 </div>
             `;
@@ -182,7 +183,7 @@ async function fillForm(entryId) {
             // Update button UI
             const btn = document.querySelector(`[data-entry-id="${entryId}"]`);
             if (btn) {
-                btn.textContent = '✅ Filled!';
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Autofilled</span>';
                 btn.className = 'btn btn-success btn-sm';
                 btn.disabled = true;
             }

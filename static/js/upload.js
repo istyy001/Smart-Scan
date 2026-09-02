@@ -118,6 +118,9 @@ function renderEntriesTable() {
     });
 
     document.getElementById('entryCount').textContent = `${entriesData.length} entries`;
+    if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+    }
 }
 
 function createEntryRow(entry, index) {
@@ -151,8 +154,10 @@ function createEntryRow(entry, index) {
                 ${PAYMENT_TYPES.map(pt => `<option value="${pt}" ${entry.payment_type === pt ? 'selected' : ''}>${pt}</option>`).join('')}
             </select>
         </td>
-        <td>
-            <button class="btn btn-ghost btn-sm" onclick="removeRow(${index})" title="Remove row" style="color: var(--danger);">✕</button>
+        <td style="text-align: center;">
+            <button class="btn btn-ghost btn-sm" onclick="removeRow(${index})" title="Remove row" style="color: var(--danger); padding: 4px;">
+                <svg style="width:14px;height:14px;stroke-width:2;stroke:currentColor;fill:none;" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            </button>
         </td>
     `;
 
@@ -280,10 +285,11 @@ async function commitEntries() {
         document.getElementById('successMessage').textContent =
             `${data.count} entries have been saved to the database.`;
 
+        commitBtn.innerHTML = '<span>Saving to Database...</span>';
     } catch (error) {
         alert('Error: ' + error.message);
         commitBtn.disabled = false;
-        commitBtn.textContent = '✅ Proceed — Save to Database';
+        commitBtn.innerHTML = '<svg style="width:16px;height:16px;stroke-width:2;stroke:currentColor;fill:none;display:inline-block;vertical-align:middle;margin-right:6px;" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Commit to Database</span>';
     }
 }
 

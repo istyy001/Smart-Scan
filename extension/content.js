@@ -186,8 +186,13 @@ function showFillNotification(entry) {
             animation: ssSlideUp 0.3s ease;
             max-width: 320px;
         ">
-            <strong>✅ SetuSync Filled!</strong><br>
-            ${entry.customer_name} — ${entry.brick_type} × ${entry.quantity}
+            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;font-weight:600;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:16px;height:16px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                <span>Form Autofilled</span>
+            </div>
+            <div style="font-size: 12px; opacity: 0.95;">
+                ${entry.customer_name} &bull; ${entry.brick_type} &times; ${entry.quantity}
+            </div>
         </div>
     `;
     document.body.appendChild(div);

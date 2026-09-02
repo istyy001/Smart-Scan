@@ -3,8 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — SetuSync</title>
+    <title>Sign In — SetuSync Enterprise</title>
+    <meta name="description" content="SetuSync secure authentication portal for H. Auto Bricks Limited">
     <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
 </head>
 <body>
     <div class="login-page">
@@ -12,35 +14,48 @@
             <div class="login-header">
                 <div class="login-logo">S</div>
                 <h1>SetuSync</h1>
-                <p class="login-sub">H. Auto Bricks Limited</p>
+                <p class="login-sub">H. Auto Bricks Limited &bull; Sales &amp; ERP Automation</p>
             </div>
 
             {% if error %}
-            <div class="login-error">{{ error }}</div>
+            <div class="alert alert-error" style="margin-bottom: 20px;">
+                <i data-lucide="alert-circle" class="icon-sm"></i>
+                <span>{{ error }}</span>
+            </div>
             {% endif %}
 
             <form method="post" action="/login">
                 <div class="form-group">
                     <label class="form-label" for="username">Username</label>
                     <input type="text" id="username" name="username" class="form-input"
-                           placeholder="Enter your username" required autofocus>
+                           placeholder="Enter username" required autofocus autocomplete="username">
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="password">Password</label>
                     <input type="password" id="password" name="password" class="form-input"
-                           placeholder="Enter your password" required>
+                           placeholder="Enter password" required autocomplete="current-password">
                 </div>
 
                 <div class="form-group" style="margin-top: 24px;">
-                    <button type="submit" class="btn btn-primary">Sign In</button>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
+                        <i data-lucide="lock" class="icon-sm"></i>
+                        <span>Sign In</span>
+                    </button>
                 </div>
             </form>
 
-            <p style="text-align: center; margin-top: 24px; font-size: 12px; color: var(--text-muted);">
-                Powered by SetuOps
+            <p style="text-align: center; margin-top: 28px; font-size: 12px; color: var(--text-muted);">
+                Architected &bull; SetuOps HQ
             </p>
         </div>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        });
+    </script>
 </body>
 </html>

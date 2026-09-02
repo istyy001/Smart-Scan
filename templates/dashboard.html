@@ -1,48 +1,70 @@
 {% extends "base.html" %}
 
-{% block title %}Dashboard{% endblock %}
-{% block page_title %}Dashboard{% endblock %}
+{% block title %}Executive Dashboard{% endblock %}
+{% block page_title %}Executive Dashboard{% endblock %}
 
 {% block header_actions %}
-<a href="/upload" class="btn btn-primary">📷 Upload Memo</a>
+<a href="/upload" class="btn btn-primary">
+    <i data-lucide="scan-line" class="icon"></i>
+    <span>Upload Memo</span>
+</a>
 {% endblock %}
 
 {% block content %}
-<!-- Stats Grid -->
+<!-- Executive Stats Grid -->
 <div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-icon blue">📋</div>
+        <div class="stat-icon blue">
+            <i data-lucide="clipboard-list" class="icon-md"></i>
+        </div>
         <div class="stat-info">
             <div class="stat-label">Today's Entries</div>
             <div class="stat-value">{{ today_count }}</div>
-            <div class="stat-sub">{{ today.strftime('%d %b %Y') }}</div>
+            <div class="stat-sub">
+                <i data-lucide="calendar" class="icon-sm"></i>
+                <span>{{ today.strftime('%d %b %Y') }}</span>
+            </div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">💰</div>
+        <div class="stat-icon green">
+            <i data-lucide="circle-dollar-sign" class="icon-md"></i>
+        </div>
         <div class="stat-info">
             <div class="stat-label">Today's Sales</div>
             <div class="stat-value">৳{{ "{:,.0f}".format(today_amount) }}</div>
-            <div class="stat-sub">Total amount</div>
+            <div class="stat-sub">
+                <i data-lucide="trending-up" class="icon-sm"></i>
+                <span>Gross revenue</span>
+            </div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon amber">🧱</div>
+        <div class="stat-icon amber">
+            <i data-lucide="boxes" class="icon-md"></i>
+        </div>
         <div class="stat-info">
-            <div class="stat-label">Today's Quantity</div>
+            <div class="stat-label">Dispatched Volume</div>
             <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }}</div>
-            <div class="stat-sub">Bricks dispatched</div>
+            <div class="stat-sub">
+                <i data-lucide="truck" class="icon-sm"></i>
+                <span>Units delivered</span>
+            </div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon cyan">📦</div>
+        <div class="stat-icon cyan">
+            <i data-lucide="database" class="icon-md"></i>
+        </div>
         <div class="stat-info">
-            <div class="stat-label">All Time Entries</div>
+            <div class="stat-label">Total In Database</div>
             <div class="stat-value">{{ "{:,}".format(total_entries) }}</div>
-            <div class="stat-sub">৳{{ "{:,.0f}".format(total_amount) }} total</div>
+            <div class="stat-sub">
+                <span>৳{{ "{:,.0f}".format(total_amount) }} cumulative</span>
+            </div>
         </div>
     </div>
 </div>
@@ -50,21 +72,42 @@
 <!-- Quick Actions -->
 <div class="card mb-6">
     <div class="card-header">
-        <h2>Quick Actions</h2>
+        <h2>
+            <i data-lucide="sparkles" class="icon text-primary"></i>
+            <span>Quick Workflows</span>
+        </h2>
     </div>
     <div class="card-body" style="display: flex; gap: 12px; flex-wrap: wrap;">
-        <a href="/upload" class="btn btn-primary btn-lg">📷 Upload New Memo</a>
-        <a href="/reports/daily" class="btn btn-outline">📋 Today's Report</a>
-        <a href="/reports/monthly" class="btn btn-outline">📈 Monthly Summary</a>
-        <a href="/reports/ledger" class="btn btn-outline">📒 Party Ledger</a>
+        <a href="/upload" class="btn btn-primary btn-lg">
+            <i data-lucide="scan-line" class="icon"></i>
+            <span>Upload Handwritten Memo</span>
+        </a>
+        <a href="/reports/daily" class="btn btn-outline">
+            <i data-lucide="file-spreadsheet" class="icon"></i>
+            <span>Daily Sales Report</span>
+        </a>
+        <a href="/reports/monthly" class="btn btn-outline">
+            <i data-lucide="bar-chart-3" class="icon"></i>
+            <span>Monthly Category Summary</span>
+        </a>
+        <a href="/reports/ledger" class="btn btn-outline">
+            <i data-lucide="book-open" class="icon"></i>
+            <span>Party Wise Ledger</span>
+        </a>
     </div>
 </div>
 
 <!-- Recent Entries -->
 <div class="card">
     <div class="card-header">
-        <h2>Recent Entries</h2>
-        <a href="/reports/daily" class="btn btn-ghost btn-sm">View All →</a>
+        <h2>
+            <i data-lucide="clock" class="icon"></i>
+            <span>Recent Dispatches</span>
+        </h2>
+        <a href="/reports/daily" class="btn btn-ghost btn-sm">
+            <span>View All Records</span>
+            <i data-lucide="arrow-right" class="icon-sm"></i>
+        </a>
     </div>
     <div class="card-body" style="padding: 0;">
         {% if recent_entries %}
@@ -74,35 +117,37 @@
                     <tr>
                         <th>Date</th>
                         <th>Customer</th>
+                        <th>Challan</th>
                         <th>Brick Type</th>
-                        <th>Quantity</th>
+                        <th class="text-right">Quantity</th>
                         <th class="text-right">Amount</th>
                         <th>Payment</th>
-                        <th>ERP</th>
+                        <th>ERP Status</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% for entry in recent_entries %}
                     <tr>
-                        <td>{{ entry.date.strftime('%d/%m/%Y') }}</td>
+                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%Y') }}</td>
                         <td><strong>{{ entry.customer_name }}</strong></td>
+                        <td class="font-mono text-sm text-muted">{{ entry.challan_no or '—' }}</td>
                         <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
-                        <td>{{ "{:,.0f}".format(entry.quantity) }}</td>
-                        <td class="text-right">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                        <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
                         <td>
                             {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-green">Cash</span>
+                                <span class="badge badge-green"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-amber">Advance</span>
+                                <span class="badge badge-amber"><span class="badge-dot"></span>Advance</span>
                             {% else %}
-                                <span class="badge badge-red">K-1</span>
+                                <span class="badge badge-red"><span class="badge-dot"></span>K-1</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if entry.synced_to_erp %}
-                                <span class="badge badge-green">✓ Synced</span>
+                                <span class="badge badge-green"><span class="badge-dot"></span>Synced</span>
                             {% else %}
-                                <span class="badge badge-gray">Pending</span>
+                                <span class="badge badge-gray"><span class="badge-dot"></span>Pending</span>
                             {% endif %}
                         </td>
                     </tr>
@@ -112,10 +157,15 @@
         </div>
         {% else %}
         <div class="empty-state">
-            <div class="empty-icon">📋</div>
-            <h3>No entries yet</h3>
-            <p>Upload your first handwritten memo to get started!</p>
-            <a href="/upload" class="btn btn-primary mt-4">📷 Upload Memo</a>
+            <div class="empty-icon-box">
+                <i data-lucide="inbox" class="icon-lg"></i>
+            </div>
+            <h3>No entries found</h3>
+            <p>Upload handwritten memos to populate reports and real-time ledger accounting.</p>
+            <a href="/upload" class="btn btn-primary mt-4">
+                <i data-lucide="scan-line" class="icon"></i>
+                <span>Upload First Memo</span>
+            </a>
         </div>
         {% endif %}
     </div>

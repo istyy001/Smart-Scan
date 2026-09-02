@@ -1,27 +1,36 @@
 {% extends "base.html" %}
 
 {% block title %}Settings{% endblock %}
-{% block page_title %}Settings{% endblock %}
+{% block page_title %}System &amp; Extension Settings{% endblock %}
 
 {% block content %}
 <!-- API Key for Chrome Extension -->
 <div class="card mb-6">
     <div class="card-header">
-        <h2>🧩 Chrome Extension API Key</h2>
+        <h2>
+            <i data-lucide="puzzle" class="icon text-primary"></i>
+            <span>Chrome Extension Connection</span>
+        </h2>
     </div>
     <div class="card-body">
-        <p class="text-muted mb-4">Use this API key in the SetuSync Chrome extension to connect it to your account.</p>
+        <p class="text-muted mb-4">Use this API key in the SetuSync Chrome extension to authenticate and autofill the AutoBiz ERP system.</p>
         <div class="form-group">
-            <label class="form-label">Your API Key</label>
+            <label class="form-label">Active API Key</label>
             <div style="display: flex; gap: 8px;">
                 <input type="text" class="form-input font-mono" value="{{ user.api_key or 'Not generated' }}" readonly id="apiKeyField" style="flex: 1;">
-                <button class="btn btn-outline btn-sm" onclick="copyApiKey()">📋 Copy</button>
-                <button class="btn btn-outline btn-sm" onclick="regenerateApiKey()">🔄 Regenerate</button>
+                <button class="btn btn-outline btn-sm" onclick="copyApiKey()">
+                    <i data-lucide="copy" class="icon-sm"></i>
+                    <span>Copy Key</span>
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="regenerateApiKey()">
+                    <i data-lucide="refresh-cw" class="icon-sm"></i>
+                    <span>Regenerate</span>
+                </button>
             </div>
         </div>
         <div class="form-group">
-            <label class="form-label">App URL (for the extension)</label>
-            <input type="text" class="form-input" value="{{ app_url }}" readonly>
+            <label class="form-label">Server Endpoint URL (for Extension)</label>
+            <input type="text" class="form-input font-mono" value="{{ app_url }}" readonly>
         </div>
     </div>
 </div>
@@ -29,16 +38,25 @@
 <!-- Change Password -->
 <div class="card mb-6">
     <div class="card-header">
-        <h2>🔒 Change Password</h2>
+        <h2>
+            <i data-lucide="shield-check" class="icon text-primary"></i>
+            <span>Security &amp; Password</span>
+        </h2>
     </div>
     <div class="card-body">
         {% if password_success %}
-        <div class="alert alert-success">✅ Password changed successfully!</div>
+        <div class="alert alert-success">
+            <i data-lucide="check-circle-2" class="icon"></i>
+            <span>Password updated successfully.</span>
+        </div>
         {% endif %}
         {% if password_error %}
-        <div class="alert alert-error">{{ password_error }}</div>
+        <div class="alert alert-error">
+            <i data-lucide="alert-circle" class="icon"></i>
+            <span>{{ password_error }}</span>
+        </div>
         {% endif %}
-        <form method="post" action="/settings/password">
+        <form method="post" action="/settings/password" style="max-width: 480px;">
             <div class="form-group">
                 <label class="form-label" for="current_password">Current Password</label>
                 <input type="password" id="current_password" name="current_password" class="form-input" required>
@@ -51,7 +69,10 @@
                 <label class="form-label" for="confirm_password">Confirm New Password</label>
                 <input type="password" id="confirm_password" name="confirm_password" class="form-input" required>
             </div>
-            <button type="submit" class="btn btn-primary">Update Password</button>
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="lock" class="icon-sm"></i>
+                <span>Update Password</span>
+            </button>
         </form>
     </div>
 </div>
@@ -59,20 +80,29 @@
 <!-- OpenRouter API Key -->
 <div class="card mb-6">
     <div class="card-header">
-        <h2>🤖 OpenRouter API Key</h2>
+        <h2>
+            <i data-lucide="cpu" class="icon text-primary"></i>
+            <span>OpenRouter AI Vision Engine</span>
+        </h2>
     </div>
     <div class="card-body">
-        <p class="text-muted mb-4">This API key is used for AI-powered memo reading. Get one from <a href="https://openrouter.ai" target="_blank">openrouter.ai</a></p>
+        <p class="text-muted mb-4">Powers the handwritten Bengali memo OCR pipeline using GPT-4o Vision.</p>
         {% if api_success %}
-        <div class="alert alert-success">✅ API key updated!</div>
+        <div class="alert alert-success">
+            <i data-lucide="check-circle-2" class="icon"></i>
+            <span>OpenRouter API key updated in environment.</span>
+        </div>
         {% endif %}
-        <form method="post" action="/settings/apikey">
+        <form method="post" action="/settings/apikey" style="max-width: 480px;">
             <div class="form-group">
                 <label class="form-label" for="openrouter_key">API Key</label>
-                <input type="password" id="openrouter_key" name="openrouter_key" class="form-input" 
-                       value="{{ masked_api_key }}" placeholder="sk-or-...">
+                <input type="password" id="openrouter_key" name="openrouter_key" class="form-input font-mono" 
+                       value="{{ masked_api_key }}" placeholder="sk-or-v1-...">
             </div>
-            <button type="submit" class="btn btn-primary">Save API Key</button>
+            <button type="submit" class="btn btn-primary">
+                <i data-lucide="save" class="icon-sm"></i>
+                <span>Save API Key</span>
+            </button>
         </form>
     </div>
 </div>
@@ -80,12 +110,30 @@
 <!-- Account Info -->
 <div class="card">
     <div class="card-header">
-        <h2>ℹ️ Account Info</h2>
+        <h2>
+            <i data-lucide="info" class="icon text-primary"></i>
+            <span>System Information</span>
+        </h2>
     </div>
     <div class="card-body">
-        <p><strong>Username:</strong> {{ user.username }}</p>
-        <p><strong>App Version:</strong> SetuSync v1.0</p>
-        <p><strong>Powered by:</strong> SetuOps</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+            <div>
+                <span class="text-muted text-sm">Authenticated User</span>
+                <p><strong>{{ user.username }}</strong></p>
+            </div>
+            <div>
+                <span class="text-muted text-sm">Application Build</span>
+                <p><strong>SetuSync v1.0.0 Enterprise</strong></p>
+            </div>
+            <div>
+                <span class="text-muted text-sm">Client Deployment</span>
+                <p><strong>H. Auto Bricks Limited (HAB)</strong></p>
+            </div>
+            <div>
+                <span class="text-muted text-sm">Architect</span>
+                <p><strong>SetuOps HQ</strong></p>
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}
@@ -95,17 +143,17 @@
 function copyApiKey() {
     const field = document.getElementById('apiKeyField');
     navigator.clipboard.writeText(field.value).then(() => {
-        showToast('API key copied to clipboard!');
+        showToast('API key copied to clipboard.');
     });
 }
 
 async function regenerateApiKey() {
-    if (!confirm('Are you sure? The old API key will stop working.')) return;
+    if (!confirm('Regenerate API key? The previous key will be immediately revoked.')) return;
     const response = await fetch('/settings/regenerate-key', { method: 'POST' });
     const data = await response.json();
     if (data.api_key) {
         document.getElementById('apiKeyField').value = data.api_key;
-        showToast('New API key generated!');
+        showToast('New API key generated successfully.');
     }
 }
 </script>

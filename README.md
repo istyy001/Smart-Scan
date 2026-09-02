@@ -1,42 +1,42 @@
-# SetuSync
+# SetuSync Enterprise
 
-> **Sales Automation System for H. Auto Bricks Limited**  
-> A product by [SetuOps](https://setuops.xyz)
+> **Sales Automation & Management Platform for H. Auto Bricks Limited**  
+> Designed and architected by [SetuOps](https://setuops.xyz)
 
-SetuSync automates the daily brick sales workflow — from handwritten memo to database entry, reports, and ERP system integration.
+SetuSync automates the daily brick sales workflow — transforming physical handwritten daily memos into structured digital ledger entries, verified daily/monthly accounting reports, and instant one-click synchronization with AutoBiz ERP.
 
-## 🚀 What It Does
+## Core Capabilities
 
-1. **Upload Memo Photo** → AI reads the handwritten Bengali memo and extracts all data
-2. **Review & Edit** → Editable table to correct any AI mistakes
-3. **One Click Save** → Data goes to the database with the memo date
-4. **Auto Reports** → Daily sales report, monthly brick summary, party-wise ledger
-5. **Excel Export** → Download reports in the exact same format as your current sheets
-6. **Chrome Extension** → Auto-fill the AutoBiz ERP form with one click
+1. **AI Vision Transcription**: Multimodal GPT-4o Vision extracts handwritten Bengali memos with party names, vehicle numbers, quantities, and rates.
+2. **Review & Verification Grid**: Real-time editable grid with keyboard navigation to review and edit extracted figures.
+3. **Automated Accounting Pipeline**: Auto-updates all-time sales records, daily reports, and party-wise running balance ledgers.
+4. **Excel Export**: Pixel-perfect `.xlsx` exports matching the company's official spreadsheets with auto-styled columns and formulas.
+5. **AutoBiz ERP Chrome Extension**: Manifest V3 browser extension to autofill ERP Sales Memo vouchers with zero manual typing.
 
-## 📋 Features
+## Key Features
 
-- 🤖 AI-powered handwritten Bengali memo OCR (via OpenRouter + GPT-4o)
-- 📊 Daily sales report matching the HAB Sales Report template
-- 📈 Monthly brick type summary with Head Office vs Factory breakdown
-- 📒 Party-wise ledger with running balance
-- 📥 Excel export for all reports
-- 🧩 Chrome extension for AutoBiz ERP form auto-fill
-- 🔒 Single-user login system
-- 📱 Mobile-friendly responsive design
-- 🖨️ Print-optimized report layouts
+- Multimodal handwritten memo OCR (OpenRouter API + GPT-4o Vision)
+- Daily sales report matching official HAB corporate template
+- Monthly brick category distribution with Head Office vs. Factory breakdown
+- Party-wise ledger with automatic running balance computation
+- Native Excel export (`openpyxl`) for all financial views
+- Chrome extension for AutoBiz ERP form automation
+- Single-user authenticated session security
+- Fully responsive, high-performance UI (zero emojis, crisp Lucide vector icons)
+- Print-optimized layouts for official records
 
-## 🛠️ Tech Stack
+## Technology Stack
 
-- **Backend**: Python FastAPI
-- **Database**: SQLite (dev) / PostgreSQL (prod)
-- **Frontend**: Vanilla HTML/CSS/JS + Jinja2
-- **AI/OCR**: OpenRouter API (GPT-4o Vision)
-- **Extension**: Chrome Manifest V3
+- **Backend**: Python FastAPI with SQLAlchemy ORM
+- **Database**: SQLite (local development) / PostgreSQL (production)
+- **Frontend**: Responsive modern HTML/CSS/JS + Jinja2 + Lucide vector icons
+- **AI/OCR**: OpenRouter Vision API (GPT-4o Vision)
+- **Extension**: Chrome Manifest V3 (Content Script + Popup)
+- **Reporting**: openpyxl streaming binary generator
 
-## ⚡ Quick Start
+## Quick Start
 
-### 1. Clone & Setup
+### 1. Setup Environment
 
 ```bash
 git clone https://github.com/SETUOPS-HQ/SetuSync.git
@@ -48,72 +48,64 @@ pip install -r requirements.txt
 
 ```bash
 cp .env.example .env
-# Edit .env and add your OpenRouter API key
+# Configure OPENROUTER_API_KEY in .env
 ```
 
-### 3. Run
+### 3. Launch Application
 
 ```bash
 python -m uvicorn main:app --reload
 ```
 
-Open `http://localhost:8000` and login with:
-- **Username**: `admin`
-- **Password**: `admin123`
+Access `http://localhost:8000`:
+- **Default Username**: `admin`
+- **Default Password**: `admin123`
 
-### 4. Chrome Extension
+### 4. Install Chrome Extension
 
-1. Open `chrome://extensions/`
+1. Navigate to `chrome://extensions/`
 2. Enable "Developer mode"
-3. Click "Load unpacked"
-4. Select the `extension/` folder
-5. Click the SetuSync icon → Settings → Enter your server URL and API key
+3. Click "Load unpacked" and select the `extension/` directory
+4. Click the SetuSync icon, open Settings, and enter your server URL and API key
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 SetuSync/
-├── main.py                    # FastAPI entry point
-├── requirements.txt
+├── main.py                    # FastAPI application & entry point
+├── requirements.txt           # Python dependencies
 ├── app/
-│   ├── config.py              # Settings
-│   ├── database.py            # DB setup
-│   ├── models.py              # SQLAlchemy models
-│   ├── schemas.py             # Pydantic schemas
-│   ├── auth.py                # Authentication
+│   ├── config.py              # Application settings & dotenv
+│   ├── database.py            # SQLAlchemy database engine & session
+│   ├── models.py              # User, Customer, UploadBatch, SalesEntry models
+│   ├── schemas.py             # Pydantic validation schemas
+│   ├── auth.py                # Session authentication & API key handling
 │   ├── services/
-│   │   └── ocr.py             # AI OCR service
+│   │   └── ocr.py             # OpenRouter Vision OCR pipeline
 │   └── routes/
-│       ├── auth_routes.py     # Login/logout
-│       ├── upload_routes.py   # Memo upload + OCR
-│       ├── entry_routes.py    # CRUD entries
-│       ├── report_routes.py   # Reports + Excel export
-│       └── api_routes.py      # Chrome extension API
-├── templates/                 # Jinja2 HTML templates
-├── static/                    # CSS & JS
-├── extension/                 # Chrome extension
-└── uploads/                   # Uploaded memo images
+│       ├── auth_routes.py     # Authentication endpoints
+│       ├── upload_routes.py   # Memo image processing & commit
+│       ├── entry_routes.py    # Sales entry management
+│       ├── report_routes.py   # Reports & Excel generators
+│       └── api_routes.py      # Chrome extension REST endpoints
+├── templates/                 # Jinja2 templates (Lucide icons, modern theme)
+├── static/                    # CSS, JS & client assets
+├── extension/                 # Chrome Manifest V3 extension
+└── uploads/                   # Uploaded memo images storage
 ```
 
-## 🌐 Deployment
+## Production Deployment (Railway)
 
-### Railway (Recommended)
-
-1. Push to GitHub
-2. Connect to [Railway](https://railway.app)
-3. Add PostgreSQL database
-4. Set environment variables:
-   - `DATABASE_URL` (auto from Railway PostgreSQL)
+1. Connect the GitHub repository to [Railway](https://railway.app)
+2. Provision a PostgreSQL service
+3. Configure environment variables:
+   - `DATABASE_URL` (injected automatically by Railway PostgreSQL)
    - `OPENROUTER_API_KEY`
    - `SECRET_KEY`
    - `ADMIN_USERNAME`
    - `ADMIN_PASSWORD`
-   - `APP_URL` (your Railway domain)
+   - `APP_URL`
 
-## 📄 License
+## License
 
-Private — H. Auto Bricks Limited / SetuOps
-
----
-
-Built with ❤️ by SetuOps
+Private Enterprise Application — H. Auto Bricks Limited / SetuOps HQ

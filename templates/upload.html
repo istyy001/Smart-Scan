@@ -1,28 +1,41 @@
 {% extends "base.html" %}
 
 {% block title %}Upload Memo{% endblock %}
-{% block page_title %}Upload Memo{% endblock %}
+{% block page_title %}Upload Handwritten Memo{% endblock %}
 
 {% block content %}
 <!-- Step 1: Upload Zone -->
 <div id="step-upload" class="card">
     <div class="card-header">
-        <h2>📷 Step 1: Upload Handwritten Memo</h2>
+        <h2>
+            <i data-lucide="camera" class="icon text-primary"></i>
+            <span>Step 1: Upload Handwritten Memo Image</span>
+        </h2>
     </div>
     <div class="card-body">
         <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
-            <div class="upload-icon">📸</div>
-            <h3>Drop your memo photo here</h3>
-            <p>or click to browse — Supports JPG, PNG, WebP (max 10MB)</p>
+            <div class="upload-icon-box">
+                <i data-lucide="cloud-upload" class="icon-lg"></i>
+            </div>
+            <h3>Drag &amp; drop memo photo here</h3>
+            <p>or click anywhere to browse from your device &bull; Supports JPG, PNG, WebP (up to 10MB)</p>
         </div>
         <input type="file" id="fileInput" accept="image/*" capture="environment" style="display: none;">
 
         <!-- Preview after selecting -->
-        <div id="imagePreview" class="hidden" style="margin-top: 16px; text-align: center;">
-            <img id="previewImg" style="max-width: 100%; max-height: 300px; border-radius: 8px; border: 1px solid var(--border);">
-            <div style="margin-top: 12px; display: flex; gap: 12px; justify-content: center;">
-                <button class="btn btn-primary btn-lg" onclick="processImage()">🤖 Process with AI</button>
-                <button class="btn btn-outline" onclick="resetUpload()">✕ Cancel</button>
+        <div id="imagePreview" class="hidden" style="margin-top: 20px; text-align: center;">
+            <div style="display: inline-block; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-md);">
+                <img id="previewImg" style="max-width: 100%; max-height: 380px; display: block;">
+            </div>
+            <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: center;">
+                <button class="btn btn-primary btn-lg" onclick="processImage()">
+                    <i data-lucide="cpu" class="icon"></i>
+                    <span>Extract &amp; Parse Memo</span>
+                </button>
+                <button class="btn btn-outline" onclick="resetUpload()">
+                    <i data-lucide="x" class="icon"></i>
+                    <span>Cancel</span>
+                </button>
             </div>
         </div>
     </div>
@@ -30,57 +43,68 @@
 
 <!-- Processing Overlay -->
 <div class="processing-overlay" id="processingOverlay">
-    <div class="spinner"></div>
-    <div class="processing-text">Reading your memo...</div>
-    <div class="processing-sub">AI is extracting data from the handwritten memo. This may take 15-30 seconds.</div>
+    <div class="processing-box">
+        <div class="spinner"></div>
+        <div class="processing-text">Analyzing &amp; Transcribing Memo</div>
+        <div class="processing-sub">AI Vision model is decoding handwritten entries, calculations, and party names. This takes ~15 seconds.</div>
+    </div>
 </div>
 
 <!-- Step 2: Review & Edit -->
 <div id="step-review" class="hidden">
     <div class="card">
         <div class="card-header">
-            <h2>📝 Step 2: Review & Edit Extracted Data</h2>
-            <div style="display: flex; gap: 8px; align-items: center;">
-                <span class="text-sm text-muted" id="entryCount">0 entries</span>
-                <button class="btn btn-outline btn-sm" onclick="addRow()">+ Add Row</button>
+            <h2>
+                <i data-lucide="edit-3" class="icon text-primary"></i>
+                <span>Step 2: Verify &amp; Review Extracted Rows</span>
+            </h2>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <span class="badge badge-gray" id="entryCount">0 entries</span>
+                <button class="btn btn-outline btn-sm" onclick="addRow()">
+                    <i data-lucide="plus" class="icon-sm"></i>
+                    <span>Add Row</span>
+                </button>
             </div>
         </div>
         <div class="card-body" style="padding: 0;">
-            <!-- Date selector -->
-            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light); display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
+            <!-- Date & Dispatch selector -->
+            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light); background: #fbfcfe; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
                 <div class="flex items-center gap-2">
                     <label class="form-label" style="margin: 0; white-space: nowrap;">Memo Date:</label>
                     <input type="date" id="memoDate" class="form-input" style="width: auto;">
                 </div>
                 <div class="flex items-center gap-2">
-                    <label class="form-label" style="margin: 0; white-space: nowrap;">Dispatch:</label>
+                    <label class="form-label" style="margin: 0; white-space: nowrap;">Dispatch Point:</label>
                     <select id="defaultDispatch" class="form-select" style="width: auto;">
                         <option value="FACTORY">Factory</option>
                         <option value="HEAD_OFFICE">Head Office</option>
                     </select>
                 </div>
+                <div class="text-sm text-muted" style="margin-left: auto;">
+                    Click any cell to edit details before committing to the database.
+                </div>
             </div>
 
             <!-- Editable table -->
-            <div class="table-wrapper">
+            <div class="table-wrapper" style="border: none; border-radius: 0;">
                 <table id="entriesTable">
                     <thead>
                         <tr>
                             <th style="width: 35px;">#</th>
                             <th style="min-width: 140px;">Customer Name</th>
-                            <th style="min-width: 120px;">Address</th>
+                            <th style="min-width: 110px;">Address</th>
                             <th>Ledger</th>
                             <th>Vehicle No</th>
                             <th>Challan No</th>
                             <th style="min-width: 100px;">Brick Type</th>
-                            <th>Qty</th>
+                            <th class="text-right">Qty</th>
                             <th>Unit</th>
-                            <th>Rate (w/)</th>
-                            <th>Rate (w/o)</th>
-                            <th>Truck</th>
-                            <th>Total (৳)</th>
+                            <th class="text-right">Rate (w/)</th>
+                            <th class="text-right">Rate (w/o)</th>
+                            <th class="text-right">Truck</th>
+                            <th class="text-right">Total (৳)</th>
                             <th>Payment</th>
-                            <th style="width: 40px;"></th>
+                            <th style="width: 44px; text-align: center;"></th>
                         </tr>
                     </thead>
                     <tbody id="entriesBody">
@@ -88,13 +112,13 @@
                     </tbody>
                     <tfoot>
                         <tr class="total-row">
-                            <td colspan="7" class="text-right"><strong>TOTAL</strong></td>
-                            <td id="totalQty"><strong>0</strong></td>
+                            <td colspan="7" class="text-right"><strong>TOTAL DISPATCH</strong></td>
+                            <td id="totalQty" class="text-right num"><strong>0</strong></td>
                             <td></td>
                             <td></td>
                             <td></td>
                             <td></td>
-                            <td id="totalAmount"><strong>৳0</strong></td>
+                            <td id="totalAmount" class="text-right num"><strong>৳0</strong></td>
                             <td colspan="2"></td>
                         </tr>
                     </tfoot>
@@ -103,11 +127,15 @@
         </div>
     </div>
 
-    <!-- Proceed Button -->
-    <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: flex-end;">
-        <button class="btn btn-outline" onclick="resetUpload()">✕ Cancel</button>
+    <!-- Action Buttons -->
+    <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
+        <button class="btn btn-outline" onclick="resetUpload()">
+            <i data-lucide="x" class="icon"></i>
+            <span>Discard</span>
+        </button>
         <button class="btn btn-success btn-lg" onclick="commitEntries()" id="commitBtn">
-            ✅ Proceed — Save to Database
+            <i data-lucide="check" class="icon"></i>
+            <span>Commit to Database</span>
         </button>
     </div>
 </div>
@@ -115,14 +143,25 @@
 <!-- Step 3: Success -->
 <div id="step-success" class="hidden">
     <div class="card">
-        <div class="card-body" style="text-align: center; padding: 48px;">
-            <div style="font-size: 64px; margin-bottom: 16px;">✅</div>
-            <h2 style="font-size: 24px; margin-bottom: 8px;">Entries Saved Successfully!</h2>
-            <p class="text-muted" id="successMessage">0 entries have been saved to the database.</p>
-            <div style="margin-top: 24px; display: flex; gap: 12px; justify-content: center;">
-                <a href="/upload" class="btn btn-primary">📷 Upload Another Memo</a>
-                <a href="/reports/daily" class="btn btn-outline">📋 View Today's Report</a>
-                <a href="/" class="btn btn-outline">🏠 Dashboard</a>
+        <div class="card-body" style="text-align: center; padding: 56px 24px;">
+            <div class="empty-icon-box" style="width: 72px; height: 72px; background: #ecfdf5; color: #059669; margin: 0 auto 16px; border: 1px solid #a7f3d0;">
+                <i data-lucide="check" style="width: 36px; height: 36px; stroke-width: 2.5;"></i>
+            </div>
+            <h2 style="font-size: 22px; font-weight: 700; margin-bottom: 6px;">Entries Saved to Database</h2>
+            <p class="text-muted" id="successMessage">All memo entries have been committed and synced to daily reports and party ledgers.</p>
+            <div style="margin-top: 28px; display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+                <a href="/upload" class="btn btn-primary">
+                    <i data-lucide="scan-line" class="icon"></i>
+                    <span>Upload Another Memo</span>
+                </a>
+                <a href="/reports/daily" class="btn btn-outline">
+                    <i data-lucide="file-spreadsheet" class="icon"></i>
+                    <span>View Today's Report</span>
+                </a>
+                <a href="/" class="btn btn-outline">
+                    <i data-lucide="layout-dashboard" class="icon"></i>
+                    <span>Back to Dashboard</span>
+                </a>
             </div>
         </div>
     </div>
