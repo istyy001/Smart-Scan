@@ -113,41 +113,11 @@ async def dashboard(request: Request, db: Session = Depends(get_db)):
 
 
 @app.get("/test-autobiz", response_class=HTMLResponse)
-async def autobiz_test_simulator(request: Request, db: Session = Depends(get_db)):
-    """AutoBiz ERP test simulator replicating client's screenshot (resources/image.png)."""
+async def autobiz_test_simulator(request: Request):
+    """AutoBiz ERP test simulator replicating client's screenshot (resources/sample_memos)."""
     today = date.today()
     months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
     today_formatted = f"{months[today.month - 1]} {today.day}, {today.year}"
-
-    # Also seed a sample entry for testing if no unsynced entries exist for today
-    today_unsynced = db.query(SalesEntry).filter(
-        SalesEntry.date == today,
-        SalesEntry.synced_to_erp == False
-    ).first()
-
-    if not today_unsynced:
-        sample_test = SalesEntry(
-            date=today,
-            serial_no=1,
-            customer_name="Kashem Manzil",
-            address="Faridpur",
-            ledger_page="M",
-            vehicle_no="11-0313",
-            challan_no="30626",
-            brick_type="1st Class",
-            quantity=3000,
-            unit="PIS",
-            rate_with_fare=12.00,
-            rate_without_fare=11.00,
-            truck_fare=0.20,
-            total_amount=36000,
-            dispatch_point="FACTORY",
-            payment_type="CASH",
-            remarks="Test simulation entry",
-            synced_to_erp=False
-        )
-        db.add(sample_test)
-        db.commit()
 
     return templates.TemplateResponse("autobiz_test.html", {
         "request": request,
