@@ -68,6 +68,12 @@ async def favicon():
     return FileResponse("static/favicon.ico")
 
 
+@app.get("/health")
+async def health_check():
+    """Lightweight health check endpoint for cron jobs and uptime monitoring."""
+    return {"status": "ok", "app": "SetuSync"}
+
+
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request, db: Session = Depends(get_db)):
     """Main dashboard page."""
