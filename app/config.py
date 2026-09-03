@@ -10,7 +10,12 @@ class Settings:
     APP_NAME: str = os.getenv("APP_NAME", "SetuSync")
     APP_URL: str = os.getenv("APP_URL", "http://localhost:8000")
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
-    DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite:///./setusync.db")
+    
+    _raw_db_url: str = os.getenv("DATABASE_URL", "sqlite:///./setusync.db")
+    if _raw_db_url.startswith("postgres://"):
+        _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL: str = _raw_db_url
+    
     OPENROUTER_API_KEY: str = os.getenv("OPENROUTER_API_KEY", "")
     ADMIN_USERNAME: str = os.getenv("ADMIN_USERNAME", "admin")
     ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "admin123")
