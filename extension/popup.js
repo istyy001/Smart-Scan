@@ -1,6 +1,6 @@
 /**
  * SetuSync Chrome Extension — Popup Logic (Client Edition v1.2)
- * Handles client settings, live credit tracking, voucher fetching, and AutoBiz ERP form filling.
+ * Handles client settings, voucher fetching, and AutoBiz ERP form filling.
  */
 
 // ==================== Initialization ====================
@@ -17,7 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Setup shortcuts
     setupShortcuts();
 
-    // Check connection & load balance
+    // Check connection
     if (settings.serverUrl && settings.apiKey) {
         checkConnection(settings);
     } else {
@@ -42,17 +42,6 @@ function setupShortcuts() {
             const s = await getSettings();
             const url = s.serverUrl || 'http://127.0.0.1:8000';
             chrome.tabs.create({ url });
-        });
-    }
-
-    // Recharge Credits in browser
-    const rechargeLink = document.getElementById('rechargeLink');
-    if (rechargeLink) {
-        rechargeLink.addEventListener('click', async (e) => {
-            e.preventDefault();
-            const s = await getSettings();
-            const base = s.serverUrl || 'http://127.0.0.1:8000';
-            chrome.tabs.create({ url: `${base}/settings#recharge` });
         });
     }
 }
@@ -89,7 +78,7 @@ async function saveSettings() {
     }, 1000);
 }
 
-// ==================== Connection & Credit Sync ====================
+// ==================== Connection ====================
 
 async function checkConnection(settings) {
     try {
@@ -99,15 +88,12 @@ async function checkConnection(settings) {
         if (response.ok) {
             const data = await response.json();
             setStatus('Connected to SetuSync', 'connected');
-            updateCreditDisplay(data.user);
             renderEntries(data.entries || []);
         } else {
             setStatus('Authentication failed (Check API Key)', 'error');
-            resetCreditDisplay();
         }
     } catch (e) {
         setStatus('Cannot reach server', 'error');
-        resetCreditDisplay();
     }
 }
 
@@ -116,28 +102,6 @@ function setStatus(text, state) {
     const dot = document.getElementById('statusDot');
     dot.className = 'status-dot';
     if (state) dot.classList.add(state);
-}
-
-function updateCreditDisplay(user) {
-    const bar = document.getElementById('creditBar');
-    const balText = document.getElementById('creditBalanceText');
-    if (!balText || !user) return;
-
-    const credits = typeof user.credits === 'number' ? user.credits : user.credits;
-    if (credits === 0) {
-        bar.className = 'credit-bar zero';
-        balText.innerHTML = `Balance: <strong>0 Credits (Empty)</strong>`;
-    } else {
-        bar.className = 'credit-bar';
-        balText.innerHTML = `Balance: <strong>${credits} Credits</strong>`;
-    }
-}
-
-function resetCreditDisplay() {
-    const balText = document.getElementById('creditBalanceText');
-    if (balText) {
-        balText.innerHTML = `Balance: <strong>Offline</strong>`;
-    }
 }
 
 // ==================== Load Entries ====================
@@ -161,7 +125,6 @@ async function loadEntries() {
         if (!response.ok) throw new Error('Failed to fetch vouchers');
 
         const data = await response.json();
-        updateCreditDisplay(data.user);
         renderEntries(data.entries || []);
 
     } catch (e) {
