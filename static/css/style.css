@@ -3,7 +3,7 @@
    High-performance, modern executive UI — Zero emojis, crisp vector icons
    =================================================== */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap');
 
 :root {
     /* Brand & Accent Palette */
@@ -96,12 +96,12 @@ html, body {
 }
 
 html {
-    font-size: 14.5px;
+    font-size: 14px;
     scroll-behavior: smooth;
     scroll-padding-top: calc(var(--header-height) + 16px);
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: subpixel-antialiased;
+    -moz-osx-font-smoothing: auto;
+    text-rendering: geometricPrecision;
 }
 
 @view-transition {
@@ -133,11 +133,11 @@ body {
     min-height: 100vh;
 }
 
-/* Smooth Page Load Animation */
+/* Smooth Page Load Animation without GPU blur */
 @keyframes pageEntrance {
     from {
         opacity: 0;
-        transform: translateY(6px);
+        transform: translateY(4px);
     }
     to {
         opacity: 1;
@@ -146,8 +146,7 @@ body {
 }
 
 .main-content {
-    animation: pageEntrance 0.25s var(--ease-snappy);
-    will-change: opacity, transform;
+    animation: pageEntrance 0.2s var(--ease-snappy);
 }
 
 /* Numeric tables with consistent digit widths */
@@ -507,7 +506,6 @@ html.sidebar-collapsed .main-content {
     transition: transform 0.22s var(--ease-snappy), box-shadow 0.22s var(--ease-snappy), border-color 0.2s ease;
     overflow: hidden;
     max-width: 100%;
-    will-change: transform, box-shadow;
 }
 
 .card:hover {
@@ -554,7 +552,6 @@ html.sidebar-collapsed .main-content {
     gap: 16px;
     transition: transform 0.22s var(--ease-snappy), box-shadow 0.22s var(--ease-snappy), border-color 0.2s ease;
     position: relative;
-    will-change: transform, box-shadow;
 }
 
 .stat-card:hover {
@@ -633,7 +630,6 @@ html.sidebar-collapsed .main-content {
     line-height: 1.2;
     white-space: nowrap;
     outline: none;
-    will-change: transform;
 }
 
 .btn:hover {
