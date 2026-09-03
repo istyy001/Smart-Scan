@@ -3,6 +3,45 @@
 {% block title %}Upload Memo{% endblock %}
 {% block page_title %}Upload Handwritten Memo{% endblock %}
 
+{% block head %}
+<style>
+/* Scoped Table Styles for Upload Review Grid */
+#entriesTable {
+    width: 100% !important;
+    table-layout: auto !important;
+}
+#entriesTable th {
+    padding: 7px 4px !important;
+    font-size: 11px !important;
+    letter-spacing: 0 !important;
+    text-transform: uppercase !important;
+    white-space: nowrap !important;
+}
+#entriesTable td {
+    padding: 4px 3px !important;
+    font-size: 12px !important;
+}
+#entriesTable .cell-input {
+    padding: 2px 4px !important;
+    font-size: 12px !important;
+    height: 26px !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+}
+#entriesTable .cell-input:focus {
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15) !important;
+}
+#entriesTable .cell-select {
+    padding: 2px 3px !important;
+    font-size: 11.5px !important;
+    height: 26px !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+}
+</style>
+{% endblock %}
+
 {% block content %}
 <!-- Step 1: Upload Zone -->
 <div id="step-upload" class="card">
@@ -58,9 +97,13 @@
                 <i data-lucide="edit-3" class="icon text-primary"></i>
                 <span>Step 2: Verify &amp; Review Extracted Rows</span>
             </h2>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div style="display: flex; gap: 8px; align-items: center;">
                 <span class="badge badge-gray" id="entryCount">0 entries</span>
-                <button class="btn btn-outline btn-sm" onclick="addRow()">
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleSidebarCollapse()" title="Toggle Full Width Screen / Hide Navigation">
+                    <i data-lucide="maximize-2" class="icon-sm"></i>
+                    <span>Full Width Mode</span>
+                </button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="addRow()">
                     <i data-lucide="plus" class="icon-sm"></i>
                     <span>Add Row</span>
                 </button>
@@ -68,20 +111,20 @@
         </div>
         <div class="card-body" style="padding: 0;">
             <!-- Date & Dispatch selector -->
-            <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-light); background: #fbfcfe; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+            <div style="padding: 12px 16px; border-bottom: 1px solid var(--border-light); background: #fbfcfe; display: flex; gap: 16px; align-items: center; flex-wrap: wrap;">
                 <div class="flex items-center gap-2">
                     <label class="form-label" style="margin: 0; white-space: nowrap;">Memo Date:</label>
-                    <input type="date" id="memoDate" class="form-input" style="width: auto;">
+                    <input type="date" id="memoDate" class="form-input" style="width: auto; padding: 4px 8px; font-size: 13px;">
                 </div>
                 <div class="flex items-center gap-2">
                     <label class="form-label" style="margin: 0; white-space: nowrap;">Dispatch Point:</label>
-                    <select id="defaultDispatch" class="form-select" style="width: auto;">
+                    <select id="defaultDispatch" class="form-select" style="width: auto; padding: 4px 8px; font-size: 13px;">
                         <option value="FACTORY">Factory</option>
                         <option value="HEAD_OFFICE">Head Office</option>
                     </select>
                 </div>
                 <div class="text-sm text-muted" style="margin-left: auto;">
-                    Click any cell to edit details before committing to the database.
+                    Click any cell to edit details before saving.
                 </div>
             </div>
 
@@ -91,8 +134,8 @@
                     <thead>
                         <tr>
                             <th style="width: 28px; text-align: center;">#</th>
-                            <th style="min-width: 105px;">Customer Name</th>
-                            <th style="min-width: 85px;">Address</th>
+                            <th style="min-width: 100px;">Customer Name</th>
+                            <th style="min-width: 80px;">Address</th>
                             <th style="width: 44px; text-align: center;">Ledger</th>
                             <th style="width: 68px;">Vehicle No</th>
                             <th style="width: 64px;">Challan</th>
@@ -128,7 +171,7 @@
     </div>
 
     <!-- Action Buttons -->
-    <div style="margin-top: 20px; display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
+    <div style="margin-top: 16px; display: flex; gap: 12px; justify-content: flex-end; align-items: center;">
         <button class="btn btn-outline" onclick="resetUpload()">
             <i data-lucide="x" class="icon"></i>
             <span>Discard</span>
@@ -169,5 +212,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/upload.js"></script>
+<script src="/static/js/upload.js?v=2.5"></script>
 {% endblock %}
