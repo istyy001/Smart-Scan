@@ -68,6 +68,11 @@ async def ext_get_entries(
             for e in entries
         ],
         "count": len(entries),
+        "user": {
+            "username": user.username,
+            "role": user.role,
+            "credits": user.credits if user.role == "client" else "Unlimited",
+        },
     })
 
 

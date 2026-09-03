@@ -3,36 +3,57 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SetuSync</title>
+    <title>SetuSync — AutoBiz ERP Bridge</title>
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
     <!-- Header -->
     <div class="popup-header">
         <div class="popup-brand">
-            <div class="popup-logo">S</div>
+            <img src="icons/icon48.png" alt="SetuSync Logo" class="popup-logo-img">
             <div>
                 <div class="popup-title">SetuSync</div>
                 <div class="popup-subtitle">AutoBiz ERP Bridge</div>
             </div>
         </div>
-        <button class="icon-btn" id="settingsToggle" title="Settings" aria-label="Settings">
-            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="3"></circle>
-                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-        </button>
+        <div class="header-tools">
+            <button class="icon-btn" id="openDashboardBtn" title="Open SetuSync Portal" aria-label="Open Dashboard">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                    <polyline points="15 3 21 3 21 9"></polyline>
+                    <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            </button>
+            <button class="icon-btn" id="settingsToggle" title="Settings" aria-label="Settings">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Client Credit Balance Bar -->
+    <div id="creditBar" class="credit-bar">
+        <div class="credit-left">
+            <span class="status-pulse"></span>
+            <span id="creditBalanceText">Balance: <strong>...</strong></span>
+        </div>
+        <a href="#" id="rechargeLink" class="recharge-btn" title="Recharge via bKash">
+            <span>+ Recharge</span>
+        </a>
     </div>
 
     <!-- Settings Panel (hidden by default) -->
     <div id="settingsPanel" class="settings-panel hidden">
         <div class="form-group">
             <label>SetuSync Server URL</label>
-            <input type="text" id="serverUrl" placeholder="http://localhost:8000">
+            <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8000">
         </div>
         <div class="form-group">
-            <label>API Key</label>
-            <input type="password" id="apiKey" placeholder="Paste your API key">
+            <label>Client API Key</label>
+            <input type="password" id="apiKey" placeholder="Paste your API key from Settings">
+            <span class="field-hint">Find in SetuSync &rarr; Settings &rarr; Chrome Extension Key</span>
         </div>
         <button class="btn btn-primary btn-full" id="saveSettings">Save Settings</button>
         <div id="settingsMsg" class="msg hidden"></div>
@@ -40,7 +61,7 @@
 
     <!-- Main Content -->
     <div id="mainContent">
-        <!-- Status -->
+        <!-- Connection Status -->
         <div id="statusBar" class="status-bar">
             <span class="status-dot" id="statusDot"></span>
             <span id="statusText">Checking connection...</span>
@@ -50,7 +71,7 @@
         <div class="date-bar">
             <label>Date:</label>
             <input type="date" id="entryDate">
-            <button class="btn btn-sm" id="loadBtn">Load</button>
+            <button class="btn btn-sm btn-primary" id="loadBtn">Load</button>
         </div>
 
         <!-- Entries List -->
@@ -58,11 +79,11 @@
             <div class="empty-msg">Select date and click "Load"</div>
         </div>
 
-        <!-- Count & Actions -->
+        <!-- Footer Bar -->
         <div class="footer-bar">
             <span id="entryCount">0 entries</span>
-            <button class="btn btn-sm" id="refreshBtn" style="display: inline-flex; align-items: center; gap: 5px;">
-                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 13px; height: 13px;">
+            <button class="btn btn-sm" id="refreshBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px;">
                     <polyline points="23 4 23 10 17 10"></polyline>
                     <polyline points="1 20 1 14 7 14"></polyline>
                     <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
