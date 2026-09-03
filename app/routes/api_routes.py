@@ -1,6 +1,6 @@
 """API routes for the Chrome Extension + Settings page routes."""
 import os
-from fastapi import APIRouter, Request, Depends, Form
+from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
@@ -10,7 +10,7 @@ from app.auth import (
     get_current_user, verify_api_key, verify_password,
     hash_password, generate_api_key
 )
-from app.models import SalesEntry, User
+from app.models import SalesEntry, User, CreditRequest
 from app.config import settings
 
 router = APIRouter()
@@ -94,19 +94,44 @@ async def ext_mark_synced(entry_id: int, request: Request, db: Session = Depends
 async def settings_page(
     request: Request,
     db: Session = Depends(get_db),
-    password_success: bool = False,
-    password_error: str = "",
-    api_success: bool = False,
 ):
     user = get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
 
-    # Mask API key
+    # Mask API key for admin
     api_key = settings.OPENROUTER_API_KEY
     masked = ""
     if api_key and len(api_key) > 8:
         masked = api_key[:6] + "..." + api_key[-4:]
+
+    clients = []
+    pending_requests = []
+    past_requests = []
+    my_requests = []
+
+    if user.role == "admin":
+        clients = db.query(User).filter(User.role == "client").order_by(User.id.asc()).all()
+        pending_requests = (
+            db.query(CreditRequest)
+            .filter(CreditRequest.status == "PENDING")
+            .order_by(CreditRequest.created_at.desc())
+            .all()
+        )
+        past_requests = (
+            db.query(CreditRequest)
+            .filter(CreditRequest.status != "PENDING")
+            .order_by(CreditRequest.resolved_at.desc())
+            .limit(20)
+            .all()
+        )
+    else:
+        my_requests = (
+            db.query(CreditRequest)
+            .filter(CreditRequest.user_id == user.id)
+            .order_by(CreditRequest.created_at.desc())
+            .all()
+        )
 
     return templates.TemplateResponse("settings.html", {
         "request": request,
@@ -114,9 +139,16 @@ async def settings_page(
         "active_page": "settings",
         "app_url": settings.APP_URL,
         "masked_api_key": masked,
+        "clients": clients,
+        "pending_requests": pending_requests,
+        "past_requests": past_requests,
+        "my_requests": my_requests,
+        "bkash_number": "+8801517835859",
         "password_success": request.query_params.get("pw_ok", False),
         "password_error": request.query_params.get("pw_err", ""),
         "api_success": request.query_params.get("api_ok", False),
+        "recharge_success": request.query_params.get("recharge_ok", False),
+        "recharge_error": request.query_params.get("recharge_err", ""),
     })
 
 
@@ -155,6 +187,9 @@ async def update_api_key(
     user = get_current_user(request, db)
     if not user:
         return RedirectResponse(url="/login", status_code=303)
+
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Only administrators can update the AI API key.")
 
     # Update the .env file
     env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")

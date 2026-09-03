@@ -1,4 +1,4 @@
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 from app.config import settings
@@ -26,5 +26,21 @@ def get_db():
 
 
 def init_db():
-    """Create all tables. Called on app startup."""
+    """Create all tables and run safe column migrations for existing databases."""
+    import app.models  # Ensure all models are registered with Base.metadata
     Base.metadata.create_all(bind=engine)
+
+    try:
+        with engine.connect() as conn:
+            inspector = inspect(engine)
+            if "users" in inspector.get_table_names():
+                columns = [col["name"] for col in inspector.get_columns("users")]
+                if "role" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN role VARCHAR(20) DEFAULT 'client'"))
+                    conn.commit()
+                if "credits" not in columns:
+                    conn.execute(text("ALTER TABLE users ADD COLUMN credits INTEGER DEFAULT 0"))
+                    conn.commit()
+    except Exception as e:
+        print(f"[SetuSync Migration Note] {e}")
+

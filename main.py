@@ -1,18 +1,18 @@
 from fastapi import FastAPI, Request, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from datetime import date, datetime
 
 from app.config import settings
 from app.database import init_db, get_db, SessionLocal
-from app.auth import get_current_user, ensure_admin_exists
+from app.auth import get_current_user, ensure_admin_exists, ensure_client_exists
 from app.models import SalesEntry, UploadBatch
 
 # Import route modules
-from app.routes import auth_routes, upload_routes, entry_routes, report_routes, api_routes
+from app.routes import auth_routes, upload_routes, entry_routes, report_routes, api_routes, credit_routes
 
 app = FastAPI(title="SetuSync", docs_url="/docs", redoc_url=None)
 
@@ -48,17 +48,24 @@ app.include_router(upload_routes.router)
 app.include_router(entry_routes.router)
 app.include_router(report_routes.router)
 app.include_router(api_routes.router)
+app.include_router(credit_routes.router)
 
 
 @app.on_event("startup")
 def startup():
-    """Initialize database and create admin user on startup."""
+    """Initialize database and create admin and client users on startup."""
     init_db()
     db = SessionLocal()
     try:
         ensure_admin_exists(db)
+        ensure_client_exists(db)
     finally:
         db.close()
+
+
+@app.get("/favicon.ico", include_in_schema=False)
+async def favicon():
+    return FileResponse("static/favicon.ico")
 
 
 @app.get("/", response_class=HTMLResponse)

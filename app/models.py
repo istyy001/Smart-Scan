@@ -17,7 +17,29 @@ class User(Base):
     username = Column(String(100), unique=True, nullable=False)
     password_hash = Column(String(255), nullable=False)
     api_key = Column(String(64), unique=True, nullable=True)
+    role = Column(String(20), default="client", nullable=False)  # "admin" | "client"
+    credits = Column(Integer, default=0, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
+
+    credit_requests = relationship("CreditRequest", back_populates="user", cascade="all, delete-orphan")
+
+
+class CreditRequest(Base):
+    __tablename__ = "credit_requests"
+
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    credits_requested = Column(Integer, nullable=False)
+    amount_bdt = Column(Float, default=0.0)
+    sender_number = Column(String(50), nullable=False)  # bKash sender number
+    transaction_id = Column(String(100), nullable=False)  # bKash TrxID
+    screenshot_path = Column(String(500), nullable=True)
+    status = Column(String(20), default="PENDING", nullable=False)  # PENDING, APPROVED, REJECTED
+    notes = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    resolved_at = Column(DateTime, nullable=True)
+
+    user = relationship("User", back_populates="credit_requests")
 
 
 class Customer(Base):

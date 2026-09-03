@@ -5,57 +5,653 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sign In — SetuSync Enterprise</title>
     <meta name="description" content="SetuSync secure authentication portal for H. Auto Bricks Limited">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png">
+    <link rel="apple-touch-icon" href="/static/img/logo-badge.png">
+    <link rel="stylesheet" href="/static/css/style.css?v=2.7">
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #0f172a;
+            color: #0f172a;
+        }
+
+        .login-split-container {
+            display: grid;
+            grid-template-columns: 1.15fr 1fr;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+        }
+
+        /* ==================== LEFT SHOWCASE COLUMN ==================== */
+        .showcase-pane {
+            position: relative;
+            background-image: 
+                linear-gradient(135deg, rgba(15, 23, 42, 0.93) 0%, rgba(30, 41, 59, 0.84) 50%, rgba(15, 23, 42, 0.95) 100%),
+                url('https://images.unsplash.com/photo-1590381105924-c72589b9ef3f?auto=format&fit=crop&w=1600&q=85');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: clamp(24px, 4vh, 44px) clamp(28px, 4vw, 56px);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Ambient Glow Circles */
+        .showcase-pane::before {
+            content: '';
+            position: absolute;
+            top: -100px;
+            left: -100px;
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, rgba(37, 99, 235, 0.22) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .showcase-pane::after {
+            content: '';
+            position: absolute;
+            bottom: -80px;
+            right: -80px;
+            width: 420px;
+            height: 420px;
+            background: radial-gradient(circle, rgba(226, 19, 110, 0.18) 0%, transparent 70%);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .showcase-header {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .brand-logo-badge {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 20px;
+            color: #ffffff;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            flex-shrink: 0;
+        }
+
+        .brand-titles h2 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            color: #ffffff;
+            line-height: 1.1;
+        }
+
+        .brand-titles span {
+            font-size: 11px;
+            color: #94a3b8;
+            font-weight: 500;
+            letter-spacing: 0.3px;
+        }
+
+        .showcase-main {
+            position: relative;
+            z-index: 2;
+            max-width: 540px;
+            margin: auto 0;
+            padding: 12px 0;
+        }
+
+        .pill-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #93c5fd;
+            margin-bottom: 14px;
+        }
+
+        .pill-badge-dot {
+            width: 6px;
+            height: 6px;
+            background: #10b981;
+            border-radius: 50%;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .showcase-headline {
+            font-family: 'Outfit', sans-serif;
+            font-size: clamp(22px, 2.3vw, 30px);
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.6px;
+            color: #ffffff;
+            margin-bottom: 10px;
+        }
+
+        .showcase-headline span {
+            background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .showcase-desc {
+            font-size: 13px;
+            line-height: 1.5;
+            color: #cbd5e1;
+            margin-bottom: 20px;
+            font-weight: 400;
+        }
+
+        /* Compact Feature Cards Grid */
+        .showcase-features {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .feature-glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+        }
+
+        .feature-glass-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+            transform: translateX(3px);
+        }
+
+        .feature-icon-box {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: rgba(37, 99, 235, 0.2);
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            color: #60a5fa;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .feature-icon-box.pink {
+            background: rgba(226, 19, 110, 0.2);
+            border-color: rgba(226, 19, 110, 0.35);
+            color: #f472b6;
+        }
+
+        .feature-icon-box.emerald {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: rgba(16, 185, 129, 0.35);
+            color: #34d399;
+        }
+
+        .feature-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #f8fafc;
+            margin-bottom: 2px;
+        }
+
+        .feature-sub {
+            font-size: 11px;
+            color: #94a3b8;
+            line-height: 1.3;
+        }
+
+        .showcase-footer {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 16px;
+            font-size: 11.5px;
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .showcase-footer strong {
+            color: #ffffff;
+        }
+
+        /* ==================== RIGHT FORM COLUMN ==================== */
+        .auth-pane {
+            background: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: clamp(20px, 4vh, 40px) clamp(24px, 4vw, 48px);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .auth-card-inner {
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .auth-header {
+            margin-bottom: 22px;
+        }
+
+        .auth-header h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+            margin-bottom: 4px;
+        }
+
+        .auth-header p {
+            font-size: 13.5px;
+            color: #64748b;
+        }
+
+        /* Form Inputs with Icons */
+        .form-field {
+            margin-bottom: 16px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: #334155;
+            margin-bottom: 6px;
+        }
+
+        .input-icon-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .input-icon-wrapper i.leading-icon {
+            position: absolute;
+            left: 13px;
+            width: 16px;
+            height: 16px;
+            color: #94a3b8;
+            pointer-events: none;
+            transition: color 0.15s ease;
+        }
+
+        .form-input-styled {
+            width: 100%;
+            height: 42px;
+            padding: 0 40px 0 38px;
+            font-size: 13.5px;
+            font-family: inherit;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #0f172a;
+            transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .form-input-styled:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .input-icon-wrapper:focus-within i.leading-icon {
+            color: #2563eb;
+        }
+
+        /* Password Toggle */
+        .pw-toggle-btn {
+            position: absolute;
+            right: 10px;
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            transition: color 0.15s ease;
+        }
+
+        .pw-toggle-btn:hover {
+            color: #334155;
+        }
+
+        /* Extra Links Bar */
+        .form-meta-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12.5px;
+            margin-bottom: 20px;
+        }
+
+        .remember-label {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        .remember-label input[type="checkbox"] {
+            accent-color: #2563eb;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            height: 44px;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+            transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .submit-btn:hover {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+            transform: translateY(-1px);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Alert styling */
+        .alert-error-box {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .auth-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 11.5px;
+            color: #94a3b8;
+            border-top: 1px solid #f1f5f9;
+            padding-top: 16px;
+        }
+
+        .auth-footer strong {
+            color: #475569;
+        }
+
+        /* ==================== RESPONSIVE BREAKPOINTS ==================== */
+        @media (max-width: 960px) {
+            html, body {
+                height: auto;
+                overflow-y: auto;
+            }
+            .login-split-container {
+                grid-template-columns: 1fr;
+                height: auto;
+                min-height: 100vh;
+            }
+            .showcase-pane {
+                display: none;
+            }
+            .auth-pane {
+                height: auto;
+                min-height: 100vh;
+                padding: 40px 24px;
+            }
+        }
+    </style>
 </head>
 <body>
-    <div class="login-page">
-        <div class="login-card">
-            <div class="login-header">
-                <div class="login-logo">S</div>
-                <h1>SetuSync</h1>
-                <p class="login-sub">H. Auto Bricks Limited &bull; Sales &amp; ERP Automation</p>
+    <div class="login-split-container">
+               <!-- ==================== LEFT SHOWCASE COLUMN ==================== -->
+        <aside class="showcase-pane">
+            <!-- Header Brand -->
+            <div class="showcase-header">
+                <div class="brand-logo-badge" style="background: #ffffff; padding: 3px; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);">
+                    <img src="/static/img/logo.png" alt="SetuSync Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div class="brand-titles">
+                    <h2>SetuSync</h2>
+                    <span>H. Auto Bricks Limited &bull; Executive Automation</span>
+                </div>
             </div>
 
-            {% if error %}
-            <div class="alert alert-error" style="margin-bottom: 20px;">
-                <i data-lucide="alert-circle" class="icon-sm"></i>
-                <span>{{ error }}</span>
+            <!-- Central Pitch -->
+            <div class="showcase-main">
+                <div class="pill-badge">
+                    <span class="pill-badge-dot"></span>
+                    <span>AI Vision &bull; AutoBiz Sync Active</span>
+                </div>
+                <h1 class="showcase-headline">
+                    Intelligent Memo Digitization &amp; <span>ERP Automation</span>
+                </h1>
+                <p class="showcase-desc">
+                    Empowering H. Auto Bricks Ltd with cutting-edge handwritten Bengali OCR, automated AutoBiz ERP ledger synchronization, and real-time bKash credit recharge pipeline.
+                </p>
+
+                <!-- Features -->
+                <div class="showcase-features">
+                    <div class="feature-glass-card">
+                        <div class="feature-icon-box">
+                            <i data-lucide="scan-text" style="width: 17px; height: 17px;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-title">Handwritten Memo OCR Vision</div>
+                            <div class="feature-sub">Instantly decode delivery challans, brick volumes, rates &amp; party names</div>
+                        </div>
+                    </div>
+
+                    <div class="feature-glass-card">
+                        <div class="feature-icon-box emerald">
+                            <i data-lucide="refresh-cw" style="width: 17px; height: 17px;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-title">AutoBiz ERP 1-Click Sync</div>
+                            <div class="feature-sub">Chrome Extension automatically fills dispatch forms with zero manual errors</div>
+                        </div>
+                    </div>
+
+                    <div class="feature-glass-card">
+                        <div class="feature-icon-box pink">
+                            <i data-lucide="credit-card" style="width: 19px; height: 19px;"></i>
+                        </div>
+                        <div>
+                            <div class="feature-title">Credit-Based bKash Pipeline</div>
+                            <div class="feature-sub">Fast bKash credit recharge pipeline with automated admin verification</div>
+                        </div>
+                    </div>
+                </div>
             </div>
-            {% endif %}
 
-            <form method="post" action="/login">
-                <div class="form-group">
-                    <label class="form-label" for="username">Username</label>
-                    <input type="text" id="username" name="username" class="form-input"
-                           placeholder="Enter username" required autofocus autocomplete="username">
+            <!-- Footer Badge -->
+            <div class="showcase-footer">
+                <div>
+                    Enterprise Build <strong>v1.2</strong> &bull; H. Auto Bricks Ltd
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <span style="color: #94a3b8;">Architected by</span>
+                    <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #ffffff; font-weight: 700;">
+                        <img src="/static/img/setu-logo-vector.svg" alt="SetuOps Logo" style="height: 18px; width: 18px; object-fit: contain;">
+                        <span>SetuOps</span>
+                    </a>
+                    <span style="color: rgba(255, 255, 255, 0.3);">&bull;</span>
+                    <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: none; font-weight: 600;">setuops.xyz</a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ==================== RIGHT FORM COLUMN ==================== -->
+        <main class="auth-pane">
+            <div class="auth-card-inner">
+                
+                <div class="auth-header">
+                    <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                        <img src="/static/img/logo.png" alt="SetuSync" style="width: 32px; height: 32px; object-fit: contain;">
+                        <span style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 18px; color: #0f172a; letter-spacing: -0.3px;">SetuSync</span>
+                    </div>
+                    <h1>Sign In</h1>
+                    <p>Enter your credentials to access the SetuSync portal.</p>
                 </div>
 
-                <div class="form-group">
-                    <label class="form-label" for="password">Password</label>
-                    <input type="password" id="password" name="password" class="form-input"
-                           placeholder="Enter password" required autocomplete="current-password">
+                {% if error %}
+                <div class="alert-error-box">
+                    <i data-lucide="alert-circle" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+                    <span>{{ error }}</span>
                 </div>
+                {% endif %}
 
-                <div class="form-group" style="margin-top: 24px;">
-                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 11px;">
-                        <i data-lucide="lock" class="icon-sm"></i>
+                <!-- Unified Login Form (Both Admin & Client) -->
+                <form method="post" action="/login" id="loginForm">
+                    <div class="form-field">
+                        <label class="field-label" for="username">Username</label>
+                        <div class="input-icon-wrapper">
+                            <i data-lucide="user" class="leading-icon"></i>
+                            <input type="text" id="username" name="username" class="form-input-styled" 
+                                   placeholder="Enter username" required autofocus autocomplete="username">
+                        </div>
+                    </div>
+
+                    <div class="form-field">
+                        <label class="field-label" for="password">Password</label>
+                        <div class="input-icon-wrapper">
+                            <i data-lucide="lock" class="leading-icon"></i>
+                            <input type="password" id="password" name="password" class="form-input-styled" 
+                                   placeholder="Enter password" required autocomplete="current-password">
+                            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Toggle password visibility">
+                                <i data-lucide="eye" id="eyeIcon" style="width: 15px; height: 15px;"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="form-meta-row">
+                        <label class="remember-label">
+                            <input type="checkbox" name="remember" checked>
+                            <span>Remember session</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        <i data-lucide="log-in" style="width: 16px; height: 16px;"></i>
                         <span>Sign In</span>
                     </button>
-                </div>
-            </form>
+                </form>
 
-            <p style="text-align: center; margin-top: 28px; font-size: 12px; color: var(--text-muted);">
-                Architected &bull; SetuOps HQ
-            </p>
-        </div>
+                <div class="auth-footer">
+                    <p>Protected by 256-bit enterprise session encryption.</p>
+                    <div style="margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px;">
+                        <span style="color: #64748b;">Architected by</span>
+                        <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: #0f172a; font-weight: 700;">
+                            <img src="/static/img/setu-logo-vector.svg" alt="SetuOps" style="height: 16px; width: 16px; object-fit: contain;">
+                            <span>SetuOps</span>
+                        </a>
+                        <span style="color: #cbd5e1;">&bull;</span>
+                        <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: none; font-weight: 600;">setuops.xyz</a>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
+
     <script>
+        // Initialize Lucide Icons
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();
             }
         });
+
+        // Toggle Password Visibility
+        function togglePasswordVisibility() {
+            const pwField = document.getElementById('password');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (pwField.type === 'password') {
+                pwField.type = 'text';
+                eyeIcon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                pwField.type = 'password';
+                eyeIcon.setAttribute('data-lucide', 'eye');
+            }
+            if (window.lucide && typeof window.lucide.createIcons === 'function') {
+                window.lucide.createIcons();
+            }
+        }
     </script>
 </body>
 </html>

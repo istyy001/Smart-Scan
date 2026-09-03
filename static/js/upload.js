@@ -78,7 +78,24 @@ async function processImage() {
         const data = await response.json();
 
         if (!response.ok) {
+            if (response.status === 402 || data.insufficient_credits) {
+                if (confirm('Insufficient Credits (0 remaining)!\n\nEach memo extraction costs 1 credit. Would you like to recharge your credits now via bKash (+8801517835859)?')) {
+                    window.location.href = '/settings#recharge';
+                }
+                return;
+            }
             throw new Error(data.error || 'Processing failed');
+        }
+
+        // Dynamically update header credit badge if provided
+        if (data.remaining_credits !== undefined) {
+            const countEl = document.getElementById('headerCreditsCount');
+            if (countEl) countEl.innerText = data.remaining_credits;
+            const badgeEl = document.getElementById('headerCreditsBadge');
+            if (badgeEl && data.remaining_credits <= 0) {
+                badgeEl.classList.remove('badge-success');
+                badgeEl.classList.add('badge-error');
+            }
         }
 
         currentBatchId = data.batch_id;

@@ -58,8 +58,8 @@ python -m uvicorn main:app --reload
 ```
 
 Access `http://localhost:8000`:
-- **Default Username**: `admin`
-- **Default Password**: `admin123`
+- **Admin Account**: `admin` / `admin123` (Unlimited credits, master OpenRouter key management, credit approvals)
+- **Client Account**: `client` / `client123` (Credit-based, 1 memo = 1 credit, bKash recharge)
 
 ### 4. Install Chrome Extension
 
@@ -76,22 +76,24 @@ SetuSync/
 ├── requirements.txt           # Python dependencies
 ├── app/
 │   ├── config.py              # Application settings & dotenv
-│   ├── database.py            # SQLAlchemy database engine & session
-│   ├── models.py              # User, Customer, UploadBatch, SalesEntry models
+│   ├── database.py            # SQLAlchemy database engine & migration logic
+│   ├── models.py              # User, Customer, UploadBatch, SalesEntry, CreditRequest
 │   ├── schemas.py             # Pydantic validation schemas
-│   ├── auth.py                # Session authentication & API key handling
+│   ├── auth.py                # RBAC session auth & API key handling
 │   ├── services/
 │   │   └── ocr.py             # OpenRouter Vision OCR pipeline
 │   └── routes/
 │       ├── auth_routes.py     # Authentication endpoints
-│       ├── upload_routes.py   # Memo image processing & commit
+│       ├── upload_routes.py   # Memo image processing & credit deduction
 │       ├── entry_routes.py    # Sales entry management
 │       ├── report_routes.py   # Reports & Excel generators
-│       └── api_routes.py      # Chrome extension REST endpoints
+│       ├── credit_routes.py   # bKash recharge & admin credit approvals
+│       └── api_routes.py      # Chrome extension REST endpoints & Settings
 ├── templates/                 # Jinja2 templates (Lucide icons, modern theme)
-├── static/                    # CSS, JS & client assets
+├── static/                    # CSS, JS, favicons & brand assets
 ├── extension/                 # Chrome Manifest V3 extension
-└── uploads/                   # Uploaded memo images storage
+├── resources/                 # Reference memos, branding source, Excel samples
+└── uploads/                   # Uploaded memo images & payment proofs
 ```
 
 ## Production Deployment (Railway)
@@ -108,4 +110,4 @@ SetuSync/
 
 ## License
 
-Private Enterprise Application — H. Auto Bricks Limited / SetuOps HQ
+Private Enterprise Application — H. Auto Bricks Limited / [SetuOps](https://setuops.xyz)

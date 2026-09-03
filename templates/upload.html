@@ -43,13 +43,37 @@
 {% endblock %}
 
 {% block content %}
+
+{% if user.role == 'client' and user.credits < 1 %}
+<div class="alert alert-error mb-6" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; background: #fef2f2; border: 1px solid #fecaca; padding: 16px 20px; border-radius: 10px;">
+    <div style="display: flex; align-items: center; gap: 12px;">
+        <div style="width: 40px; height: 40px; border-radius: 50%; background: #fee2e2; display: flex; align-items: center; justify-content: center; color: #dc2626; flex-shrink: 0;">
+            <i data-lucide="alert-triangle" style="width: 20px; height: 20px;"></i>
+        </div>
+        <div>
+            <h4 style="margin: 0 0 2px 0; color: #991b1b; font-size: 15px; font-weight: 700;">Insufficient Credit Balance (0 Credits)</h4>
+            <p style="margin: 0; color: #b91c1c; font-size: 13px;">You need at least 1 credit to scan a memo. Recharge via personal bKash (<strong>+8801517835859</strong>) to continue.</p>
+        </div>
+    </div>
+    <a href="/settings#recharge" class="btn btn-primary" style="background: #e2136e; border-color: #e2136e; text-decoration: none;">
+        <i data-lucide="plus-circle" class="icon-sm"></i>
+        <span>Recharge via bKash</span>
+    </a>
+</div>
+{% endif %}
+
 <!-- Step 1: Upload Zone -->
-<div id="step-upload" class="card">
+<div id="step-upload" class="card" data-user-role="{{ user.role }}" data-user-credits="{{ user.credits }}">
     <div class="card-header">
         <h2>
             <i data-lucide="camera" class="icon text-primary"></i>
             <span>Step 1: Upload Handwritten Memo Image</span>
         </h2>
+        {% if user.role == 'client' %}
+        <span class="badge {% if user.credits > 0 %}badge-success{% else %}badge-error{% endif %}">
+            Balance: {{ user.credits }} Credits
+        </span>
+        {% endif %}
     </div>
     <div class="card-body">
         <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">

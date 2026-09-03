@@ -42,6 +42,14 @@ async def process_upload(
     if not user:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
 
+    # Check credit balance for client accounts
+    if user.role == "client" and user.credits < 1:
+        return JSONResponse({
+            "error": "Insufficient credits. Your balance is 0 credits. Please recharge via bKash (+8801517835859) in Settings to process memos.",
+            "insufficient_credits": True,
+            "remaining_credits": 0,
+        }, status_code=402)
+
     # Validate file type
     allowed = {".jpg", ".jpeg", ".png", ".webp"}
     ext = os.path.splitext(file.filename)[1].lower()
@@ -65,6 +73,10 @@ async def process_upload(
             "error": f"OCR processing failed: {str(e)}",
             "batch_id": batch_id
         }, status_code=500)
+
+    # Deduct 1 credit for client accounts upon successful OCR processing
+    if user.role == "client":
+        user.credits = max(0, user.credits - 1)
 
     # Parse date
     memo_date_str = ocr_result.get("date", date.today().isoformat())
@@ -91,6 +103,8 @@ async def process_upload(
         "count": len(ocr_result.get("entries", [])),
         "entries": ocr_result.get("entries", []),
         "image_url": f"/uploads/{filename}",
+        "remaining_credits": user.credits,
+        "role": user.role,
     })
 
 

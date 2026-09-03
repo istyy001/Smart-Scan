@@ -70,15 +70,47 @@ def verify_api_key(api_key: str, db: Session) -> User | None:
     return db.query(User).filter(User.api_key == api_key).first()
 
 
+def require_admin(request: Request, db: Session) -> User:
+    """Require an admin user; raise 403 or redirect."""
+    user = require_login(request, db)
+    if user.role != "admin":
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return user
+
+
 def ensure_admin_exists(db: Session):
-    """Create the admin user if it doesn't exist."""
+    """Create the admin user if it doesn't exist, or ensure admin role & unlimited credits."""
     existing = db.query(User).filter(User.username == settings.ADMIN_USERNAME).first()
     if not existing:
         admin = User(
             username=settings.ADMIN_USERNAME,
             password_hash=hash_password(settings.ADMIN_PASSWORD),
             api_key=generate_api_key(),
+            role="admin",
+            credits=999999,
         )
         db.add(admin)
         db.commit()
         print(f"[SetuSync] Admin user created: {settings.ADMIN_USERNAME}")
+    else:
+        if existing.role != "admin" or existing.credits < 1000:
+            existing.role = "admin"
+            existing.credits = 999999
+            db.commit()
+
+
+def ensure_client_exists(db: Session):
+    """Create the default client user if it doesn't exist."""
+    existing = db.query(User).filter(User.username == "client").first()
+    if not existing:
+        client = User(
+            username="client",
+            password_hash=hash_password("client123"),
+            api_key=generate_api_key(),
+            role="client",
+            credits=5,  # 5 complimentary trial credits
+        )
+        db.add(client)
+        db.commit()
+        print("[SetuSync] Client user created: client")
+

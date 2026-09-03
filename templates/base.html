@@ -4,11 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}SetuSync{% endblock %} — H. Auto Bricks</title>
-    <meta name="description" content="SetuSync — Executive Sales Automation for H. Auto Bricks Limited">
-    <link rel="stylesheet" href="/static/css/style.css?v=2.5">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png">
+    <link rel="apple-touch-icon" href="/static/img/logo-badge.png">
+    <link rel="stylesheet" href="/static/css/style.css?v=2.7">
     
     <!-- Critical Inline Styles for Instant Layout & Collapsible Sidebar -->
     <style>
+        /* Modern typography tokens */
+        h1, h2, h3, .brand-name, .stat-value {
+            font-family: 'Outfit', 'Inter', -apple-system, sans-serif !important;
+            letter-spacing: -0.02em;
+        }
         /* Core layout constraints to eliminate window-level horizontal scroll */
         html, body {
             overflow-x: hidden !important;
@@ -89,7 +99,9 @@
         <!-- Executive Collapsible Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
-                <div class="logo" onclick="toggleSidebarCollapse()" title="Click to Minimize / Expand Navigation" style="cursor: pointer;">S</div>
+                <div class="logo" onclick="toggleSidebarCollapse()" title="Click to Minimize / Expand Navigation" style="cursor: pointer; background: #ffffff; padding: 3px; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.18);">
+                    <img src="/static/img/logo.png" alt="SetuSync Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
                 <div class="brand-text">
                     <span class="brand-name">SetuSync</span>
                     <span class="brand-sub">H. Auto Bricks Ltd</span>
@@ -148,10 +160,28 @@
             </nav>
 
             <div class="sidebar-footer">
+                {% if user %}
+                <div style="padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; gap: 10px;" class="brand-text">
+                    <div style="width: 30px; height: 30px; border-radius: 50%; background: #3b82f6; display: flex; align-items: center; justify-content: center; font-weight: 700; color: white; font-size: 13px; flex-shrink: 0;">
+                        {{ user.username[0]|upper }}
+                    </div>
+                    <div style="overflow: hidden; line-height: 1.2;">
+                        <div style="font-size: 13px; font-weight: 600; color: #f8fafc; white-space: nowrap; text-overflow: ellipsis; overflow: hidden;">{{ user.username }}</div>
+                        <div style="font-size: 10px; color: #94a3b8; text-transform: uppercase; font-weight: 600; letter-spacing: 0.5px;">{{ user.role }}</div>
+                    </div>
+                </div>
+                {% endif %}
                 <a href="/logout" class="nav-link" data-title="Sign Out">
                     <span class="nav-icon"><i data-lucide="log-out" class="icon"></i></span>
                     <span>Sign Out</span>
                 </a>
+                <div style="padding: 10px 16px; font-size: 11px; color: #64748b; border-top: 1px solid rgba(255,255,255,0.06); display: flex; align-items: center; justify-content: space-between;" class="brand-text">
+                    <span style="color: #64748b;">Architected by</span>
+                    <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="color: #cbd5e1; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+                        <img src="/static/img/setu-logo-vector.svg" alt="SetuOps" style="width: 15px; height: 15px; object-fit: contain;">
+                        <span>SetuOps</span>
+                    </a>
+                </div>
             </div>
         </aside>
 
@@ -170,7 +200,26 @@
                     </button>
                     <h1>{% block page_title %}Dashboard{% endblock %}</h1>
                 </div>
-                <div class="header-actions">
+                <div class="header-actions" style="display: flex; align-items: center; gap: 12px;">
+                    {% if user %}
+                        {% if user.role == 'admin' %}
+                            <div class="badge" style="background: rgba(99, 102, 241, 0.12); color: #4338ca; border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 600; padding: 5px 12px; border-radius: 20px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
+                                <i data-lucide="shield" style="width: 14px; height: 14px;"></i>
+                                <span>Admin (Unlimited)</span>
+                            </div>
+                        {% else %}
+                            <div style="display: inline-flex; align-items: center; gap: 8px;">
+                                <div class="badge {% if user.credits > 0 %}badge-success{% else %}badge-error{% endif %}" id="headerCreditsBadge" style="font-weight: 600; padding: 5px 12px; border-radius: 20px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
+                                    <i data-lucide="coins" style="width: 14px; height: 14px;"></i>
+                                    <span>Credits: <strong id="headerCreditsCount">{{ user.credits }}</strong></span>
+                                </div>
+                                <a href="/settings#recharge" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
+                                    <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i>
+                                    <span>Recharge</span>
+                                </a>
+                            </div>
+                        {% endif %}
+                    {% endif %}
                     {% block header_actions %}{% endblock %}
                 </div>
             </header>
