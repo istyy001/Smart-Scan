@@ -81,11 +81,13 @@ html.sidebar-collapsed {
     --sidebar-width: var(--sidebar-collapsed-width);
 }
 
-/* --- Base & Reset --- */
+/* --- Base & Reset with Smooth Dynamics --- */
 *, *::before, *::after {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    scrollbar-width: thin;
+    scrollbar-color: #cbd5e1 transparent;
 }
 
 html, body {
@@ -95,9 +97,32 @@ html, body {
 
 html {
     font-size: 14.5px;
+    scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-height) + 16px);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
+}
+
+@view-transition {
+    navigation: auto;
+}
+
+/* Custom Sleek Scrollbars */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 999px;
+    transition: background 0.2s;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
 }
 
 body {
@@ -108,6 +133,23 @@ body {
     min-height: 100vh;
 }
 
+/* Smooth Page Load Animation */
+@keyframes pageEntrance {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.main-content {
+    animation: pageEntrance 0.25s var(--ease-snappy);
+    will-change: opacity, transform;
+}
+
 /* Numeric tables with consistent digit widths */
 .num, .stat-value, .tabular-nums, td:has(input[type="number"]), .total-row td {
     font-variant-numeric: tabular-nums;
@@ -116,7 +158,7 @@ body {
 a {
     color: var(--primary);
     text-decoration: none;
-    transition: var(--transition);
+    transition: color 0.18s var(--ease-snappy);
 }
 
 a:hover {
@@ -456,19 +498,20 @@ html.sidebar-collapsed .main-content {
     flex: 1;
 }
 
-/* --- Enterprise Cards --- */
+/* --- Enterprise Cards with Smooth Lift --- */
 .card {
     background: var(--bg-surface);
     border: 1px solid var(--border);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-xs);
-    transition: var(--transition-transform);
+    transition: transform 0.22s var(--ease-snappy), box-shadow 0.22s var(--ease-snappy), border-color 0.2s ease;
     overflow: hidden;
     max-width: 100%;
+    will-change: transform, box-shadow;
 }
 
 .card:hover {
-    box-shadow: var(--shadow-sm);
+    box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.07), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
 }
 
 .card-header {
@@ -509,14 +552,15 @@ html.sidebar-collapsed .main-content {
     display: flex;
     align-items: flex-start;
     gap: 16px;
-    transition: var(--transition-transform);
+    transition: transform 0.22s var(--ease-snappy), box-shadow 0.22s var(--ease-snappy), border-color 0.2s ease;
     position: relative;
+    will-change: transform, box-shadow;
 }
 
 .stat-card:hover {
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
-    border-color: var(--border-dark);
+    box-shadow: 0 12px 24px -4px rgba(15, 23, 42, 0.09), 0 4px 6px -2px rgba(15, 23, 42, 0.03);
+    transform: translateY(-3px);
+    border-color: #cbd5e1;
 }
 
 .stat-icon {
@@ -527,7 +571,11 @@ html.sidebar-collapsed .main-content {
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: var(--transition);
+    transition: transform 0.25s var(--ease-snappy), background-color 0.2s ease;
+}
+
+.stat-card:hover .stat-icon {
+    transform: scale(1.08) rotate(3deg);
 }
 
 .stat-icon.blue { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
@@ -567,7 +615,7 @@ html.sidebar-collapsed .main-content {
     gap: 4px;
 }
 
-/* --- Buttons --- */
+/* --- Tactile Smooth Buttons --- */
 .btn {
     display: inline-flex;
     align-items: center;
@@ -580,11 +628,20 @@ html.sidebar-collapsed .main-content {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition: var(--transition);
+    transition: all 0.16s var(--ease-snappy);
     text-decoration: none;
     line-height: 1.2;
     white-space: nowrap;
     outline: none;
+    will-change: transform;
+}
+
+.btn:hover {
+    transform: translateY(-1px);
+}
+
+.btn:active {
+    transform: scale(0.96) translateY(0);
 }
 
 .btn:focus-visible {
@@ -595,28 +652,26 @@ html.sidebar-collapsed .main-content {
     background: var(--primary);
     color: #ffffff;
     border-color: var(--primary);
-    box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2);
+    box-shadow: 0 2px 4px rgba(37, 99, 235, 0.2);
 }
 .btn-primary:hover {
     background: var(--primary-hover);
     border-color: var(--primary-hover);
     color: #ffffff;
-    transform: translateY(-1px);
-    box-shadow: 0 3px 6px rgba(37, 99, 235, 0.3);
-}
-.btn-primary:active {
-    transform: translateY(0);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.35);
 }
 
 .btn-success {
     background: var(--success);
     color: #ffffff;
     border-color: var(--success);
+    box-shadow: 0 2px 4px rgba(5, 150, 105, 0.2);
 }
 .btn-success:hover {
     background: var(--success-hover);
     border-color: var(--success-hover);
     color: #ffffff;
+    box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
     transform: translateY(-1px);
 }
 
