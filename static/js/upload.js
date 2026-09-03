@@ -128,34 +128,34 @@ function createEntryRow(entry, index) {
     tr.dataset.index = index;
 
     tr.innerHTML = `
-        <td class="text-muted text-sm">${index + 1}</td>
-        <td><input class="cell-input" data-field="customer_name" value="${esc(entry.customer_name || '')}"></td>
-        <td><input class="cell-input" data-field="address" value="${esc(entry.address || '')}"></td>
-        <td><input class="cell-input" data-field="ledger_page" value="${esc(entry.ledger_page || '')}" style="width:60px;"></td>
-        <td><input class="cell-input" data-field="vehicle_no" value="${esc(entry.vehicle_no || '')}" style="width:80px;"></td>
-        <td><input class="cell-input" data-field="challan_no" value="${esc(entry.challan_no || '')}" style="width:70px;"></td>
+        <td class="text-muted text-sm" style="text-align: center;">${index + 1}</td>
+        <td><input class="cell-input" data-field="customer_name" value="${esc(entry.customer_name || '')}" style="min-width: 100px;"></td>
+        <td><input class="cell-input" data-field="address" value="${esc(entry.address || '')}" style="min-width: 80px;"></td>
+        <td><input class="cell-input" data-field="ledger_page" value="${esc(entry.ledger_page || '')}" style="width:40px; text-align: center;"></td>
+        <td><input class="cell-input" data-field="vehicle_no" value="${esc(entry.vehicle_no || '')}" style="width:65px;"></td>
+        <td><input class="cell-input" data-field="challan_no" value="${esc(entry.challan_no || '')}" style="width:60px;"></td>
         <td>
-            <select class="cell-select" data-field="brick_type">
+            <select class="cell-select" data-field="brick_type" style="width:86px;">
                 ${BRICK_TYPES.map(bt => `<option value="${bt}" ${entry.brick_type === bt ? 'selected' : ''}>${bt}</option>`).join('')}
             </select>
         </td>
-        <td><input class="cell-input" type="number" data-field="quantity" value="${entry.quantity || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" data-field="quantity" value="${entry.quantity || 0}" style="width:60px; text-align: right;" oninput="recalcRow(this)"></td>
         <td>
-            <select class="cell-select" data-field="unit" style="width:60px;">
+            <select class="cell-select" data-field="unit" style="width:48px;">
                 ${UNITS.map(u => `<option value="${u}" ${entry.unit === u ? 'selected' : ''}>${u}</option>`).join('')}
             </select>
         </td>
-        <td><input class="cell-input" type="number" step="0.01" data-field="rate_with_fare" value="${entry.rate_with_fare || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
-        <td><input class="cell-input" type="number" step="0.01" data-field="rate_without_fare" value="${entry.rate_without_fare || 0}" style="width:70px;" oninput="recalcRow(this)"></td>
-        <td><input class="cell-input" type="number" step="0.01" data-field="truck_fare" value="${entry.truck_fare || 0}" style="width:60px;"></td>
-        <td><input class="cell-input" type="number" data-field="total_amount" value="${entry.total_amount || 0}" style="width:90px; font-weight:600;"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="rate_with_fare" value="${entry.rate_with_fare || 0}" style="width:52px; text-align: right;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="rate_without_fare" value="${entry.rate_without_fare || 0}" style="width:52px; text-align: right;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="truck_fare" value="${entry.truck_fare || 0}" style="width:46px; text-align: right;"></td>
+        <td><input class="cell-input" type="number" data-field="total_amount" value="${entry.total_amount || 0}" style="width:76px; text-align: right; font-weight:600;"></td>
         <td>
-            <select class="cell-select" data-field="payment_type">
+            <select class="cell-select" data-field="payment_type" style="width:70px;">
                 ${PAYMENT_TYPES.map(pt => `<option value="${pt}" ${entry.payment_type === pt ? 'selected' : ''}>${pt}</option>`).join('')}
             </select>
         </td>
         <td style="text-align: center;">
-            <button class="btn btn-ghost btn-sm" onclick="removeRow(${index})" title="Remove row" style="color: var(--danger); padding: 4px;">
+            <button class="btn btn-ghost btn-sm" onclick="removeRow(${index})" title="Remove row" style="color: var(--danger); padding: 2px;">
                 <svg style="width:14px;height:14px;stroke-width:2;stroke:currentColor;fill:none;" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
         </td>

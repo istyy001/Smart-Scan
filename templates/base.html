@@ -6,30 +6,39 @@
     <title>{% block title %}SetuSync{% endblock %} — H. Auto Bricks</title>
     <meta name="description" content="SetuSync — Executive Sales Automation for H. Auto Bricks Limited">
     <link rel="stylesheet" href="/static/css/style.css">
+    <!-- Immediate sidebar state restoration to prevent layout flash -->
+    <script>
+        if (localStorage.getItem('sidebar_collapsed') === 'true') {
+            document.documentElement.classList.add('sidebar-collapsed');
+        }
+    </script>
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
     {% block head %}{% endblock %}
 </head>
 <body>
     <div class="app-layout">
-        <!-- Executive Sidebar -->
+        <!-- Executive Collapsible Sidebar -->
         <aside class="sidebar" id="sidebar">
             <div class="sidebar-brand">
-                <div class="logo">S</div>
-                <div>
+                <div class="logo" onclick="toggleSidebarCollapse()" title="Toggle Sidebar" style="cursor: pointer;">S</div>
+                <div class="brand-text">
                     <span class="brand-name">SetuSync</span>
                     <span class="brand-sub">H. Auto Bricks Ltd</span>
                 </div>
+                <button id="sidebarCollapseBtn" class="sidebar-collapse-btn" onclick="toggleSidebarCollapse()" title="Collapse navigation">
+                    <i data-lucide="chevron-left" class="icon-sm"></i>
+                </button>
             </div>
 
             <nav class="sidebar-nav">
                 <div class="nav-section">
                     <div class="nav-section-title">Overview</div>
-                    <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}">
+                    <a href="/" class="nav-link {% if active_page == 'dashboard' %}active{% endif %}" data-title="Dashboard">
                         <span class="nav-icon"><i data-lucide="layout-dashboard" class="icon"></i></span>
                         <span>Dashboard</span>
                     </a>
-                    <a href="/upload" class="nav-link {% if active_page == 'upload' %}active{% endif %}">
+                    <a href="/upload" class="nav-link {% if active_page == 'upload' %}active{% endif %}" data-title="Upload Memo">
                         <span class="nav-icon"><i data-lucide="scan-line" class="icon"></i></span>
                         <span>Upload Memo</span>
                     </a>
@@ -37,15 +46,15 @@
 
                 <div class="nav-section">
                     <div class="nav-section-title">Reports &amp; Accounting</div>
-                    <a href="/reports/daily" class="nav-link {% if active_page == 'daily_report' %}active{% endif %}">
+                    <a href="/reports/daily" class="nav-link {% if active_page == 'daily_report' %}active{% endif %}" data-title="Daily Report">
                         <span class="nav-icon"><i data-lucide="clipboard-list" class="icon"></i></span>
                         <span>Daily Report</span>
                     </a>
-                    <a href="/reports/monthly" class="nav-link {% if active_page == 'monthly' %}active{% endif %}">
+                    <a href="/reports/monthly" class="nav-link {% if active_page == 'monthly' %}active{% endif %}" data-title="Monthly Summary">
                         <span class="nav-icon"><i data-lucide="bar-chart-3" class="icon"></i></span>
                         <span>Monthly Summary</span>
                     </a>
-                    <a href="/reports/ledger" class="nav-link {% if active_page == 'ledger' %}active{% endif %}">
+                    <a href="/reports/ledger" class="nav-link {% if active_page == 'ledger' %}active{% endif %}" data-title="Party Ledger">
                         <span class="nav-icon"><i data-lucide="book-open" class="icon"></i></span>
                         <span>Party Ledger</span>
                     </a>
@@ -53,7 +62,7 @@
 
                 <div class="nav-section">
                     <div class="nav-section-title">Integration</div>
-                    <a href="/test-autobiz" target="_blank" class="nav-link">
+                    <a href="/test-autobiz" target="_blank" class="nav-link" data-title="AutoBiz Simulator">
                         <span class="nav-icon"><i data-lucide="monitor-play" class="icon"></i></span>
                         <span>AutoBiz Simulator</span>
                     </a>
@@ -61,7 +70,7 @@
 
                 <div class="nav-section">
                     <div class="nav-section-title">Administration</div>
-                    <a href="/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}">
+                    <a href="/settings" class="nav-link {% if active_page == 'settings' %}active{% endif %}" data-title="Settings">
                         <span class="nav-icon"><i data-lucide="settings" class="icon"></i></span>
                         <span>Settings</span>
                     </a>
@@ -69,7 +78,7 @@
             </nav>
 
             <div class="sidebar-footer">
-                <a href="/logout" class="nav-link">
+                <a href="/logout" class="nav-link" data-title="Sign Out">
                     <span class="nav-icon"><i data-lucide="log-out" class="icon"></i></span>
                     <span>Sign Out</span>
                 </a>
@@ -83,7 +92,10 @@
         <main class="main-content">
             <header class="page-header">
                 <div class="flex items-center gap-3">
-                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle navigation">
+                    <button class="desktop-sidebar-toggle" onclick="toggleSidebarCollapse()" title="Minimize / Expand navigation" aria-label="Toggle navigation">
+                        <i data-lucide="panel-left" class="icon"></i>
+                    </button>
+                    <button class="menu-toggle" onclick="toggleSidebar()" aria-label="Toggle mobile navigation">
                         <i data-lucide="menu" class="icon"></i>
                     </button>
                     <h1>{% block page_title %}Dashboard{% endblock %}</h1>
@@ -106,6 +118,11 @@
     </div>
 
     <script>
+        // Sync documentElement and body state
+        if (localStorage.getItem('sidebar_collapsed') === 'true') {
+            document.body.classList.add('sidebar-collapsed');
+        }
+
         // Initialize Lucide Icons
         function renderIcons() {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
@@ -113,6 +130,15 @@
             }
         }
         document.addEventListener('DOMContentLoaded', renderIcons);
+
+        // Sidebar collapse toggle for desktop
+        function toggleSidebarCollapse() {
+            document.body.classList.toggle('sidebar-collapsed');
+            document.documentElement.classList.toggle('sidebar-collapsed');
+            const isCollapsed = document.body.classList.contains('sidebar-collapsed');
+            localStorage.setItem('sidebar_collapsed', isCollapsed ? 'true' : 'false');
+            renderIcons();
+        }
 
         // Sidebar toggle for mobile
         function toggleSidebar() {
