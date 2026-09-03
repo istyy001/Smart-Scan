@@ -3,12 +3,17 @@ from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 from app.config import settings
 
-# Handle SQLite vs PostgreSQL connection args
+# Handle SQLite vs PostgreSQL connection args & pool resiliency
 connect_args = {}
+engine_kwargs = {"pool_pre_ping": True}
+
 if settings.is_sqlite:
     connect_args = {"check_same_thread": False}
+else:
+    # Serverless cloud Postgres (Neon/Supabase) recycle idle connections
+    engine_kwargs["pool_recycle"] = 300
 
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args)
+engine = create_engine(settings.DATABASE_URL, connect_args=connect_args, **engine_kwargs)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
