@@ -358,9 +358,10 @@ async def export_filtered_entries(
         ws.cell(row=i, column=1, value=i - 5).alignment = Alignment(horizontal='center')
         ws.cell(row=i, column=2, value=entry.date.strftime("%d.%m.%Y")).alignment = Alignment(horizontal='center')
         ws.cell(row=i, column=3, value=entry.customer_name)
-        ws.cell(row=i, column=4, value=entry.address or '—')
-        ws.cell(row=i, column=5, value=entry.challan_no or '—').alignment = Alignment(horizontal='center')
-        ws.cell(row=i, column=6, value=entry.vehicle_no or '—').alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=4, value=entry.address or '-')
+        ws.cell(row=i, column=5, value=entry.challan_no or '-').alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=6, value=entry.vehicle_no or '-').alignment = Alignment(horizontal='center')
+
         ws.cell(row=i, column=7, value=entry.brick_type).alignment = Alignment(horizontal='center')
         ws.cell(row=i, column=8, value=entry.quantity).number_format = '#,##0'
         ws.cell(row=i, column=9, value=entry.rate_without_fare).number_format = '#,##0.00'

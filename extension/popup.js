@@ -1,5 +1,5 @@
 /**
- * SetuSync Chrome Extension — Popup Logic (v1.3.0)
+ * SetuSync Chrome Extension - Popup Logic (v1.3.0)
  * Handles client settings, live credit tracking, voucher fetching, and AutoBiz ERP form filling.
  */
 
@@ -246,7 +246,7 @@ async function renderEntries(entries) {
                 ${subHtml}
             </div>
             <div class="entry-actions">
-                <span class="entry-meta">Challan: ${entry.challan_no || '—'}${entry.vehicle_no ? ' • ' + entry.vehicle_no : ''}</span>
+                <span class="entry-meta">Challan: ${entry.challan_no || '-'}${entry.vehicle_no ? ' • ' + entry.vehicle_no : ''}</span>
                 ${
                     isSynced
                         ? `<button class="btn btn-sm btn-outline" disabled style="opacity: 0.7; cursor: default;">

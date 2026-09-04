@@ -25,8 +25,9 @@
             <span>Customer</span>
         </label>
         <select name="customer" class="form-select" style="min-width: 240px;" onchange="this.form.submit()">
-            <option value="">— Select Party / Customer —</option>
+            <option value="">- Select Party / Customer -</option>
             {% for c in customers %}
+
             <option value="{{ c.name }}" {% if c.name == selected_customer %}selected{% endif %}>{{ c.name }}</option>
             {% endfor %}
         </select>

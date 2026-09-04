@@ -256,7 +256,7 @@
                                 <i data-lucide="image" style="width: 12px; height: 12px;"></i> View
                             </a>
                             {% else %}
-                            <span class="text-muted text-xs">&mdash;</span>
+                            <span class="text-muted text-xs">-</span>
                             {% endif %}
                         </td>
                         <td>
@@ -491,7 +491,7 @@
                             <span class="status-pill status-rejected">Rejected</span>
                             {% endif %}
                         </td>
-                        <td class="text-xs text-muted">{{ r.resolved_at.strftime('%d %b, %I:%M %p') if r.resolved_at else '&mdash;' }}</td>
+                        <td class="text-xs text-muted">{{ r.resolved_at.strftime('%d %b, %I:%M %p') if r.resolved_at else '-' }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

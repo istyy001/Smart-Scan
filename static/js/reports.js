@@ -1,4 +1,5 @@
-/* SetuSync Reports JS — placeholder for future interactivity */
+/* SetuSync Reports JS - placeholder for future interactivity */
+
 
 // Print helper
 function printReport() {

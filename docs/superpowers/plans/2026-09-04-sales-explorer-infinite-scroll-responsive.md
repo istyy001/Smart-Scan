@@ -166,7 +166,8 @@ git commit -m "feat(ui): add mobile card layout and responsive view breakpoints"
         <span>Loading next entries...</span>
     </div>
     <div id="endNotice" style="display: none; color: var(--text-muted); font-size: 12px; font-weight: 500;">
-        You've reached the end — all entries loaded.
+        You've reached the end - all entries loaded.
+
     </div>
 </div>
 ```

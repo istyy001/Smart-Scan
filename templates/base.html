@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}SetuSync{% endblock %} — H. Auto Bricks</title>
+    <title>{% block title %}SetuSync{% endblock %} - H. Auto Bricks</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -12,6 +12,8 @@
     <link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png">
     <link rel="apple-touch-icon" href="/static/img/logo-badge.png">
     <link rel="stylesheet" href="/static/css/style.css?v=3.1">
+    <script src="/static/js/lucide.min.js"></script>
+
     
     <!-- Critical Inline Styles for Instant Layout & Collapsible Sidebar -->
     <style>
@@ -269,10 +271,13 @@
                 window.lucide.createIcons();
             }
         }
+        window.renderIcons = renderIcons;
+
         document.addEventListener('DOMContentLoaded', () => {
             applyInitialSidebar();
             renderIcons();
         });
+
 
         // Sidebar collapse toggle (Works 100% reliably)
         function toggleSidebarCollapse() {

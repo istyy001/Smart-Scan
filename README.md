@@ -3,7 +3,7 @@
 > **Sales Automation & Management Platform for H. Auto Bricks Limited**  
 > Designed and architected by [SetuOps](https://setuops.xyz)
 
-SetuSync automates the daily brick sales workflow — transforming physical handwritten daily memos into structured digital ledger entries, verified daily/monthly accounting reports, and instant one-click synchronization with AutoBiz ERP.
+SetuSync automates the daily brick sales workflow - transforming physical handwritten daily memos into structured digital ledger entries, verified daily/monthly accounting reports, and instant one-click synchronization with AutoBiz ERP.
 
 ## Core Capabilities
 
@@ -110,4 +110,5 @@ SetuSync/
 
 ## License
 
-Private Enterprise Application — H. Auto Bricks Limited / [SetuOps](https://setuops.xyz)
+Private Enterprise Application - H. Auto Bricks Limited / [SetuOps](https://setuops.xyz)
+

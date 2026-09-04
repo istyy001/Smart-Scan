@@ -1,5 +1,6 @@
 /**
- * SetuSync Upload Page — JavaScript
+ * SetuSync Upload Page - JavaScript
+
  * Handles image upload, OCR processing, inline table editing, and commit flow.
  */
 

@@ -1,5 +1,5 @@
 /**
- * SetuSync Chrome Extension — Content Script
+ * SetuSync Chrome Extension - Content Script
  * Runs on the AutoBiz ERP page and fills the Sales Memo form.
  * 
  * AutoBiz ERP form fields (from the screenshot):
@@ -225,4 +225,5 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-console.log('[SetuSync] Content script loaded — ready to fill AutoBiz ERP forms');
+console.log('[SetuSync] Content script loaded - ready to fill AutoBiz ERP forms');
+

@@ -41,7 +41,7 @@
     <div class="card-header">
         <h2>
             <i data-lucide="file-spreadsheet" class="icon text-primary"></i>
-            <span>H. Auto Bricks Limited — Official Daily Sales Sheet</span>
+            <span>H. Auto Bricks Limited - Official Daily Sales Sheet</span>
         </h2>
         <span class="text-muted text-sm font-mono">{{ report_date.strftime('%d %B %Y') }}</span>
     </div>
@@ -70,8 +70,8 @@
                         <td class="text-muted text-sm">{{ loop.index }}</td>
                         <td class="font-mono text-sm">{{ entry.date.strftime('%d.%m.%Y') }}</td>
                         <td><strong>{{ entry.customer_name }}</strong></td>
-                        <td>{{ entry.address or '—' }}</td>
-                        <td class="font-mono text-sm">{{ entry.challan_no or '—' }}</td>
+                        <td>{{ entry.address or '-' }}</td>
+                        <td class="font-mono text-sm">{{ entry.challan_no or '-' }}</td>
                         <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
                         <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
                         <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
