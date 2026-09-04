@@ -4,60 +4,24 @@
 {% block page_title %}Executive Command Center{% endblock %}
 
 {% block header_actions %}
-<a href="/entries" class="btn btn-outline btn-sm">
-    <i data-lucide="compass" class="icon-sm"></i>
-    <span>Sales Explorer</span>
-</a>
-<a href="/upload" class="btn btn-primary btn-sm">
-    <i data-lucide="scan-line" class="icon-sm"></i>
-    <span>Upload New Memo</span>
-</a>
+<div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+    <span class="badge badge-green" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px;">
+        <span class="pulse-dot"></span>
+        <span>AutoBiz ERP Active</span>
+    </span>
+    <a href="/entries" class="btn btn-outline btn-sm">
+        <i data-lucide="compass" class="icon-sm"></i>
+        <span>Sales Explorer</span>
+    </a>
+    <a href="/upload" class="btn btn-primary btn-sm">
+        <i data-lucide="scan-line" class="icon-sm"></i>
+        <span>Upload New Memo</span>
+    </a>
+</div>
 {% endblock %}
 
 {% block content %}
 <style>
-    /* Executive Hero Banner */
-    .dashboard-hero {
-        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
-        color: #ffffff;
-        border-radius: var(--radius-lg);
-        padding: 22px 26px;
-        margin-bottom: 22px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 16px;
-        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12);
-        position: relative;
-        overflow: hidden;
-    }
-    .dashboard-hero::before {
-        content: '';
-        position: absolute;
-        right: -60px;
-        top: -60px;
-        width: 220px;
-        height: 220px;
-        border-radius: 50%;
-        background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0) 70%);
-        pointer-events: none;
-    }
-    .hero-title {
-        font-size: 20px;
-        font-weight: 800;
-        letter-spacing: -0.3px;
-        margin: 0 0 6px 0;
-        color: #ffffff;
-    }
-    .hero-subtitle {
-        font-size: 13px;
-        color: #94a3b8;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        flex-wrap: wrap;
-    }
     .pulse-dot {
         width: 8px;
         height: 8px;
@@ -192,32 +156,6 @@
     }
 </style>
 
-<!-- Welcome Hero Banner -->
-<div class="dashboard-hero">
-    <div>
-        <h1 class="hero-title">Welcome back, {{ user.name or user.username }}!</h1>
-        <div class="hero-subtitle">
-            <span style="display: inline-flex; align-items: center; gap: 6px;">
-                <span class="pulse-dot"></span>
-                <strong style="color: #ffffff;">AutoBiz ERP Bridge Active</strong>
-            </span>
-            <span style="color: #475569;">•</span>
-            <span>HAB Auto Bricks Operations</span>
-            <span style="color: #475569;">•</span>
-            <span><i data-lucide="calendar" style="width: 12px; height: 12px; display: inline-block; vertical-align: -1px;"></i> {{ today.strftime('%A, %d %B %Y') }}</span>
-        </div>
-    </div>
-    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
-        <a href="/upload" class="btn btn-primary btn-sm" style="box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);">
-            <i data-lucide="scan-line" class="icon-sm"></i>
-            <span>Upload Handwritten Memo</span>
-        </a>
-        <a href="/entries" class="btn btn-outline btn-sm" style="background: rgba(255, 255, 255, 0.1); color: #ffffff; border-color: rgba(255, 255, 255, 0.2);">
-            <i data-lucide="table-properties" class="icon-sm"></i>
-            <span>Browse All Data</span>
-        </a>
-    </div>
-</div>
 
 <!-- Executive Stats Grid -->
 <div class="stats-grid" style="margin-bottom: 22px;">
