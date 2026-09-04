@@ -28,13 +28,13 @@ class CreditRequest(Base):
     __tablename__ = "credit_requests"
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     credits_requested = Column(Integer, nullable=False)
     amount_bdt = Column(Float, default=0.0)
     sender_number = Column(String(50), nullable=False)  # bKash sender number
     transaction_id = Column(String(100), nullable=False)  # bKash TrxID
     screenshot_path = Column(String(500), nullable=True)
-    status = Column(String(20), default="PENDING", nullable=False)  # PENDING, APPROVED, REJECTED
+    status = Column(String(20), default="PENDING", nullable=False, index=True)  # PENDING, APPROVED, REJECTED
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     resolved_at = Column(DateTime, nullable=True)
@@ -58,10 +58,10 @@ class UploadBatch(Base):
     __tablename__ = "upload_batches"
 
     id = Column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
-    memo_date = Column(Date, nullable=False)
+    memo_date = Column(Date, nullable=False, index=True)
     image_path = Column(String(500), default="")
     uploaded_at = Column(DateTime, default=datetime.utcnow)
-    status = Column(String(20), default="PENDING")  # PENDING, REVIEWED, COMMITTED
+    status = Column(String(20), default="PENDING", index=True)  # PENDING, REVIEWED, COMMITTED
     entry_count = Column(Integer, default=0)
 
     entries = relationship("SalesEntry", back_populates="batch")
@@ -90,11 +90,11 @@ class SalesEntry(Base):
     payment_type = Column(String(20), default="CASH")  # CASH, ADVANCE, K1
     remarks = Column(Text, default="")
     synced_to_erp = Column(Boolean, default=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
     # Foreign keys
-    batch_id = Column(String(36), ForeignKey("upload_batches.id"), nullable=True)
-    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True)
+    batch_id = Column(String(36), ForeignKey("upload_batches.id"), nullable=True, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=True, index=True)
 
     batch = relationship("UploadBatch", back_populates="entries")
     customer = relationship("Customer", back_populates="entries")

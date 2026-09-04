@@ -35,6 +35,9 @@ uploads/*
 .DS_Store
 Thumbs.db
 
+# Raw design source files
+vecteezy_*
+
 # Logs
 *.log
 

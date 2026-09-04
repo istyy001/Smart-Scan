@@ -3,6 +3,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.responses import HTMLResponse, RedirectResponse, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from sqlalchemy.orm import Session
 from datetime import date, datetime
 
@@ -16,6 +17,9 @@ from app.routes import auth_routes, upload_routes, entry_routes, report_routes, 
 
 app = FastAPI(title="SetuSync", docs_url="/docs", redoc_url=None)
 
+# Enable GZip Compression for payloads >= 500 bytes (reduces HTML/JSON/CSS transfer size by 75-80%)
+app.add_middleware(GZipMiddleware, minimum_size=500)
+
 # CORS for Chrome extension
 app.add_middleware(
     CORSMiddleware,
@@ -25,14 +29,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Prevent aggressive browser caching of static files during development
+# High-performance static asset caching middleware
 @app.middleware("http")
-async def add_no_cache_header(request: Request, call_next):
+async def add_cache_headers(request: Request, call_next):
     response = await call_next(request)
-    if request.url.path.startswith("/static"):
-        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
-        response.headers["Pragma"] = "no-cache"
-        response.headers["Expires"] = "0"
+    path = request.url.path
+    if path.startswith("/static"):
+        # Immutable long-lived cache for media, logos, and fonts (7 days)
+        if any(path.endswith(ext) for ext in [".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".woff", ".woff2", ".ttf"]):
+            response.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        else:
+            # CSS and JS (versioned via query strings ?v=X in templates)
+            response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=3600"
     return response
 
 # Static files
@@ -83,26 +91,29 @@ async def dashboard(request: Request, db: Session = Depends(get_db)):
 
     today = date.today()
 
-    # Today's stats
-    today_entries = db.query(SalesEntry).filter(SalesEntry.date == today).all()
-    today_count = len(today_entries)
-    today_amount = sum(e.total_amount for e in today_entries)
-    today_quantity = sum(e.quantity for e in today_entries)
+    # Optimized single aggregate query for today's metrics
+    from sqlalchemy import func
+    today_count, today_amount, today_quantity = db.query(
+        func.count(SalesEntry.id),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0.0),
+        func.coalesce(func.sum(SalesEntry.quantity), 0.0)
+    ).filter(SalesEntry.date == today).first()
 
     # Pending batches
     pending_batches = db.query(UploadBatch).filter(
         UploadBatch.status == "PENDING"
     ).count()
 
-    # Recent entries (last 10)
+    # Recent entries (last 10 - indexed by created_at)
     recent_entries = db.query(SalesEntry).order_by(
         SalesEntry.created_at.desc()
     ).limit(10).all()
 
-    # Total all-time stats
-    from sqlalchemy import func
-    total_entries = db.query(func.count(SalesEntry.id)).scalar() or 0
-    total_amount = db.query(func.sum(SalesEntry.total_amount)).scalar() or 0
+    # Single aggregate query for total all-time stats
+    total_entries, total_amount = db.query(
+        func.count(SalesEntry.id),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0.0)
+    ).first()
 
     return templates.TemplateResponse("dashboard.html", {
         "request": request,

@@ -91,8 +91,8 @@
             document.documentElement.classList.add('sidebar-collapsed');
         }
     </script>
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <!-- Lucide Icons (Self-hosted for instant load & offline resilience) -->
+    <script src="/static/js/lucide.min.js" defer></script>
     {% block head %}{% endblock %}
 </head>
 <body>
