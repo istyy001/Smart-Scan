@@ -20,7 +20,7 @@
 
 {% block content %}
 <style>
-    /* Data Explorer Specific Enhancements */
+    /* Data Explorer Enhancements */
     .explorer-toolbar {
         background: #ffffff;
         border: 1px solid var(--border);
@@ -41,6 +41,7 @@
         background: #f1f5f9;
         border: 1px solid var(--border);
         transition: all 0.15s ease;
+        white-space: nowrap;
     }
     .preset-pill:hover {
         background: #e2e8f0;
@@ -50,6 +51,17 @@
         background: var(--primary);
         color: #ffffff;
         border-color: var(--primary);
+    }
+    .preset-scroll-container {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .preset-scroll-container::-webkit-scrollbar {
+        height: 3px;
     }
     .filter-grid {
         display: grid;
@@ -108,6 +120,112 @@
         color: #64748b;
         border: 1px solid #cbd5e1;
     }
+
+    /* Mobile Transaction Cards */
+    .mobile-cards-container {
+        display: none;
+        padding: 14px;
+        gap: 12px;
+        flex-direction: column;
+    }
+    .entry-card {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 14px 16px;
+        box-shadow: var(--shadow-xs);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        position: relative;
+    }
+    .entry-card:active {
+        transform: scale(0.995);
+    }
+    .card-top-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        border-bottom: 1px solid #f1f5f9;
+        padding-bottom: 8px;
+    }
+    .card-meta-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+    }
+    .card-date-badge {
+        font-weight: 600;
+        color: var(--text);
+    }
+    .card-challan-badge {
+        color: var(--primary);
+        font-weight: 700;
+        background: #eff6ff;
+        padding: 2px 6px;
+        border-radius: 4px;
+    }
+    .card-party-name {
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text);
+        text-decoration: none;
+        display: block;
+        margin-bottom: 4px;
+    }
+    .card-party-name:hover {
+        color: var(--primary);
+    }
+    .card-address {
+        font-size: 12px;
+        color: var(--text-muted);
+        margin-bottom: 10px;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .card-badges-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+    }
+    .card-metrics-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        margin-bottom: 12px;
+    }
+    .card-metric-col .metric-label {
+        font-size: 10.5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #64748b;
+        letter-spacing: 0.5px;
+        margin-bottom: 2px;
+    }
+    .card-metric-col .metric-val {
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .card-metric-col .metric-sub {
+        font-size: 11px;
+        color: #64748b;
+        margin-top: 2px;
+    }
+    .card-actions-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-top: 8px;
+        border-top: 1px dashed #e2e8f0;
+    }
+
     /* Modal Dialog */
     .edit-modal-backdrop {
         position: fixed;
@@ -121,14 +239,16 @@
         align-items: center;
         justify-content: center;
         z-index: 1000;
+        padding: 12px;
     }
     .edit-modal-content {
         background: #ffffff;
         border-radius: var(--radius-lg);
         width: 100%;
         max-width: 600px;
+        max-height: 90vh;
+        overflow-y: auto;
         box-shadow: var(--shadow-lg);
-        overflow: hidden;
         border: 1px solid var(--border);
         animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
@@ -136,9 +256,78 @@
         from { transform: scale(0.95); opacity: 0; }
         to { transform: scale(1); opacity: 1; }
     }
+
+    /* Infinite Scroll Spinner Animation */
+    .spin {
+        animation: spinAnim 1s linear infinite;
+    }
+    @keyframes spinAnim {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 768px) {
+        .desktop-table-container {
+            display: block;
+        }
+        .mobile-cards-container {
+            display: none !important;
+        }
+        .mobile-filter-toggle-btn {
+            display: none !important;
+        }
+        .filter-grid-collapsible {
+            display: grid !important;
+        }
+    }
+    @media (max-width: 767.98px) {
+        .desktop-table-container {
+            display: none !important;
+        }
+        .mobile-cards-container {
+            display: flex !important;
+        }
+        .mobile-filter-toggle-btn {
+            display: inline-flex !important;
+        }
+        .filter-grid-collapsible {
+            display: none;
+        }
+        .filter-grid-collapsible.show {
+            display: grid !important;
+        }
+        .stats-grid {
+            grid-template-columns: 1fr 1fr !important;
+            gap: 10px !important;
+        }
+        .stat-card {
+            padding: 12px !important;
+        }
+        .stat-card .stat-icon {
+            width: 36px !important;
+            height: 36px !important;
+            min-width: 36px !important;
+        }
+        .stat-card .stat-value {
+            font-size: 16px !important;
+        }
+        .stat-card .stat-label {
+            font-size: 11px !important;
+        }
+        .stat-card .stat-sub {
+            display: none;
+        }
+        .edit-modal-grid-3 {
+            grid-template-columns: 1fr !important;
+        }
+        .edit-modal-grid-2 {
+            grid-template-columns: 1fr !important;
+        }
+    }
 </style>
 
-<!-- KPI Top Summary Grid -->
+<!-- KPI Top Summary Grid (Fast SQL Computed) -->
 <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 20px;">
     <div class="stat-card">
         <div class="stat-icon blue">
@@ -156,7 +345,7 @@
             <i data-lucide="boxes" class="icon-md"></i>
         </div>
         <div class="stat-info">
-            <div class="stat-label">Total Dispatch Volume</div>
+            <div class="stat-label">Total Volume</div>
             <div class="stat-value" id="kpiQuantity">{{ "{:,.0f}".format(total_quantity) }}</div>
             <div class="stat-sub">PIS / CFT units sold</div>
         </div>
@@ -167,7 +356,7 @@
             <i data-lucide="circle-dollar-sign" class="icon-md"></i>
         </div>
         <div class="stat-info">
-            <div class="stat-label">Total Revenue Value</div>
+            <div class="stat-label">Total Revenue</div>
             <div class="stat-value" id="kpiAmount">৳{{ "{:,.0f}".format(total_amount) }}</div>
             <div class="stat-sub">Gross billing amount</div>
         </div>
@@ -195,8 +384,8 @@
 <div class="explorer-toolbar">
     <form method="get" action="/entries" id="filterForm">
         <!-- Top Row: Instant Search & Date Presets -->
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;">
-            <div style="position: relative; flex: 1; min-width: 280px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="position: relative; flex: 1; min-width: 260px;">
                 <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #94a3b8;"></i>
                 <input 
                     type="text" 
@@ -204,7 +393,7 @@
                     id="tableLiveSearch"
                     class="form-input" 
                     style="padding-left: 36px; padding-right: 42px; border-radius: var(--radius-full); font-size: 13.5px;"
-                    placeholder="Search by party, challan #, vehicle #, address, remarks... (Press '/' to focus)" 
+                    placeholder="Search party, challan, vehicle, address... (Press '/' to focus)" 
                     value="{{ search }}"
                     autocomplete="off"
                 >
@@ -216,17 +405,23 @@
             </div>
 
             <!-- Date Range Presets -->
-            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <div class="preset-scroll-container">
                 <span class="text-xs text-muted" style="font-weight: 600; text-transform: uppercase;">Range:</span>
                 <a href="?date_preset=all{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if not date_preset and not start_date and not end_date or date_preset == 'all' %}active{% endif %}">All Time</a>
                 <a href="?date_preset=today{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'today' %}active{% endif %}">Today</a>
                 <a href="?date_preset=this_week{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'this_week' %}active{% endif %}">This Week</a>
                 <a href="?date_preset=this_month{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'this_month' %}active{% endif %}">This Month</a>
             </div>
+
+            <!-- Mobile Filter Toggle Button -->
+            <button type="button" class="btn btn-outline btn-sm mobile-filter-toggle-btn" onclick="toggleMobileFilters()">
+                <i data-lucide="sliders-horizontal" class="icon-sm"></i>
+                <span id="mobileFilterToggleText">More Filters</span>
+            </button>
         </div>
 
-        <!-- Secondary Filter Controls Grid -->
-        <div class="filter-grid">
+        <!-- Secondary Filter Controls Grid (Collapsible on Mobile) -->
+        <div class="filter-grid filter-grid-collapsible" id="filterGridCollapsible">
             <!-- Custom Date Pickers -->
             <div>
                 <label class="form-label">From Date</label>
@@ -324,13 +519,13 @@
     </form>
 </div>
 
-<!-- Master Table Card -->
+<!-- Master Table & Mobile Cards Card -->
 <div class="card">
-    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+    <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
         <div style="display: flex; align-items: center; gap: 10px;">
             <i data-lucide="table-properties" class="icon text-primary"></i>
             <h2 style="font-size: 15px; margin: 0;">Sales Entries Registry</h2>
-            <span class="badge badge-blue">{{ entries|length }} matching</span>
+            <span class="badge badge-blue"><span id="loadedCounter">{{ entries|length }}</span> of {{ "{:,}".format(total_count) }} loaded</span>
         </div>
         <div class="text-xs text-muted">
             Average Rate: <strong>৳{{ "%.2f"|format(avg_rate) }}</strong> / unit
@@ -339,139 +534,231 @@
 
     <div class="card-body" style="padding: 0;">
         {% if entries %}
-        <div class="table-wrapper" style="border: none; border-radius: 0; max-height: calc(100vh - 420px); overflow-y: auto;">
-            <table class="dense-table" id="entriesMasterTable">
-                <thead>
-                    <tr>
-                        <th style="width: 40px; text-align: center;">#</th>
-                        <th>
-                            <a href="?sort_by=date&sort_order={% if sort_by == 'date' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}{% if brick_type %}&brick_type={{ brick_type }}{% endif %}" class="sort-link">
-                                <span>Date</span>
-                                <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
-                            </a>
-                        </th>
-                        <th>Challan</th>
-                        <th>Party / Customer Name</th>
-                        <th>Address</th>
-                        <th>Brick Type</th>
-                        <th class="text-right">
-                            <a href="?sort_by=quantity&sort_order={% if sort_by == 'quantity' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}" class="sort-link" style="justify-content: flex-end;">
-                                <span>Qty</span>
-                                <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
-                            </a>
-                        </th>
-                        <th class="text-right">Rate</th>
-                        <th class="text-right">
-                            <a href="?sort_by=amount&sort_order={% if sort_by == 'amount' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}" class="sort-link" style="justify-content: flex-end;">
-                                <span>Total (৳)</span>
-                                <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
-                            </a>
-                        </th>
-                        <th>Vehicle</th>
-                        <th>Payment</th>
-                        <th>Dispatch</th>
-                        <th style="text-align: center;">AutoBiz ERP</th>
-                        <th style="text-align: center; width: 70px;">Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="tableBody">
-                    {% for entry in entries %}
-                    <tr id="entry-row-{{ entry.id }}" data-search="{{ entry.customer_name|lower }} {{ entry.challan_no|lower }} {{ entry.vehicle_no|lower }} {{ entry.address|lower }} {{ entry.brick_type|lower }} {{ entry.payment_type|lower }}">
-                        <td style="text-align: center;" class="text-muted text-xs">{{ loop.index }}</td>
-                        <td class="font-mono text-xs" style="white-space: nowrap;">
-                            {{ entry.date.strftime('%d.%m.%Y') }}
-                        </td>
-                        <td class="font-mono text-xs">
-                            <strong>{{ entry.challan_no or '—' }}</strong>
-                        </td>
-                        <td>
-                            <a href="/reports/ledger?customer={{ entry.customer_name }}" style="color: inherit; text-decoration: none; font-weight: 600;" title="View Party Ledger for {{ entry.customer_name }}">
-                                {{ entry.customer_name }}
-                            </a>
-                        </td>
-                        <td class="text-muted text-xs" style="max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                            {{ entry.address or '—' }}
-                        </td>
-                        <td>
-                            <span class="badge badge-blue" style="font-size: 11px;">{{ entry.brick_type }}</span>
-                        </td>
-                        <td class="text-right num font-mono" style="font-weight: 600;">
-                            {{ "{:,.0f}".format(entry.quantity) }}
-                        </td>
-                        <td class="text-right num font-mono text-xs text-muted">
-                            {{ "%.2f"|format(entry.rate_without_fare) }}
-                        </td>
-                        <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">
-                            ৳{{ "{:,.0f}".format(entry.total_amount) }}
-                        </td>
-                        <td class="text-xs font-mono text-muted">
-                            {{ entry.vehicle_no or '—' }}
-                        </td>
-                        <td>
-                            {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
-                            {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
-                            {% else %}
-                                <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
-                            {% endif %}
-                        </td>
-                        <td class="text-xs">
-                            <span class="text-muted">{{ 'HO' if entry.dispatch_point == 'HEAD_OFFICE' else 'Factory' }}</span>
-                        </td>
-                        <td style="text-align: center;">
-                            <button type="button" class="sync-toggle-btn" onclick="toggleSync({{ entry.id }})" title="Click to toggle ERP sync status">
-                                {% if entry.synced_to_erp %}
-                                    <span class="badge badge-synced" id="sync-badge-{{ entry.id }}">
-                                        <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
-                                        <span>Synced</span>
-                                    </span>
+        <!-- DESKTOP VIEW: High-Density Master Data Table (Hidden on <768px) -->
+        <div class="desktop-table-container">
+            <div class="table-wrapper" style="border: none; border-radius: 0; max-height: calc(100vh - 380px); overflow-y: auto;">
+                <table class="dense-table" id="entriesMasterTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px; text-align: center;">#</th>
+                            <th>
+                                <a href="?sort_by=date&sort_order={% if sort_by == 'date' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}{% if brick_type %}&brick_type={{ brick_type }}{% endif %}" class="sort-link">
+                                    <span>Date</span>
+                                    <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
+                                </a>
+                            </th>
+                            <th>Challan</th>
+                            <th>Party / Customer Name</th>
+                            <th>Address</th>
+                            <th>Brick Type</th>
+                            <th class="text-right">
+                                <a href="?sort_by=quantity&sort_order={% if sort_by == 'quantity' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}" class="sort-link" style="justify-content: flex-end;">
+                                    <span>Qty</span>
+                                    <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
+                                </a>
+                            </th>
+                            <th class="text-right">Rate</th>
+                            <th class="text-right">
+                                <a href="?sort_by=amount&sort_order={% if sort_by == 'amount' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}" class="sort-link" style="justify-content: flex-end;">
+                                    <span>Total (৳)</span>
+                                    <i data-lucide="arrow-up-down" style="width: 12px; height: 12px;"></i>
+                                </a>
+                            </th>
+                            <th>Vehicle</th>
+                            <th>Payment</th>
+                            <th>Dispatch</th>
+                            <th style="text-align: center;">AutoBiz ERP</th>
+                            <th style="text-align: center; width: 70px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        {% for entry in entries %}
+                        <tr id="entry-row-{{ entry.id }}" data-search="{{ entry.customer_name|lower }} {{ entry.challan_no|lower }} {{ entry.vehicle_no|lower }} {{ entry.address|lower }} {{ entry.brick_type|lower }} {{ entry.payment_type|lower }}">
+                            <td style="text-align: center;" class="text-muted text-xs row-index-cell">{{ loop.index }}</td>
+                            <td class="font-mono text-xs" style="white-space: nowrap;">
+                                {{ entry.date.strftime('%d.%m.%Y') }}
+                            </td>
+                            <td class="font-mono text-xs">
+                                <strong>{{ entry.challan_no or '—' }}</strong>
+                            </td>
+                            <td>
+                                <a href="/reports/ledger?customer={{ entry.customer_name }}" style="color: inherit; text-decoration: none; font-weight: 600;" title="View Party Ledger for {{ entry.customer_name }}">
+                                    {{ entry.customer_name }}
+                                </a>
+                            </td>
+                            <td class="text-muted text-xs" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                {{ entry.address or '—' }}
+                            </td>
+                            <td>
+                                <span class="badge badge-blue" style="font-size: 11px;">{{ entry.brick_type }}</span>
+                            </td>
+                            <td class="text-right num font-mono" style="font-weight: 600;">
+                                {{ "{:,.0f}".format(entry.quantity) }}
+                            </td>
+                            <td class="text-right num font-mono text-xs text-muted">
+                                {{ "%.2f"|format(entry.rate_without_fare) }}
+                            </td>
+                            <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">
+                                ৳{{ "{:,.0f}".format(entry.total_amount) }}
+                            </td>
+                            <td class="text-xs font-mono text-muted">
+                                {{ entry.vehicle_no or '—' }}
+                            </td>
+                            <td>
+                                {% if entry.payment_type == 'CASH' %}
+                                    <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                                {% elif entry.payment_type == 'ADVANCE' %}
+                                    <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
                                 {% else %}
-                                    <span class="badge badge-pending" id="sync-badge-{{ entry.id }}">
-                                        <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
-                                        <span>Pending</span>
-                                    </span>
+                                    <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
                                 {% endif %}
-                            </button>
-                        </td>
-                        <td style="text-align: center;">
-                            <div class="action-btn-group">
-                                <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick='openEditModal({{ entry|tojson|safe if entry is mapping else {
-                                    "id": entry.id,
-                                    "customer_name": entry.customer_name,
-                                    "address": entry.address,
-                                    "challan_no": entry.challan_no,
-                                    "vehicle_no": entry.vehicle_no,
-                                    "brick_type": entry.brick_type,
-                                    "quantity": entry.quantity,
-                                    "rate_without_fare": entry.rate_without_fare,
-                                    "truck_fare": entry.truck_fare,
-                                    "total_amount": entry.total_amount,
-                                    "dispatch_point": entry.dispatch_point,
-                                    "payment_type": entry.payment_type,
-                                    "remarks": entry.remarks
-                                }|tojson|safe }})' title="Edit entry">
-                                    <i data-lucide="pencil" style="width: 13px; height: 13px; color: var(--primary);"></i>
+                            </td>
+                            <td class="text-xs">
+                                <span class="text-muted">{{ 'HO' if entry.dispatch_point == 'HEAD_OFFICE' else 'Factory' }}</span>
+                            </td>
+                            <td style="text-align: center;">
+                                <button type="button" class="sync-toggle-btn" onclick="toggleSync({{ entry.id }})" title="Click to toggle ERP sync status">
+                                    {% if entry.synced_to_erp %}
+                                        <span class="badge badge-synced" id="sync-badge-{{ entry.id }}">
+                                            <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
+                                            <span>Synced</span>
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-pending" id="sync-badge-{{ entry.id }}">
+                                            <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                                            <span>Pending</span>
+                                        </span>
+                                    {% endif %}
                                 </button>
-                                <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick="deleteEntry({{ entry.id }})" title="Delete entry">
-                                    <i data-lucide="trash-2" style="width: 13px; height: 13px; color: var(--danger);"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr class="total-row" style="background: #f8fafc; font-weight: 700; border-top: 2px solid var(--border);">
-                        <td colspan="6" class="text-right" style="padding: 10px 12px;">FILTERED TOTALS</td>
-                        <td class="text-right num font-mono" style="padding: 10px 12px;">{{ "{:,.0f}".format(total_quantity) }}</td>
-                        <td></td>
-                        <td class="text-right num font-mono" style="padding: 10px 12px; color: var(--primary);">৳{{ "{:,.0f}".format(total_amount) }}</td>
-                        <td colspan="5"></td>
-                    </tr>
-                </tfoot>
-            </table>
+                            </td>
+                            <td style="text-align: center;">
+                                <div class="action-btn-group">
+                                    <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick="openEditModalById({{ entry.id }})" title="Edit entry">
+                                        <i data-lucide="pencil" style="width: 13px; height: 13px; color: var(--primary);"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick="deleteEntry({{ entry.id }})" title="Delete entry">
+                                        <i data-lucide="trash-2" style="width: 13px; height: 13px; color: var(--danger);"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row" style="background: #f8fafc; font-weight: 700; border-top: 2px solid var(--border);">
+                            <td colspan="6" class="text-right" style="padding: 10px 12px;">OVERALL FILTERED TOTALS</td>
+                            <td class="text-right num font-mono" style="padding: 10px 12px;">{{ "{:,.0f}".format(total_quantity) }}</td>
+                            <td></td>
+                            <td class="text-right num font-mono" style="padding: 10px 12px; color: var(--primary);">৳{{ "{:,.0f}".format(total_amount) }}</td>
+                            <td colspan="5"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
         </div>
+
+        <!-- MOBILE VIEW: High-Performance Responsive Transaction Cards (Visible on <768px) -->
+        <div class="mobile-cards-container" id="mobileCardsContainer">
+            {% for entry in entries %}
+            <div class="entry-card" id="mobile-card-{{ entry.id }}" data-search="{{ entry.customer_name|lower }} {{ entry.challan_no|lower }} {{ entry.vehicle_no|lower }} {{ entry.address|lower }} {{ entry.brick_type|lower }} {{ entry.payment_type|lower }}">
+                <div class="card-top-header">
+                    <div class="card-meta-left">
+                        <span class="card-date-badge font-mono">{{ entry.date.strftime('%d.%m.%Y') }}</span>
+                        {% if entry.challan_no %}
+                        <span class="card-challan-badge font-mono">#{{ entry.challan_no }}</span>
+                        {% endif %}
+                    </div>
+                    <button type="button" class="sync-toggle-btn" onclick="toggleSync({{ entry.id }})">
+                        {% if entry.synced_to_erp %}
+                            <span class="badge badge-synced" id="mobile-sync-badge-{{ entry.id }}">
+                                <i data-lucide="check-circle-2" style="width: 11px; height: 11px;"></i>
+                                <span>Synced</span>
+                            </span>
+                        {% else %}
+                            <span class="badge badge-pending" id="mobile-sync-badge-{{ entry.id }}">
+                                <i data-lucide="clock" style="width: 11px; height: 11px;"></i>
+                                <span>Pending</span>
+                            </span>
+                        {% endif %}
+                    </button>
+                </div>
+
+                <a href="/reports/ledger?customer={{ entry.customer_name }}" class="card-party-name">
+                    {{ entry.customer_name }}
+                </a>
+
+                {% if entry.address %}
+                <div class="card-address">
+                    <i data-lucide="map-pin" style="width: 11px; height: 11px;"></i>
+                    <span>{{ entry.address }}</span>
+                </div>
+                {% endif %}
+
+                <div class="card-badges-row">
+                    <span class="badge badge-blue">{{ entry.brick_type }}</span>
+                    {% if entry.payment_type == 'CASH' %}
+                        <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                    {% elif entry.payment_type == 'ADVANCE' %}
+                        <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                    {% else %}
+                        <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                    {% endif %}
+                    <span class="text-xs text-muted" style="margin-left: auto;">
+                        <i data-lucide="building-2" style="width: 11px; height: 11px; display: inline; vertical-align: -1px;"></i>
+                        {{ 'HO' if entry.dispatch_point == 'HEAD_OFFICE' else 'Factory' }}
+                    </span>
+                </div>
+
+                <div class="card-metrics-grid">
+                    <div class="card-metric-col">
+                        <div class="metric-label">Dispatch Volume</div>
+                        <div class="metric-val font-mono">{{ "{:,.0f}".format(entry.quantity) }} <span style="font-size: 11px; font-weight: normal; color: #64748b;">PIS</span></div>
+                        <div class="metric-sub font-mono">@ ৳{{ "%.2f"|format(entry.rate_without_fare) }}</div>
+                    </div>
+                    <div class="card-metric-col" style="text-align: right;">
+                        <div class="metric-label">Total Amount</div>
+                        <div class="metric-val font-mono" style="color: var(--primary);">৳{{ "{:,.0f}".format(entry.total_amount) }}</div>
+                        <div class="metric-sub font-mono">{{ entry.vehicle_no or '—' }}</div>
+                    </div>
+                </div>
+
+                <div class="card-actions-row">
+                    <span class="text-xs text-muted font-mono">Record ID: #{{ entry.id }}</span>
+                    <div class="action-btn-group">
+                        <button type="button" class="btn btn-outline btn-xs" onclick="openEditModalById({{ entry.id }})">
+                            <i data-lucide="pencil" class="icon-xs"></i>
+                            <span>Edit</span>
+                        </button>
+                        <button type="button" class="btn btn-ghost btn-xs text-danger" onclick="deleteEntry({{ entry.id }})">
+                            <i data-lucide="trash-2" class="icon-xs"></i>
+                            <span>Delete</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- HYBRID INFINITE SCROLL / LOAD MORE SECTION -->
+        <div id="scrollSentinel" style="height: 10px;"></div>
+
+        <div id="infiniteScrollStatus" style="text-align: center; padding: 20px 14px; background: #fafafa; border-top: 1px solid var(--border-light);">
+            <div id="loadingSpinner" style="display: none; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--text-muted); padding: 10px 0;">
+                <i data-lucide="loader-2" class="spin" style="width: 18px; height: 18px; color: var(--primary);"></i>
+                <span>Loading more sales records...</span>
+            </div>
+
+            <button type="button" id="loadMoreBtn" class="btn btn-outline btn-sm" onclick="fetchNextChunk()" style="{% if not has_more %}display: none;{% endif %} margin: 0 auto;">
+                <i data-lucide="arrow-down-circle" class="icon-sm"></i>
+                <span>Load Next 40 Records</span>
+            </button>
+
+            <div id="endOfRecordsMsg" style="{% if has_more or not entries %}display: none;{% endif %} font-size: 13px; color: var(--text-muted); font-weight: 500;">
+                <i data-lucide="check-circle" style="width: 14px; height: 14px; display: inline-block; vertical-align: -2px; color: #10b981;"></i>
+                <span>All <strong id="totalRecordsCountDisplay">{{ "{:,}".format(total_count) }}</strong> records loaded</span>
+            </div>
+        </div>
+
         {% else %}
         <!-- Empty State -->
         <div style="padding: 60px 20px; text-align: center;">
@@ -491,7 +778,7 @@
     </div>
 </div>
 
-<!-- Inline Quick Edit Modal -->
+<!-- Inline Quick Edit Modal (Responsive Touch-Friendly) -->
 <div class="edit-modal-backdrop" id="editModal">
     <div class="edit-modal-content">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between;">
@@ -499,15 +786,15 @@
                 <i data-lucide="pencil" class="icon text-primary"></i>
                 <span>Edit Sales Entry</span>
             </h3>
-            <button type="button" onclick="closeEditModal()" style="background: none; border: none; cursor: pointer; color: #94a3b8;">
-                <i data-lucide="x" style="width: 18px; height: 18px;"></i>
+            <button type="button" onclick="closeEditModal()" style="background: none; border: none; cursor: pointer; color: #94a3b8; padding: 4px;">
+                <i data-lucide="x" style="width: 20px; height: 20px;"></i>
             </button>
         </div>
 
         <form id="editEntryForm" onsubmit="submitEditEntry(event)" style="padding: 20px;">
             <input type="hidden" id="editEntryId">
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="edit-modal-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <label class="form-label">Party Name *</label>
                     <input type="text" id="editCustomerName" class="form-input" required>
@@ -518,7 +805,7 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="edit-modal-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <label class="form-label">Challan No</label>
                     <input type="text" id="editChallanNo" class="form-input">
@@ -537,7 +824,7 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+            <div class="edit-modal-grid-3" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-bottom: 12px;">
                 <div>
                     <label class="form-label">Quantity *</label>
                     <input type="number" id="editQuantity" class="form-input" step="any" required oninput="recalcModalTotal()">
@@ -552,7 +839,7 @@
                 </div>
             </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+            <div class="edit-modal-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
                 <div>
                     <label class="form-label">Payment Mode</label>
                     <select id="editPaymentType" class="form-select">
@@ -584,7 +871,45 @@
 </div>
 
 <script>
-    // Focus search box with '/'
+    // In-memory cache for loaded entries to facilitate instant editing & modal hydration
+    window.entriesCache = {};
+    {% for entry in entries %}
+    window.entriesCache[{{ entry.id }}] = {
+        id: {{ entry.id }},
+        customer_name: {{ entry.customer_name|tojson }},
+        address: {{ (entry.address or '')|tojson }},
+        challan_no: {{ (entry.challan_no or '')|tojson }},
+        vehicle_no: {{ (entry.vehicle_no or '')|tojson }},
+        brick_type: {{ entry.brick_type|tojson }},
+        quantity: {{ entry.quantity }},
+        rate_without_fare: {{ entry.rate_without_fare }},
+        truck_fare: {{ entry.truck_fare }},
+        total_amount: {{ entry.total_amount }},
+        payment_type: {{ entry.payment_type|tojson }},
+        dispatch_point: {{ entry.dispatch_point|tojson }},
+        remarks: {{ (entry.remarks or '')|tojson }},
+        synced_to_erp: {{ 'true' if entry.synced_to_erp else 'false' }}
+    };
+    {% endfor %}
+
+    // Pagination State
+    let currentOffset = {{ next_offset|default(entries|length) }};
+    const totalCount = {{ total_count }};
+    let hasMore = {{ 'true' if has_more else 'false' }};
+    let isLoading = false;
+
+    // Toggle Mobile Filter Panel
+    function toggleMobileFilters() {
+        const panel = document.getElementById('filterGridCollapsible');
+        const text = document.getElementById('mobileFilterToggleText');
+        if (panel) {
+            panel.classList.toggle('show');
+            const isOpen = panel.classList.contains('show');
+            if (text) text.textContent = isOpen ? 'Hide Filters' : 'More Filters';
+        }
+    }
+
+    // Keyboard shortcut '/' to focus search
     document.addEventListener('keydown', function(e) {
         if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'SELECT') {
             e.preventDefault();
@@ -596,44 +921,49 @@
         }
     });
 
-    // Client-side quick filter as user types (instant feedback before form submit)
+    // Client-side quick filter on current loaded entries
     const searchInput = document.getElementById('tableLiveSearch');
     if (searchInput) {
         searchInput.addEventListener('input', function() {
             const query = this.value.toLowerCase().trim();
             const rows = document.querySelectorAll('#tableBody tr');
-            let visibleCount = 0;
+            const cards = document.querySelectorAll('#mobileCardsContainer .entry-card');
 
             rows.forEach(row => {
                 const searchData = row.getAttribute('data-search') || '';
-                if (!query || searchData.includes(query)) {
-                    row.style.display = '';
-                    visibleCount++;
-                } else {
-                    row.style.display = 'none';
-                }
+                row.style.display = (!query || searchData.includes(query)) ? '' : 'none';
             });
-
-            const countElem = document.getElementById('kpiCount');
-            if (countElem && query) {
-                countElem.textContent = visibleCount + ' (filtered)';
-            }
+            cards.forEach(card => {
+                const searchData = card.getAttribute('data-search') || '';
+                card.style.display = (!query || searchData.includes(query)) ? '' : 'none';
+            });
         });
     }
 
-    // Toggle ERP Sync Status via AJAX
+    // Toggle ERP Sync Status
     async function toggleSync(entryId) {
         try {
             const res = await fetch(`/api/entries/${entryId}/toggle-sync`, { method: 'POST' });
             const data = await res.json();
             if (data.success) {
+                if (window.entriesCache[entryId]) {
+                    window.entriesCache[entryId].synced_to_erp = data.synced_to_erp;
+                }
+                // Update Desktop Badge
                 const badge = document.getElementById(`sync-badge-${entryId}`);
-                if (data.synced_to_erp) {
-                    badge.className = 'badge badge-synced';
-                    badge.innerHTML = '<i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span>';
-                } else {
-                    badge.className = 'badge badge-pending';
-                    badge.innerHTML = '<i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span>';
+                if (badge) {
+                    badge.className = data.synced_to_erp ? 'badge badge-synced' : 'badge badge-pending';
+                    badge.innerHTML = data.synced_to_erp ?
+                        '<i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span>' :
+                        '<i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span>';
+                }
+                // Update Mobile Badge
+                const mBadge = document.getElementById(`mobile-sync-badge-${entryId}`);
+                if (mBadge) {
+                    mBadge.className = data.synced_to_erp ? 'badge badge-synced' : 'badge badge-pending';
+                    mBadge.innerHTML = data.synced_to_erp ?
+                        '<i data-lucide="check-circle-2" style="width: 11px; height: 11px;"></i><span>Synced</span>' :
+                        '<i data-lucide="clock" style="width: 11px; height: 11px;"></i><span>Pending</span>';
                 }
                 if (window.lucide) lucide.createIcons();
             }
@@ -643,7 +973,10 @@
     }
 
     // Modal Edit Functions
-    function openEditModal(entry) {
+    function openEditModalById(entryId) {
+        const entry = window.entriesCache[entryId];
+        if (!entry) return;
+
         document.getElementById('editEntryId').value = entry.id;
         document.getElementById('editCustomerName').value = entry.customer_name || '';
         document.getElementById('editAddress').value = entry.address || '';
@@ -724,6 +1057,9 @@
             if (data.success) {
                 const row = document.getElementById(`entry-row-${entryId}`);
                 if (row) row.remove();
+                const card = document.getElementById(`mobile-card-${entryId}`);
+                if (card) card.remove();
+                delete window.entriesCache[entryId];
             } else {
                 alert('Error deleting: ' + (data.message || 'Failed'));
             }
@@ -731,5 +1067,237 @@
             alert('Request failed: ' + err.message);
         }
     }
+
+    // Helper to format currency numbers
+    function formatNum(n) {
+        return Math.round(n).toLocaleString();
+    }
+
+    // Render Desktop Table Row
+    function createDesktopRow(e, index) {
+        const tr = document.createElement('tr');
+        tr.id = `entry-row-${e.id}`;
+        tr.setAttribute('data-search', `${(e.customer_name||'').toLowerCase()} ${(e.challan_no||'').toLowerCase()} ${(e.vehicle_no||'').toLowerCase()} ${(e.address||'').toLowerCase()} ${(e.brick_type||'').toLowerCase()} ${(e.payment_type||'').toLowerCase()}`);
+
+        const paymentBadge = e.payment_type === 'CASH' ?
+            '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
+            (e.payment_type === 'ADVANCE' ?
+                '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>' :
+                '<span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>');
+
+        const syncBadge = e.synced_to_erp ?
+            `<span class="badge badge-synced" id="sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span></span>` :
+            `<span class="badge badge-pending" id="sync-badge-${e.id}"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>`;
+
+        tr.innerHTML = `
+            <td style="text-align: center;" class="text-muted text-xs row-index-cell">${index}</td>
+            <td class="font-mono text-xs" style="white-space: nowrap;">${e.date_formatted}</td>
+            <td class="font-mono text-xs"><strong>${e.challan_no || '—'}</strong></td>
+            <td>
+                <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name)}" style="color: inherit; text-decoration: none; font-weight: 600;" title="View Party Ledger">
+                    ${e.customer_name}
+                </a>
+            </td>
+            <td class="text-muted text-xs" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.address || '—'}</td>
+            <td><span class="badge badge-blue" style="font-size: 11px;">${e.brick_type}</span></td>
+            <td class="text-right num font-mono" style="font-weight: 600;">${formatNum(e.quantity)}</td>
+            <td class="text-right num font-mono text-xs text-muted">${Number(e.rate_without_fare).toFixed(2)}</td>
+            <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">৳${formatNum(e.total_amount)}</td>
+            <td class="text-xs font-mono text-muted">${e.vehicle_no || '—'}</td>
+            <td>${paymentBadge}</td>
+            <td class="text-xs"><span class="text-muted">${e.dispatch_point === 'HEAD_OFFICE' ? 'HO' : 'Factory'}</span></td>
+            <td style="text-align: center;">
+                <button type="button" class="sync-toggle-btn" onclick="toggleSync(${e.id})" title="Click to toggle ERP sync status">
+                    ${syncBadge}
+                </button>
+            </td>
+            <td style="text-align: center;">
+                <div class="action-btn-group">
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick="openEditModalById(${e.id})" title="Edit entry">
+                        <i data-lucide="pencil" style="width: 13px; height: 13px; color: var(--primary);"></i>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-sm" style="padding: 2px 5px;" onclick="deleteEntry(${e.id})" title="Delete entry">
+                        <i data-lucide="trash-2" style="width: 13px; height: 13px; color: var(--danger);"></i>
+                    </button>
+                </div>
+            </td>
+        `;
+        return tr;
+    }
+
+    // Render Mobile Card
+    function createMobileCard(e) {
+        const div = document.createElement('div');
+        div.className = 'entry-card';
+        div.id = `mobile-card-${e.id}`;
+        div.setAttribute('data-search', `${(e.customer_name||'').toLowerCase()} ${(e.challan_no||'').toLowerCase()} ${(e.vehicle_no||'').toLowerCase()} ${(e.address||'').toLowerCase()} ${(e.brick_type||'').toLowerCase()} ${(e.payment_type||'').toLowerCase()}`);
+
+        const paymentBadge = e.payment_type === 'CASH' ?
+            '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
+            (e.payment_type === 'ADVANCE' ?
+                '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>' :
+                '<span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>');
+
+        const syncBadge = e.synced_to_erp ?
+            `<span class="badge badge-synced" id="mobile-sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 11px; height: 11px;"></i><span>Synced</span></span>` :
+            `<span class="badge badge-pending" id="mobile-sync-badge-${e.id}"><i data-lucide="clock" style="width: 11px; height: 11px;"></i><span>Pending</span></span>`;
+
+        const challanHtml = e.challan_no ? `<span class="card-challan-badge font-mono">#${e.challan_no}</span>` : '';
+        const addressHtml = e.address ? `<div class="card-address"><i data-lucide="map-pin" style="width: 11px; height: 11px;"></i><span>${e.address}</span></div>` : '';
+
+        div.innerHTML = `
+            <div class="card-top-header">
+                <div class="card-meta-left">
+                    <span class="card-date-badge font-mono">${e.date_formatted}</span>
+                    ${challanHtml}
+                </div>
+                <button type="button" class="sync-toggle-btn" onclick="toggleSync(${e.id})">
+                    ${syncBadge}
+                </button>
+            </div>
+
+            <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name)}" class="card-party-name">
+                ${e.customer_name}
+            </a>
+            ${addressHtml}
+
+            <div class="card-badges-row">
+                <span class="badge badge-blue">${e.brick_type}</span>
+                ${paymentBadge}
+                <span class="text-xs text-muted" style="margin-left: auto;">
+                    <i data-lucide="building-2" style="width: 11px; height: 11px; display: inline; vertical-align: -1px;"></i>
+                    ${e.dispatch_point === 'HEAD_OFFICE' ? 'HO' : 'Factory'}
+                </span>
+            </div>
+
+            <div class="card-metrics-grid">
+                <div class="card-metric-col">
+                    <div class="metric-label">Dispatch Volume</div>
+                    <div class="metric-val font-mono">${formatNum(e.quantity)} <span style="font-size: 11px; font-weight: normal; color: #64748b;">PIS</span></div>
+                    <div class="metric-sub font-mono">@ ৳${Number(e.rate_without_fare).toFixed(2)}</div>
+                </div>
+                <div class="card-metric-col" style="text-align: right;">
+                    <div class="metric-label">Total Amount</div>
+                    <div class="metric-val font-mono" style="color: var(--primary);">৳${formatNum(e.total_amount)}</div>
+                    <div class="metric-sub font-mono">${e.vehicle_no || '—'}</div>
+                </div>
+            </div>
+
+            <div class="card-actions-row">
+                <span class="text-xs text-muted font-mono">Record ID: #${e.id}</span>
+                <div class="action-btn-group">
+                    <button type="button" class="btn btn-outline btn-xs" onclick="openEditModalById(${e.id})">
+                        <i data-lucide="pencil" class="icon-xs"></i>
+                        <span>Edit</span>
+                    </button>
+                    <button type="button" class="btn btn-ghost btn-xs text-danger" onclick="deleteEntry(${e.id})">
+                        <i data-lucide="trash-2" class="icon-xs"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
+            </div>
+        `;
+        return div;
+    }
+
+    // HYBRID INFINITE SCROLL & CHUNK LOADER ENGINE
+    async function fetchNextChunk() {
+        if (isLoading || !hasMore) return;
+        isLoading = true;
+
+        const spinner = document.getElementById('loadingSpinner');
+        const loadBtn = document.getElementById('loadMoreBtn');
+        const endMsg = document.getElementById('endOfRecordsMsg');
+
+        if (spinner) spinner.style.display = 'flex';
+        if (loadBtn) loadBtn.style.display = 'none';
+
+        try {
+            // Build query params including active filters and new offset
+            const params = new URLSearchParams(window.location.search);
+            params.set('offset', currentOffset);
+            params.set('limit', 40);
+
+            const res = await fetch(`/api/entries/query?${params.toString()}`);
+            const data = await res.json();
+
+            if (data.success && data.entries.length > 0) {
+                const tbody = document.getElementById('tableBody');
+                const mobileContainer = document.getElementById('mobileCardsContainer');
+                let startingIndex = (tbody ? tbody.querySelectorAll('tr').length : 0) + 1;
+
+                data.entries.forEach((e) => {
+                    // Cache entry for modals and editing
+                    window.entriesCache[e.id] = e;
+
+                    // Append Desktop Row
+                    if (tbody) {
+                        const tr = createDesktopRow(e, startingIndex++);
+                        tbody.appendChild(tr);
+                    }
+                    // Append Mobile Card
+                    if (mobileContainer) {
+                        const card = createMobileCard(e);
+                        mobileContainer.appendChild(card);
+                    }
+                });
+
+                currentOffset = data.next_offset;
+                hasMore = data.has_more;
+
+                // Update loaded counter in header
+                const counter = document.getElementById('loadedCounter');
+                if (counter && tbody) {
+                    counter.textContent = tbody.querySelectorAll('tr').length;
+                }
+
+                // Re-render newly added Lucide icons
+                if (window.lucide) {
+                    lucide.createIcons();
+                }
+            } else {
+                hasMore = false;
+            }
+
+            // Handle UI state when all records loaded
+            if (!hasMore) {
+                if (spinner) spinner.style.display = 'none';
+                if (loadBtn) loadBtn.style.display = 'none';
+                if (endMsg) endMsg.style.display = 'block';
+                if (window.scrollObserver) {
+                    window.scrollObserver.disconnect();
+                }
+            } else {
+                if (spinner) spinner.style.display = 'none';
+                if (loadBtn) loadBtn.style.display = 'inline-flex';
+            }
+        } catch (err) {
+            console.error('Failed to load next chunk:', err);
+            if (spinner) spinner.style.display = 'none';
+            if (loadBtn) {
+                loadBtn.style.display = 'inline-flex';
+                loadBtn.innerHTML = '<i data-lucide="rotate-ccw" class="icon-sm"></i><span>Retry Loading</span>';
+            }
+        } finally {
+            isLoading = false;
+        }
+    }
+
+    // Set up IntersectionObserver for Seamless Infinite Scrolling
+    document.addEventListener('DOMContentLoaded', function() {
+        const sentinel = document.getElementById('scrollSentinel');
+        if (sentinel && 'IntersectionObserver' in window) {
+            window.scrollObserver = new IntersectionObserver((entries) => {
+                if (entries[0].isIntersecting && hasMore && !isLoading) {
+                    fetchNextChunk();
+                }
+            }, {
+                root: null,
+                rootMargin: '300px',
+                threshold: 0.1
+            });
+            window.scrollObserver.observe(sentinel);
+        }
+    });
 </script>
 {% endblock %}
