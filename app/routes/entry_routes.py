@@ -148,14 +148,23 @@ async def all_sales_entries(
         customer, sort_by, sort_order
     )
 
-    entries = query.all()
+    # Fast SQL aggregates for all matching records
+    total_count = query.count()
+    agg = query.with_entities(
+        func.coalesce(func.sum(SalesEntry.quantity), 0).label("tot_qty"),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0).label("tot_amt")
+    ).first()
 
-    # Aggregate KPI Metrics
-    total_count = len(entries)
-    total_quantity = sum(e.quantity for e in entries)
-    total_amount = sum(e.total_amount for e in entries)
-    total_synced = sum(1 for e in entries if e.synced_to_erp)
+    total_quantity = float(agg.tot_qty) if agg else 0.0
+    total_amount = float(agg.tot_amt) if agg else 0.0
+    total_synced = query.filter(SalesEntry.synced_to_erp == True).count()
     avg_rate = (total_amount / total_quantity) if total_quantity > 0 else 0
+
+    # Initial batch for first page load
+    PAGE_SIZE = 40
+    entries = query.limit(PAGE_SIZE).all()
+    has_more = total_count > len(entries)
+    next_offset = len(entries)
 
     # Distinct values for dropdown options
     customers = db.query(Customer).order_by(Customer.name).all()
@@ -166,6 +175,9 @@ async def all_sales_entries(
         "active_page": "entries",
         "entries": entries,
         "total_count": total_count,
+        "has_more": has_more,
+        "next_offset": next_offset,
+        "page_size": PAGE_SIZE,
         "total_quantity": total_quantity,
         "total_amount": total_amount,
         "total_synced": total_synced,
@@ -187,6 +199,74 @@ async def all_sales_entries(
         "brick_types": BRICK_TYPES,
         "payment_types": PAYMENT_TYPES,
         "dispatch_points": DISPATCH_POINTS,
+    })
+
+
+@router.get("/api/entries/query")
+async def query_sales_entries(
+    request: Request,
+    search: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    date_preset: str = "",
+    brick_type: str = "",
+    payment_type: str = "",
+    dispatch_point: str = "",
+    synced_to_erp: str = "",
+    customer: str = "",
+    sort_by: str = "date",
+    sort_order: str = "desc",
+    offset: int = 0,
+    limit: int = 40,
+    db: Session = Depends(get_db)
+):
+    """
+    Paginated JSON endpoint for sales entries explorer (supports infinite scroll / load more).
+    """
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    query, _, _ = build_filtered_query(
+        db, search, start_date, end_date, date_preset,
+        brick_type, payment_type, dispatch_point, synced_to_erp,
+        customer, sort_by, sort_order
+    )
+
+    total_count = query.count()
+    entries = query.offset(offset).limit(limit).all()
+
+    entries_data = []
+    for e in entries:
+        entries_data.append({
+            "id": e.id,
+            "date": e.date.isoformat(),
+            "date_formatted": e.date.strftime("%d.%m.%Y"),
+            "customer_name": e.customer_name,
+            "address": e.address or "",
+            "challan_no": e.challan_no or "",
+            "vehicle_no": e.vehicle_no or "",
+            "brick_type": e.brick_type,
+            "quantity": float(e.quantity),
+            "rate_without_fare": float(e.rate_without_fare),
+            "truck_fare": float(e.truck_fare),
+            "total_amount": float(e.total_amount),
+            "payment_type": e.payment_type,
+            "dispatch_point": e.dispatch_point,
+            "synced_to_erp": bool(e.synced_to_erp),
+            "remarks": e.remarks or ""
+        })
+
+    next_offset = offset + len(entries)
+    has_more = next_offset < total_count
+
+    return JSONResponse({
+        "success": True,
+        "entries": entries_data,
+        "count": len(entries_data),
+        "total_count": total_count,
+        "has_more": has_more,
+        "next_offset": next_offset
     })
 
 
