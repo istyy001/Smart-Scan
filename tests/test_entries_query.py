@@ -41,3 +41,25 @@ def test_entries_html_initial_render():
     assert "Sales Entries Registry" in response.text
     assert "Matching Entries" in response.text
 
+
+def test_postgres_aggregate_compatibility():
+    from sqlalchemy.dialects import postgresql
+    from sqlalchemy import func, case
+    from app.database import SessionLocal
+    from app.models import SalesEntry
+    from app.routes.entry_routes import build_filtered_query
+
+    db = SessionLocal()
+    query, _, _ = build_filtered_query(db, search="test")
+    stats_query = query.with_entities(
+        func.count(SalesEntry.id).label("total_count"),
+        func.coalesce(func.sum(SalesEntry.quantity), 0).label("tot_qty"),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0).label("tot_amt"),
+        func.coalesce(func.sum(case((SalesEntry.synced_to_erp == True, 1), else_=0)), 0).label("tot_synced")
+    )
+    compiled_sql = str(stats_query.statement.compile(dialect=postgresql.dialect()))
+    assert "ORDER BY" not in compiled_sql, "PostgreSQL aggregate queries must not contain ORDER BY without GROUP BY"
+    assert "sales_entries.date" not in compiled_sql
+    db.close()
+
+

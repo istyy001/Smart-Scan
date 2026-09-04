@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta
 from fastapi import APIRouter, Request, Depends, Query
 from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import func, or_
+from sqlalchemy import func, or_, case
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -28,9 +28,7 @@ def build_filtered_query(
     payment_type: str = "",
     dispatch_point: str = "",
     synced_to_erp: str = "",
-    customer: str = "",
-    sort_by: str = "date",
-    sort_order: str = "desc"
+    customer: str = ""
 ):
     """Helper function to build a filtered SalesEntry query based on multiple parameters."""
     query = db.query(SalesEntry)
@@ -99,23 +97,27 @@ def build_filtered_query(
     if customer and customer != "ALL":
         query = query.filter(SalesEntry.customer_name == customer)
 
-    # 9. Sorting
+    return query, start_date, end_date
+
+
+def apply_sorting(query, sort_by: str = "date", sort_order: str = "desc"):
+    """Applies ordering to a SalesEntry query without affecting aggregate queries."""
     is_asc = (sort_order == "asc")
     if sort_by == "date":
-        query = query.order_by(SalesEntry.date.asc() if is_asc else SalesEntry.date.desc(),
-                               SalesEntry.serial_no.asc() if is_asc else SalesEntry.serial_no.desc())
+        return query.order_by(
+            SalesEntry.date.asc() if is_asc else SalesEntry.date.desc(),
+            SalesEntry.serial_no.asc() if is_asc else SalesEntry.serial_no.desc()
+        )
     elif sort_by == "amount":
-        query = query.order_by(SalesEntry.total_amount.asc() if is_asc else SalesEntry.total_amount.desc())
+        return query.order_by(SalesEntry.total_amount.asc() if is_asc else SalesEntry.total_amount.desc())
     elif sort_by == "quantity":
-        query = query.order_by(SalesEntry.quantity.asc() if is_asc else SalesEntry.quantity.desc())
+        return query.order_by(SalesEntry.quantity.asc() if is_asc else SalesEntry.quantity.desc())
     elif sort_by == "customer":
-        query = query.order_by(SalesEntry.customer_name.asc() if is_asc else SalesEntry.customer_name.desc())
+        return query.order_by(SalesEntry.customer_name.asc() if is_asc else SalesEntry.customer_name.desc())
     elif sort_by == "challan":
-        query = query.order_by(SalesEntry.challan_no.asc() if is_asc else SalesEntry.challan_no.desc())
+        return query.order_by(SalesEntry.challan_no.asc() if is_asc else SalesEntry.challan_no.desc())
     else:
-        query = query.order_by(SalesEntry.date.desc(), SalesEntry.serial_no.desc())
-
-    return query, start_date, end_date
+        return query.order_by(SalesEntry.date.desc(), SalesEntry.serial_no.desc())
 
 
 @router.get("/entries", response_class=HTMLResponse)
@@ -145,24 +147,26 @@ async def all_sales_entries(
     query, start_date, end_date = build_filtered_query(
         db, search, start_date, end_date, date_preset,
         brick_type, payment_type, dispatch_point, synced_to_erp,
-        customer, sort_by, sort_order
+        customer
     )
 
-    # Fast SQL aggregates for all matching records
-    total_count = query.count()
-    agg = query.with_entities(
+    # Fast SQL aggregates for all matching records (clean SELECT without ORDER BY for Postgres compatibility)
+    stats = query.with_entities(
+        func.count(SalesEntry.id).label("total_count"),
         func.coalesce(func.sum(SalesEntry.quantity), 0).label("tot_qty"),
-        func.coalesce(func.sum(SalesEntry.total_amount), 0).label("tot_amt")
+        func.coalesce(func.sum(SalesEntry.total_amount), 0).label("tot_amt"),
+        func.coalesce(func.sum(case((SalesEntry.synced_to_erp == True, 1), else_=0)), 0).label("tot_synced")
     ).first()
 
-    total_quantity = float(agg.tot_qty) if agg else 0.0
-    total_amount = float(agg.tot_amt) if agg else 0.0
-    total_synced = query.filter(SalesEntry.synced_to_erp == True).count()
-    avg_rate = (total_amount / total_quantity) if total_quantity > 0 else 0
+    total_count = int(stats.total_count) if stats and stats.total_count else 0
+    total_quantity = float(stats.tot_qty) if stats and stats.tot_qty else 0.0
+    total_amount = float(stats.tot_amt) if stats and stats.tot_amt else 0.0
+    total_synced = int(stats.tot_synced) if stats and stats.tot_synced else 0
+    avg_rate = (total_amount / total_quantity) if total_quantity > 0 else 0.0
 
-    # Initial batch for first page load
+    # Initial batch for first page load with sorting applied
     PAGE_SIZE = 40
-    entries = query.limit(PAGE_SIZE).all()
+    entries = apply_sorting(query, sort_by, sort_order).limit(PAGE_SIZE).all()
     has_more = total_count > len(entries)
     next_offset = len(entries)
 
@@ -230,11 +234,11 @@ async def query_sales_entries(
     query, _, _ = build_filtered_query(
         db, search, start_date, end_date, date_preset,
         brick_type, payment_type, dispatch_point, synced_to_erp,
-        customer, sort_by, sort_order
+        customer
     )
 
-    total_count = query.count()
-    entries = query.offset(offset).limit(limit).all()
+    total_count = query.with_entities(func.count(SalesEntry.id)).scalar() or 0
+    entries = apply_sorting(query, sort_by, sort_order).offset(offset).limit(limit).all()
 
     entries_data = []
     for e in entries:
@@ -294,9 +298,9 @@ async def export_filtered_entries(
     query, _, _ = build_filtered_query(
         db, search, start_date, end_date, date_preset,
         brick_type, payment_type, dispatch_point, synced_to_erp,
-        customer, sort_by, sort_order
+        customer
     )
-    entries = query.all()
+    entries = apply_sorting(query, sort_by, sort_order).all()
 
     from openpyxl import Workbook
     from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
