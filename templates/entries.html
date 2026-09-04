@@ -298,6 +298,68 @@
         border-top: 1px dashed #e2e8f0;
     }
 
+    /* Bulk Action Bar & Row Selection */
+    .row-select-checkbox {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: var(--primary);
+        border-radius: 4px;
+        vertical-align: middle;
+        transition: transform 0.1s ease;
+    }
+    .row-select-checkbox:hover {
+        transform: scale(1.1);
+    }
+    tr.tr-selected {
+        background-color: #eff6ff !important;
+    }
+    .entry-card.card-selected {
+        border-color: #3b82f6 !important;
+        background-color: #f8faff !important;
+        box-shadow: 0 0 0 1px #3b82f6 !important;
+    }
+    .bulk-action-bar {
+        position: fixed;
+        bottom: 24px;
+        left: 50%;
+        transform: translateX(-50%) translateY(120%);
+        background: #0f172a;
+        color: #ffffff;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 9999px;
+        padding: 8px 18px;
+        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 1050;
+        opacity: 0;
+        pointer-events: none;
+        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+        backdrop-filter: blur(12px);
+        max-width: calc(100vw - 32px);
+    }
+    .bulk-action-bar.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        pointer-events: auto;
+    }
+    .bulk-count-badge {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        padding: 3px 9px;
+        border-radius: 9999px;
+        font-size: 11.5px;
+        font-weight: 600;
+        letter-spacing: 0.2px;
+    }
+    .bulk-divider {
+        width: 1px;
+        height: 18px;
+        background: rgba(255, 255, 255, 0.2);
+    }
+
     /* Modal Dialog */
     .edit-modal-backdrop {
         position: fixed;
@@ -671,8 +733,14 @@
             <h2 style="font-size: 15px; margin: 0;">Sales Entries Registry</h2>
             <span class="badge badge-blue"><span id="loadedCounter">{{ entries|length }}</span> of {{ "{:,}".format(total_count) }} loaded</span>
         </div>
-        <div class="text-xs text-muted">
-            Average Rate: <strong>৳{{ "%.2f"|format(avg_rate) }}</strong> / unit
+        <div style="display: flex; align-items: center; gap: 12px;">
+            <button type="button" id="toggleSelectAllBtn" onclick="toggleSelectAllFromButton()" class="btn btn-outline btn-xs" style="display: inline-flex; align-items: center; gap: 5px; font-weight: 600;">
+                <i data-lucide="check-square" style="width: 12px; height: 12px;"></i>
+                <span id="selectAllBtnLabel">Select All</span>
+            </button>
+            <div class="text-xs text-muted">
+                Average Rate: <strong>৳{{ "%.2f"|format(avg_rate) }}</strong> / unit
+            </div>
         </div>
     </div>
 
@@ -684,6 +752,9 @@
                 <table class="dense-table" id="entriesMasterTable">
                     <thead>
                         <tr>
+                            <th style="width: 38px; text-align: center;">
+                                <input type="checkbox" id="selectAllCheckbox" class="row-select-checkbox" title="Select all loaded entries" onchange="toggleSelectAll(this.checked)">
+                            </th>
                             <th style="width: 40px; text-align: center;">#</th>
                             <th>
                                 <a href="?sort_by=date&sort_order={% if sort_by == 'date' and sort_order == 'desc' %}asc{% else %}desc{% endif %}{% if search %}&search={{ search }}{% endif %}{% if brick_type %}&brick_type={{ brick_type }}{% endif %}" class="sort-link">
@@ -718,6 +789,9 @@
                     <tbody id="tableBody">
                         {% for entry in entries %}
                         <tr id="entry-row-{{ entry.id }}" data-search="{{ entry.customer_name|lower }} {{ entry.challan_no|lower }} {{ entry.vehicle_no|lower }} {{ entry.address|lower }} {{ entry.brick_type|lower }} {{ entry.payment_type|lower }}">
+                            <td style="text-align: center;">
+                                <input type="checkbox" class="row-select-checkbox entry-checkbox" data-id="{{ entry.id }}" onchange="handleRowCheckboxChange(this, {{ entry.id }})">
+                            </td>
                             <td style="text-align: center;" class="text-muted text-xs row-index-cell">{{ loop.index }}</td>
                             <td class="font-mono text-xs" style="white-space: nowrap;">
                                 {{ entry.date.strftime('%d.%m.%Y') }}
@@ -764,13 +838,13 @@
                                 <button type="button" class="sync-toggle-btn" onclick="toggleSync({{ entry.id }})" title="Click to toggle ERP sync status">
                                     {% if entry.synced_to_erp %}
                                         <span class="badge badge-synced" id="sync-badge-{{ entry.id }}">
-                                            <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
-                                            <span>Synced</span>
+                                             <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
+                                             <span>Synced</span>
                                         </span>
                                     {% else %}
                                         <span class="badge badge-pending" id="sync-badge-{{ entry.id }}">
-                                            <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
-                                            <span>Pending</span>
+                                             <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                                             <span>Pending</span>
                                         </span>
                                     {% endif %}
                                 </button>
@@ -790,7 +864,7 @@
                     </tbody>
                     <tfoot>
                         <tr class="total-row" style="background: #f8fafc; font-weight: 700; border-top: 2px solid var(--border);">
-                            <td colspan="6" class="text-right" style="padding: 10px 12px;">OVERALL FILTERED TOTALS</td>
+                            <td colspan="7" class="text-right" style="padding: 10px 12px;">OVERALL FILTERED TOTALS</td>
                             <td class="text-right num font-mono" style="padding: 10px 12px;">{{ "{:,.0f}".format(total_quantity) }}</td>
                             <td></td>
                             <td class="text-right num font-mono" style="padding: 10px 12px; color: var(--primary);">৳{{ "{:,.0f}".format(total_amount) }}</td>
@@ -806,7 +880,8 @@
             {% for entry in entries %}
             <div class="entry-card" id="mobile-card-{{ entry.id }}" data-search="{{ entry.customer_name|lower }} {{ entry.challan_no|lower }} {{ entry.vehicle_no|lower }} {{ entry.address|lower }} {{ entry.brick_type|lower }} {{ entry.payment_type|lower }}">
                 <div class="card-top-header">
-                    <div class="card-meta-left">
+                    <div class="card-meta-left" style="display: flex; align-items: center; gap: 8px;">
+                        <input type="checkbox" class="row-select-checkbox entry-checkbox mobile-entry-checkbox" data-id="{{ entry.id }}" onchange="handleRowCheckboxChange(this, {{ entry.id }})">
                         <span class="card-date-badge font-mono">{{ entry.date.strftime('%d.%m.%Y') }}</span>
                         {% if entry.challan_no %}
                         <span class="card-challan-badge font-mono">#{{ entry.challan_no }}</span>
@@ -920,6 +995,22 @@
         </div>
         {% endif %}
     </div>
+</div>
+
+<!-- Floating Bulk Action Toolbar (appears when entries are selected) -->
+<div id="bulkActionBar" class="bulk-action-bar">
+    <div style="display: flex; align-items: center; gap: 8px;">
+        <i data-lucide="check-square" style="width: 15px; height: 15px; color: #60a5fa;"></i>
+        <span class="bulk-count-badge"><span id="selectedCountBadge">0</span> Selected</span>
+    </div>
+    <div class="bulk-divider"></div>
+    <button type="button" onclick="clearAllSelections()" class="btn btn-ghost btn-xs" style="color: #cbd5e1; font-size: 12px; padding: 4px 8px; border-radius: 9999px;">
+        <span>Deselect</span>
+    </button>
+    <button type="button" id="bulkDeleteBtn" onclick="bulkDeleteSelected()" class="btn btn-danger btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 5px 14px; border-radius: 9999px; background: #ef4444; border: 1px solid #dc2626;">
+        <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+        <span id="bulkDeleteBtnText">Delete Selected</span>
+    </button>
 </div>
 
 <!-- Inline Quick Edit Modal (Responsive Touch-Friendly) -->
@@ -1194,6 +1285,173 @@
         }
     }
 
+    // Global Set of selected entry IDs
+    const selectedEntryIds = new Set();
+
+    function updateBulkActionBar() {
+        const bar = document.getElementById('bulkActionBar');
+        const badge = document.getElementById('selectedCountBadge');
+        const selectAllCb = document.getElementById('selectAllCheckbox');
+        const selectAllBtnLabel = document.getElementById('selectAllBtnLabel');
+        const allLoadedCheckboxes = document.querySelectorAll('.entry-checkbox:not(.mobile-entry-checkbox)');
+
+        if (badge) badge.textContent = selectedEntryIds.size;
+
+        if (selectedEntryIds.size > 0) {
+            if (bar) bar.classList.add('visible');
+        } else {
+            if (bar) bar.classList.remove('visible');
+        }
+
+        // Synchronize master checkbox & button label
+        if (allLoadedCheckboxes.length > 0) {
+            const allChecked = Array.from(allLoadedCheckboxes).every(cb => cb.checked);
+            const someChecked = Array.from(allLoadedCheckboxes).some(cb => cb.checked);
+            if (selectAllCb) {
+                selectAllCb.checked = allChecked;
+                selectAllCb.indeterminate = (!allChecked && someChecked);
+            }
+            if (selectAllBtnLabel) {
+                selectAllBtnLabel.textContent = (allChecked && selectedEntryIds.size > 0) ? 'Deselect All' : 'Select All';
+            }
+        } else {
+            if (selectAllCb) {
+                selectAllCb.checked = false;
+                selectAllCb.indeterminate = false;
+            }
+            if (selectAllBtnLabel) {
+                selectAllBtnLabel.textContent = 'Select All';
+            }
+        }
+    }
+
+    function handleRowCheckboxChange(cb, entryId) {
+        entryId = parseInt(entryId);
+        if (cb.checked) {
+            selectedEntryIds.add(entryId);
+        } else {
+            selectedEntryIds.delete(entryId);
+        }
+
+        // Sync both desktop and mobile checkboxes for this ID
+        document.querySelectorAll(`.entry-checkbox[data-id="${entryId}"]`).forEach(c => {
+            c.checked = cb.checked;
+        });
+
+        const row = document.getElementById(`entry-row-${entryId}`);
+        if (row) row.classList.toggle('tr-selected', cb.checked);
+        const card = document.getElementById(`mobile-card-${entryId}`);
+        if (card) card.classList.toggle('card-selected', cb.checked);
+
+        updateBulkActionBar();
+    }
+
+    function toggleSelectAll(checked) {
+        const desktopCheckboxes = document.querySelectorAll('.entry-checkbox:not(.mobile-entry-checkbox)');
+        desktopCheckboxes.forEach(cb => {
+            const row = cb.closest('tr');
+            // If row is hidden by search, skip selection unless clearing
+            if (row && row.style.display === 'none' && checked) {
+                return;
+            }
+            const eid = parseInt(cb.getAttribute('data-id'));
+            cb.checked = checked;
+            if (checked) {
+                selectedEntryIds.add(eid);
+            } else {
+                selectedEntryIds.delete(eid);
+            }
+            if (row) row.classList.toggle('tr-selected', checked);
+
+            const card = document.getElementById(`mobile-card-${eid}`);
+            if (card) {
+                const cardCb = card.querySelector('.mobile-entry-checkbox');
+                if (cardCb) cardCb.checked = checked;
+                card.classList.toggle('card-selected', checked);
+            }
+        });
+        updateBulkActionBar();
+    }
+
+    function toggleSelectAllFromButton() {
+        const desktopCheckboxes = document.querySelectorAll('.entry-checkbox:not(.mobile-entry-checkbox)');
+        const allChecked = desktopCheckboxes.length > 0 && Array.from(desktopCheckboxes).every(cb => cb.checked);
+        toggleSelectAll(!allChecked);
+    }
+
+    function clearAllSelections() {
+        selectedEntryIds.clear();
+        document.querySelectorAll('.entry-checkbox').forEach(cb => {
+            cb.checked = false;
+        });
+        document.querySelectorAll('.tr-selected').forEach(r => r.classList.remove('tr-selected'));
+        document.querySelectorAll('.card-selected').forEach(c => c.classList.remove('card-selected'));
+        const selectAllCb = document.getElementById('selectAllCheckbox');
+        if (selectAllCb) {
+            selectAllCb.checked = false;
+            selectAllCb.indeterminate = false;
+        }
+        updateBulkActionBar();
+    }
+
+    async function bulkDeleteSelected() {
+        if (selectedEntryIds.size === 0) return;
+        const count = selectedEntryIds.size;
+        const confirmMsg = `Are you sure you want to permanently delete ${count} selected sales ${count === 1 ? 'entry' : 'entries'}? This action cannot be undone.`;
+        if (!confirm(confirmMsg)) return;
+
+        const deleteBtn = document.getElementById('bulkDeleteBtn');
+        const deleteText = document.getElementById('bulkDeleteBtnText');
+        if (deleteBtn) deleteBtn.disabled = true;
+        if (deleteText) deleteText.textContent = 'Deleting...';
+
+        try {
+            const res = await fetch('/api/entries/bulk-delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ entry_ids: Array.from(selectedEntryIds) })
+            });
+            const data = await res.json();
+            if (data.success) {
+                selectedEntryIds.forEach(id => {
+                    const row = document.getElementById(`entry-row-${id}`);
+                    if (row) row.remove();
+                    const card = document.getElementById(`mobile-card-${id}`);
+                    if (card) card.remove();
+                    delete window.entriesCache[id];
+                });
+
+                const deletedCount = data.deleted_count || count;
+                selectedEntryIds.clear();
+                updateBulkActionBar();
+
+                const tbody = document.getElementById('tableBody');
+                const counter = document.getElementById('loadedCounter');
+                const currentLoaded = tbody ? tbody.querySelectorAll('tr').length : 0;
+                if (counter) {
+                    counter.textContent = currentLoaded;
+                }
+
+                const kpiCount = document.getElementById('kpiCount');
+                if (kpiCount) {
+                    const currentTotal = parseInt(kpiCount.textContent.replace(/,/g, '')) || 0;
+                    kpiCount.textContent = Math.max(0, currentTotal - deletedCount).toLocaleString();
+                }
+
+                if (currentLoaded === 0) {
+                    location.reload();
+                }
+            } else {
+                alert('Error deleting entries: ' + (data.error || data.message || 'Unknown error'));
+            }
+        } catch (err) {
+            alert('Request failed: ' + err.message);
+        } finally {
+            if (deleteBtn) deleteBtn.disabled = false;
+            if (deleteText) deleteText.textContent = 'Delete Selected';
+        }
+    }
+
     async function deleteEntry(entryId) {
         if (!confirm('Are you sure you want to delete this sales entry? This action cannot be undone.')) {
             return;
@@ -1207,6 +1465,19 @@
                 const card = document.getElementById(`mobile-card-${entryId}`);
                 if (card) card.remove();
                 delete window.entriesCache[entryId];
+                selectedEntryIds.delete(entryId);
+                updateBulkActionBar();
+
+                const tbody = document.getElementById('tableBody');
+                const counter = document.getElementById('loadedCounter');
+                if (counter && tbody) {
+                    counter.textContent = tbody.querySelectorAll('tr').length;
+                }
+                const kpiCount = document.getElementById('kpiCount');
+                if (kpiCount) {
+                    const currentTotal = parseInt(kpiCount.textContent.replace(/,/g, '')) || 0;
+                    kpiCount.textContent = Math.max(0, currentTotal - 1).toLocaleString();
+                }
             } else {
                 alert('Error deleting: ' + (data.message || 'Failed'));
             }
@@ -1226,6 +1497,9 @@
         tr.id = `entry-row-${e.id}`;
         tr.setAttribute('data-search', `${(e.customer_name||'').toLowerCase()} ${(e.challan_no||'').toLowerCase()} ${(e.vehicle_no||'').toLowerCase()} ${(e.address||'').toLowerCase()} ${(e.brick_type||'').toLowerCase()} ${(e.payment_type||'').toLowerCase()}`);
 
+        const isChecked = selectedEntryIds.has(e.id);
+        if (isChecked) tr.classList.add('tr-selected');
+
         const paymentBadge = e.payment_type === 'CASH' ?
             '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
             (e.payment_type === 'ADVANCE' ?
@@ -1237,6 +1511,9 @@
             `<span class="badge badge-pending" id="sync-badge-${e.id}"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>`;
 
         tr.innerHTML = `
+            <td style="text-align: center;">
+                <input type="checkbox" class="row-select-checkbox entry-checkbox" data-id="${e.id}" onchange="handleRowCheckboxChange(this, ${e.id})" ${isChecked ? 'checked' : ''}>
+            </td>
             <td style="text-align: center;" class="text-muted text-xs row-index-cell">${index}</td>
             <td class="font-mono text-xs" style="white-space: nowrap;">${e.date_formatted}</td>
             <td class="font-mono text-xs"><strong>${e.challan_no || '—'}</strong></td>
@@ -1279,6 +1556,9 @@
         div.id = `mobile-card-${e.id}`;
         div.setAttribute('data-search', `${(e.customer_name||'').toLowerCase()} ${(e.challan_no||'').toLowerCase()} ${(e.vehicle_no||'').toLowerCase()} ${(e.address||'').toLowerCase()} ${(e.brick_type||'').toLowerCase()} ${(e.payment_type||'').toLowerCase()}`);
 
+        const isChecked = selectedEntryIds.has(e.id);
+        if (isChecked) div.classList.add('card-selected');
+
         const paymentBadge = e.payment_type === 'CASH' ?
             '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
             (e.payment_type === 'ADVANCE' ?
@@ -1294,7 +1574,8 @@
 
         div.innerHTML = `
             <div class="card-top-header">
-                <div class="card-meta-left">
+                <div class="card-meta-left" style="display: flex; align-items: center; gap: 8px;">
+                    <input type="checkbox" class="row-select-checkbox entry-checkbox mobile-entry-checkbox" data-id="${e.id}" onchange="handleRowCheckboxChange(this, ${e.id})" ${isChecked ? 'checked' : ''}>
                     <span class="card-date-badge font-mono">${e.date_formatted}</span>
                     ${challanHtml}
                 </div>
@@ -1402,6 +1683,9 @@
                 if (window.lucide) {
                     lucide.createIcons();
                 }
+
+                // Synchronize bulk selection state with newly loaded rows
+                updateBulkActionBar();
             } else {
                 hasMore = false;
             }

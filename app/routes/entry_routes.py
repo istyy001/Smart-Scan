@@ -516,3 +516,37 @@ async def delete_entry(entry_id: int, request: Request, db: Session = Depends(ge
     db.delete(entry)
     db.commit()
     return JSONResponse({"success": True, "message": "Entry deleted"})
+
+
+@router.post("/api/entries/bulk-delete")
+async def bulk_delete_entries(request: Request, db: Session = Depends(get_db)):
+    """Bulk delete multiple entries at once."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+
+    entry_ids = body.get("entry_ids", []) if isinstance(body, dict) else []
+    if not entry_ids or not isinstance(entry_ids, list):
+        return JSONResponse({"error": "No entry IDs provided"}, status_code=400)
+
+    try:
+        valid_ids = [int(eid) for eid in entry_ids]
+    except (ValueError, TypeError):
+        return JSONResponse({"error": "Invalid entry IDs format"}, status_code=400)
+
+    if not valid_ids:
+        return JSONResponse({"error": "No valid entry IDs provided"}, status_code=400)
+
+    deleted_count = db.query(SalesEntry).filter(SalesEntry.id.in_(valid_ids)).delete(synchronize_session=False)
+    db.commit()
+
+    return JSONResponse({
+        "success": True,
+        "deleted_count": deleted_count,
+        "message": f"Successfully deleted {deleted_count} entries"
+    })
