@@ -456,6 +456,8 @@ body {
 .badge-blue { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .badge-cash { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
 .badge-advance { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.badge-due,
+.badge-danger,
 .badge-k1 { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 .badge-synced { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 .badge-pending { background: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0; }

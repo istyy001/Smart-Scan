@@ -132,7 +132,19 @@ function fillAutoBizForm(entry) {
         setField(transportField, totalTransport);
     }
 
-    // 6. Quantity
+    // 6. Loading & Un-Loading
+    const loadingField = findField(['#txtLoading', 'input[name*="Loading" i]', 'input[id*="Loading" i]'], 'Loading & Un-Loading');
+    if (loadingField) {
+        setField(loadingField, entry.loading_unloading !== undefined ? entry.loading_unloading : 0);
+    }
+
+    // 7. Sales Commission
+    const commissionField = findField(['#txtSalesCommission', 'input[name*="SalesCommission" i]', 'input[id*="SalesCommission" i]', 'input[id*="Commission" i]'], 'Sales Commission');
+    if (commissionField) {
+        setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0);
+    }
+
+    // 8. Quantity
     const qtyField = findField(['#txtQuantity', 'input[name*="Quantity" i]', 'input[id*="Quantity" i]'], 'Quantity');
     if (qtyField && entry.quantity) {
         setField(qtyField, entry.quantity);

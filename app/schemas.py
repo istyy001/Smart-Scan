@@ -24,6 +24,8 @@ class SalesEntryCreate(BaseModel):
     rate_with_fare: float = 0
     rate_without_fare: float = 0
     truck_fare: float = 0
+    loading_unloading: float = 0
+    sales_commission: float = 0
     total_amount: float = 0
     dispatch_point: str = "FACTORY"
     payment_type: str = "CASH"
@@ -44,6 +46,8 @@ class SalesEntryUpdate(BaseModel):
     rate_with_fare: Optional[float] = None
     rate_without_fare: Optional[float] = None
     truck_fare: Optional[float] = None
+    loading_unloading: Optional[float] = None
+    sales_commission: Optional[float] = None
     total_amount: Optional[float] = None
     dispatch_point: Optional[str] = None
     payment_type: Optional[str] = None
@@ -65,6 +69,8 @@ class SalesEntryResponse(BaseModel):
     rate_with_fare: float
     rate_without_fare: float
     truck_fare: float
+    loading_unloading: float = 0
+    sales_commission: float = 0
     total_amount: float
     dispatch_point: str
     payment_type: str

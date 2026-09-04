@@ -347,8 +347,10 @@
                                     <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                                 {% elif entry.payment_type == 'ADVANCE' %}
                                     <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                {% elif entry.payment_type == 'CHEQUE' %}
+                                    <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
                                 {% else %}
-                                    <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                                    <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
                                 {% endif %}
                             </td>
                             <td style="text-align: center;">
@@ -434,14 +436,16 @@
                                     <span class="badge-dot" style="background: #10b981;"></span> Cash
                                 {% elif ps.type == 'ADVANCE' %}
                                     <span class="badge-dot" style="background: #f59e0b;"></span> Advance
+                                {% elif ps.type == 'CHEQUE' %}
+                                    <span class="badge-dot" style="background: #0284c7;"></span> Cheque
                                 {% else %}
-                                    <span class="badge-dot" style="background: #ef4444;"></span> K-1 Credit
+                                    <span class="badge-dot" style="background: #ef4444;"></span> Due / Credit
                                 {% endif %}
                             </span>
                             <span class="font-mono" style="font-weight: 700; color: var(--text);">৳{{ "{:,.0f}".format(ps.amount) }} ({{ ps.percentage }}%)</span>
                         </div>
                         <div class="distribution-track">
-                            <div class="distribution-fill" style="width: {{ ps.percentage }}%; background: {% if ps.type == 'CASH' %}#10b981{% elif ps.type == 'ADVANCE' %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+                            <div class="distribution-fill" style="width: {{ ps.percentage }}%; background: {% if ps.type == 'CASH' %}#10b981{% elif ps.type == 'ADVANCE' %}#f59e0b{% elif ps.type == 'CHEQUE' %}#0284c7{% else %}#ef4444{% endif %};"></div>
                         </div>
                     </div>
                     {% endfor %}

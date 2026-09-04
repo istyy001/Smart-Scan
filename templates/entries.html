@@ -827,8 +827,10 @@
                                     <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                                 {% elif entry.payment_type == 'ADVANCE' %}
                                     <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                {% elif entry.payment_type == 'CHEQUE' %}
+                                    <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
                                 {% else %}
-                                    <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                                    <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
                                 {% endif %}
                             </td>
                             <td class="text-xs">
@@ -919,8 +921,10 @@
                         <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                     {% elif entry.payment_type == 'ADVANCE' %}
                         <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                    {% elif entry.payment_type == 'CHEQUE' %}
+                        <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
                     {% else %}
-                        <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                        <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
                     {% endif %}
                     <span class="text-xs text-muted" style="margin-left: auto;">
                         <i data-lucide="building-2" style="width: 11px; height: 11px; display: inline; vertical-align: -1px;"></i>
@@ -1074,13 +1078,25 @@
                 </div>
             </div>
 
+            <div class="edit-modal-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px;">
+                <div>
+                    <label class="form-label">Loading &amp; Unloading (per brick)</label>
+                    <input type="number" id="editLoading" class="form-input" step="0.01">
+                </div>
+                <div>
+                    <label class="form-label">Sales Commission (per brick)</label>
+                    <input type="number" id="editCommission" class="form-input" step="0.01">
+                </div>
+            </div>
+
             <div class="edit-modal-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
                 <div>
                     <label class="form-label">Payment Mode</label>
                     <select id="editPaymentType" class="form-select">
                         <option value="CASH">CASH</option>
                         <option value="ADVANCE">ADVANCE</option>
-                        <option value="K1">K1</option>
+                        <option value="DUE">DUE</option>
+                        <option value="CHEQUE">CHEQUE</option>
                     </select>
                 </div>
                 <div>
@@ -1119,6 +1135,8 @@
         quantity: {{ entry.quantity }},
         rate_without_fare: {{ entry.rate_without_fare }},
         truck_fare: {{ entry.truck_fare }},
+        loading_unloading: {{ entry.loading_unloading or 0 }},
+        sales_commission: {{ entry.sales_commission or 0 }},
         total_amount: {{ entry.total_amount }},
         payment_type: {{ entry.payment_type|tojson }},
         dispatch_point: {{ entry.dispatch_point|tojson }},
@@ -1224,7 +1242,9 @@
         document.getElementById('editQuantity').value = entry.quantity || 0;
         document.getElementById('editRate').value = entry.rate_without_fare || 0;
         document.getElementById('editTotalAmount').value = entry.total_amount || 0;
-        document.getElementById('editPaymentType').value = entry.payment_type || 'CASH';
+        document.getElementById('editLoading').value = entry.loading_unloading || 0;
+        document.getElementById('editCommission').value = entry.sales_commission || 0;
+        document.getElementById('editPaymentType').value = (entry.payment_type === 'K1' || entry.payment_type === 'K-1') ? 'DUE' : (entry.payment_type || 'CASH');
         document.getElementById('editDispatchPoint').value = entry.dispatch_point || 'FACTORY';
         document.getElementById('editRemarks').value = entry.remarks || '';
 
@@ -1255,6 +1275,8 @@
             quantity: parseFloat(document.getElementById('editQuantity').value) || 0,
             rate_without_fare: parseFloat(document.getElementById('editRate').value) || 0,
             total_amount: parseFloat(document.getElementById('editTotalAmount').value) || 0,
+            loading_unloading: parseFloat(document.getElementById('editLoading').value) || 0,
+            sales_commission: parseFloat(document.getElementById('editCommission').value) || 0,
             payment_type: document.getElementById('editPaymentType').value,
             dispatch_point: document.getElementById('editDispatchPoint').value,
             remarks: document.getElementById('editRemarks').value,
@@ -1500,11 +1522,15 @@
         const isChecked = selectedEntryIds.has(e.id);
         if (isChecked) tr.classList.add('tr-selected');
 
-        const paymentBadge = e.payment_type === 'CASH' ?
-            '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
-            (e.payment_type === 'ADVANCE' ?
-                '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>' :
-                '<span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>');
+        const pType = (e.payment_type || '').toUpperCase();
+        let paymentBadge = '<span class="badge badge-due"><span class="badge-dot"></span>Due</span>';
+        if (pType === 'CASH') {
+            paymentBadge = '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>';
+        } else if (pType === 'ADVANCE') {
+            paymentBadge = '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>';
+        } else if (pType === 'CHEQUE' || pType === 'CHECK') {
+            paymentBadge = '<span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>';
+        }
 
         const syncBadge = e.synced_to_erp ?
             `<span class="badge badge-synced" id="sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span></span>` :
@@ -1559,11 +1585,15 @@
         const isChecked = selectedEntryIds.has(e.id);
         if (isChecked) div.classList.add('card-selected');
 
-        const paymentBadge = e.payment_type === 'CASH' ?
-            '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>' :
-            (e.payment_type === 'ADVANCE' ?
-                '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>' :
-                '<span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>');
+        const pType = (e.payment_type || '').toUpperCase();
+        let paymentBadge = '<span class="badge badge-due"><span class="badge-dot"></span>Due</span>';
+        if (pType === 'CASH') {
+            paymentBadge = '<span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>';
+        } else if (pType === 'ADVANCE') {
+            paymentBadge = '<span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>';
+        } else if (pType === 'CHEQUE' || pType === 'CHECK') {
+            paymentBadge = '<span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>';
+        }
 
         const syncBadge = e.synced_to_erp ?
             `<span class="badge badge-synced" id="mobile-sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 11px; height: 11px;"></i><span>Synced</span></span>` :

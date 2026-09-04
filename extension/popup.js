@@ -150,7 +150,7 @@ function updateUserBadge(user) {
     } else {
         const credits = user.credits ?? 0;
         text.innerText = `${credits} Credits`;
-        badge.className = credits > 0 ? 'badge badge-success' : 'badge badge-k1';
+        badge.className = credits > 0 ? 'badge badge-success' : 'badge badge-danger';
     }
 }
 
@@ -211,12 +211,16 @@ async function renderEntries(entries) {
         // Payment badge color mapping
         let paymentBadgeClass = 'badge-cash';
         let paymentLabel = 'Cash';
-        if (entry.payment_type === 'ADVANCE') {
+        const pType = (entry.payment_type || '').toUpperCase();
+        if (pType === 'ADVANCE') {
             paymentBadgeClass = 'badge-advance';
             paymentLabel = 'Advance';
-        } else if (entry.payment_type === 'K1') {
-            paymentBadgeClass = 'badge-k1';
-            paymentLabel = 'K-1';
+        } else if (pType === 'CHEQUE' || pType === 'CHECK') {
+            paymentBadgeClass = 'badge-blue';
+            paymentLabel = 'Cheque';
+        } else if (pType === 'DUE' || pType === 'K1' || pType === 'K-1') {
+            paymentBadgeClass = 'badge-due';
+            paymentLabel = 'Due';
         }
 
         card.innerHTML = `

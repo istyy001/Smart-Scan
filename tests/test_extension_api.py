@@ -35,8 +35,11 @@ def api_test_setup():
         brick_type="1st Class",
         quantity=5000,
         rate_without_fare=10.5,
-        total_amount=52500,
-        payment_type="CASH",
+        truck_fare=0.75,
+        loading_unloading=0.25,
+        sales_commission=0.20,
+        total_amount=58500,
+        payment_type="DUE",
         date=today,
         synced_to_erp=False,
     )
@@ -58,7 +61,11 @@ def test_ext_get_entries(api_test_setup):
     assert "entries" in data
     assert "user" in data
     assert data["user"]["role"] == "client"
-    assert any(e["id"] == api_test_setup["entry_id"] for e in data["entries"])
+    matched = [e for e in data["entries"] if e["id"] == api_test_setup["entry_id"]]
+    assert len(matched) == 1
+    assert matched[0]["loading_unloading"] == 0.25
+    assert matched[0]["sales_commission"] == 0.20
+    assert matched[0]["payment_type"] == "DUE"
 
 
 def test_ext_mark_synced_and_include_synced(api_test_setup):

@@ -81,8 +81,10 @@
                                 <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
                                 <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                            {% elif entry.payment_type == 'CHEQUE' %}
+                                <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
                             {% else %}
-                                <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                                <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
                             {% endif %}
                         </td>
                         <td>

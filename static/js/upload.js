@@ -225,13 +225,17 @@ async function processImage() {
 
 const BRICK_TYPES = ['1st Class', 'Picket', '2nd Class', 'Adhla', 'Macadam', 'Siptin', 'Rabish'];
 const UNITS = ['PIS', 'CFT'];
-const PAYMENT_TYPES = ['CASH', 'ADVANCE', 'K1'];
+const PAYMENT_TYPES = ['CASH', 'ADVANCE', 'DUE', 'CHEQUE'];
 
 function renderEntriesTable() {
     const tbody = document.getElementById('entriesBody');
     tbody.innerHTML = '';
 
     entriesData.forEach((entry, index) => {
+        // Normalize any legacy K1/K-1 payment type to DUE
+        if (entry.payment_type === 'K1' || entry.payment_type === 'K-1') {
+            entry.payment_type = 'DUE';
+        }
         const tr = createEntryRow(entry, index);
         tbody.appendChild(tr);
     });
@@ -266,10 +270,12 @@ function createEntryRow(entry, index) {
         </td>
         <td><input class="cell-input" type="number" step="0.01" data-field="rate_with_fare" value="${entry.rate_with_fare || 0}" style="width:52px; text-align: right;" oninput="recalcRow(this)"></td>
         <td><input class="cell-input" type="number" step="0.01" data-field="rate_without_fare" value="${entry.rate_without_fare || 0}" style="width:52px; text-align: right;" oninput="recalcRow(this)"></td>
-        <td><input class="cell-input" type="number" step="0.01" data-field="truck_fare" value="${entry.truck_fare || 0}" style="width:46px; text-align: right;"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="truck_fare" value="${entry.truck_fare || 0}" style="width:46px; text-align: right;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="loading_unloading" value="${entry.loading_unloading || 0}" style="width:46px; text-align: right;" oninput="recalcRow(this)"></td>
+        <td><input class="cell-input" type="number" step="0.01" data-field="sales_commission" value="${entry.sales_commission || 0}" style="width:46px; text-align: right;" oninput="recalcRow(this)"></td>
         <td><input class="cell-input" type="number" data-field="total_amount" value="${entry.total_amount || 0}" style="width:76px; text-align: right; font-weight:600;"></td>
         <td>
-            <select class="cell-select" data-field="payment_type" style="width:70px;">
+            <select class="cell-select" data-field="payment_type" style="width:72px;">
                 ${PAYMENT_TYPES.map(pt => `<option value="${pt}" ${entry.payment_type === pt ? 'selected' : ''}>${pt}</option>`).join('')}
             </select>
         </td>
@@ -300,14 +306,23 @@ function recalcRow(input) {
     const qty = parseFloat(tr.querySelector('[data-field="quantity"]').value) || 0;
     const rateWith = parseFloat(tr.querySelector('[data-field="rate_with_fare"]').value) || 0;
     const rateWithout = parseFloat(tr.querySelector('[data-field="rate_without_fare"]').value) || 0;
+    const truck = parseFloat(tr.querySelector('[data-field="truck_fare"]')?.value) || 0;
+    const load = parseFloat(tr.querySelector('[data-field="loading_unloading"]')?.value) || 0;
+    const comm = parseFloat(tr.querySelector('[data-field="sales_commission"]')?.value) || 0;
 
     // Auto-calculate total if rate_with_fare is set
-    const rate = rateWith > 0 ? rateWith : rateWithout;
-    const total = Math.round(qty * rate);
+    let rate = rateWith;
+    if (rate <= 0 && rateWithout > 0) {
+        rate = rateWithout + truck + load + comm;
+    }
+    const total = Math.round(qty * (rate > 0 ? rate : rateWithout));
     tr.querySelector('[data-field="total_amount"]').value = total;
     entriesData[idx].quantity = qty;
     entriesData[idx].rate_with_fare = rateWith;
     entriesData[idx].rate_without_fare = rateWithout;
+    entriesData[idx].truck_fare = truck;
+    entriesData[idx].loading_unloading = load;
+    entriesData[idx].sales_commission = comm;
     entriesData[idx].total_amount = total;
     updateTotals();
 }
@@ -326,6 +341,8 @@ function addRow() {
         rate_with_fare: 0,
         rate_without_fare: 0,
         truck_fare: 0,
+        loading_unloading: 0,
+        sales_commission: 0,
         total_amount: 0,
         dispatch_point: document.getElementById('defaultDispatch').value,
         payment_type: 'CASH',

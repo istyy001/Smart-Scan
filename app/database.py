@@ -46,6 +46,17 @@ def init_db():
                 if "credits" not in columns:
                     conn.execute(text("ALTER TABLE users ADD COLUMN credits INTEGER DEFAULT 0"))
                     conn.commit()
+            if "sales_entries" in inspector.get_table_names():
+                entry_cols = [col["name"] for col in inspector.get_columns("sales_entries")]
+                if "loading_unloading" not in entry_cols:
+                    conn.execute(text("ALTER TABLE sales_entries ADD COLUMN loading_unloading FLOAT DEFAULT 0.0"))
+                    conn.commit()
+                if "sales_commission" not in entry_cols:
+                    conn.execute(text("ALTER TABLE sales_entries ADD COLUMN sales_commission FLOAT DEFAULT 0.0"))
+                    conn.commit()
+                # Migrate any legacy K1/K-1 payment records to DUE
+                conn.execute(text("UPDATE sales_entries SET payment_type = 'DUE' WHERE payment_type IN ('K1', 'K-1')"))
+                conn.commit()
     except Exception as e:
         print(f"[SetuSync Migration Note] {e}")
 

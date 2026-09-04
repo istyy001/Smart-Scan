@@ -60,6 +60,8 @@ async def ext_get_entries(
                 "rate_with_fare": e.rate_with_fare,
                 "rate_without_fare": e.rate_without_fare,
                 "truck_fare": e.truck_fare,
+                "loading_unloading": e.loading_unloading or 0,
+                "sales_commission": e.sales_commission or 0,
                 "total_amount": e.total_amount,
                 "dispatch_point": e.dispatch_point,
                 "payment_type": e.payment_type,

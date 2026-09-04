@@ -1,8 +1,10 @@
+from datetime import date
 import pytest
 from fastapi.testclient import TestClient
 from main import app
 from app.auth import create_session_token, SESSION_COOKIE_NAME
-from app.models import User
+from app.database import SessionLocal
+from app.models import User, SalesEntry
 
 client = TestClient(app)
 token = create_session_token(1)
@@ -161,5 +163,66 @@ def test_bulk_delete_success():
     remaining = verify_db.query(SalesEntry).filter(SalesEntry.id.in_([id1, id2])).all()
     assert len(remaining) == 0
     verify_db.close()
+
+
+def test_loading_unloading_commission_and_due_payment():
+    db = SessionLocal()
+    entry = SalesEntry(
+        date=date.today(),
+        serial_no=99099,
+        customer_name="Kiln 1 Party",
+        brick_type="1st Class",
+        quantity=3000,
+        rate_without_fare=10.50,
+        truck_fare=0.75,
+        loading_unloading=0.25,
+        sales_commission=0.20,
+        total_amount=35100.0,
+        payment_type="DUE",
+        remarks="K-1",
+        dispatch_point="FACTORY",
+    )
+    db.add(entry)
+    db.commit()
+    db.refresh(entry)
+    entry_id = entry.id
+    db.close()
+
+    try:
+        # Query via paginated query endpoint with DUE filter
+        res = client.get("/api/entries/query?payment_type=DUE&search=Kiln+1")
+        assert res.status_code == 200
+        data = res.json()
+        assert data["count"] >= 1
+        item = [e for e in data["entries"] if e["id"] == entry_id][0]
+        assert item["loading_unloading"] == 0.25
+        assert item["sales_commission"] == 0.20
+        assert item["payment_type"] == "DUE"
+        assert item["remarks"] == "K-1"
+
+        # Legacy filter test: payment_type=K1 should match DUE
+        res_k1 = client.get("/api/entries/query?payment_type=K1&search=Kiln+1")
+        assert res_k1.status_code == 200
+        assert any(e["id"] == entry_id for e in res_k1.json()["entries"])
+
+        # Update entry: send legacy payment_type="K1", should normalize to "DUE"
+        res_update = client.put(f"/api/entries/{entry_id}", json={
+            "loading_unloading": 0.30,
+            "payment_type": "K1"
+        })
+        assert res_update.status_code == 200
+
+        check_db = SessionLocal()
+        updated = check_db.query(SalesEntry).filter(SalesEntry.id == entry_id).first()
+        assert updated.loading_unloading == 0.30
+        assert updated.payment_type == "DUE"
+        check_db.close()
+
+    finally:
+        clean_db = SessionLocal()
+        clean_db.query(SalesEntry).filter(SalesEntry.id == entry_id).delete()
+        clean_db.commit()
+        clean_db.close()
+
 
 

@@ -14,7 +14,7 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 BRICK_TYPES = ['1st Class', 'Picket', '2nd Class', 'Macadam', 'Siptin', 'Rabish', 'Adhla']
-PAYMENT_TYPES = ['CASH', 'ADVANCE', 'K1']
+PAYMENT_TYPES = ['CASH', 'ADVANCE', 'DUE', 'CHEQUE']
 DISPATCH_POINTS = ['FACTORY', 'HEAD_OFFICE']
 
 
@@ -81,7 +81,10 @@ def build_filtered_query(
 
     # 5. Payment type
     if payment_type and payment_type != "ALL":
-        query = query.filter(SalesEntry.payment_type == payment_type)
+        if payment_type.upper() in ("DUE", "K1", "K-1"):
+            query = query.filter(SalesEntry.payment_type.in_(["DUE", "K1", "K-1"]))
+        else:
+            query = query.filter(SalesEntry.payment_type == payment_type)
 
     # 6. Dispatch point
     if dispatch_point and dispatch_point != "ALL":
@@ -254,6 +257,8 @@ async def query_sales_entries(
             "quantity": float(e.quantity),
             "rate_without_fare": float(e.rate_without_fare),
             "truck_fare": float(e.truck_fare),
+            "loading_unloading": float(e.loading_unloading or 0),
+            "sales_commission": float(e.sales_commission or 0),
             "total_amount": float(e.total_amount),
             "payment_type": e.payment_type,
             "dispatch_point": e.dispatch_point,
@@ -331,7 +336,7 @@ async def export_filtered_entries(
     headers = [
         '#', 'Date', 'Party / Customer Name', 'Address', 'Challan No',
         'Vehicle No', 'Brick Type', 'Quantity', 'Rate (w/o fare)',
-        'Truck Fare', 'Total Amount (৳)', 'Payment Type', 'Dispatch Point', 'ERP Synced'
+        'Truck Fare', 'Load/Unload', 'Sales Comm.', 'Total Amount (৳)', 'Payment Type', 'Dispatch Point', 'ERP Synced'
     ]
     header_fill = PatternFill(start_color='1E293B', end_color='1E293B', fill_type='solid')
     header_font = Font(name='Calibri', size=10, bold=True, color='FFFFFF')
@@ -360,10 +365,12 @@ async def export_filtered_entries(
         ws.cell(row=i, column=8, value=entry.quantity).number_format = '#,##0'
         ws.cell(row=i, column=9, value=entry.rate_without_fare).number_format = '#,##0.00'
         ws.cell(row=i, column=10, value=entry.truck_fare).number_format = '#,##0.00'
-        ws.cell(row=i, column=11, value=entry.total_amount).number_format = '৳#,##0.00'
-        ws.cell(row=i, column=12, value=entry.payment_type).alignment = Alignment(horizontal='center')
-        ws.cell(row=i, column=13, value=entry.dispatch_point).alignment = Alignment(horizontal='center')
-        ws.cell(row=i, column=14, value='YES' if entry.synced_to_erp else 'NO').alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=11, value=entry.loading_unloading or 0).number_format = '#,##0.00'
+        ws.cell(row=i, column=12, value=entry.sales_commission or 0).number_format = '#,##0.00'
+        ws.cell(row=i, column=13, value=entry.total_amount).number_format = '৳#,##0.00'
+        ws.cell(row=i, column=14, value=entry.payment_type).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=15, value=entry.dispatch_point).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=16, value='YES' if entry.synced_to_erp else 'NO').alignment = Alignment(horizontal='center')
 
         for c in range(1, len(headers) + 1):
             ws.cell(row=i, column=c).border = thin_border
@@ -377,8 +384,8 @@ async def export_filtered_entries(
     ws.cell(row=total_row, column=8).number_format = '#,##0'
 
     total_amt = sum(e.total_amount for e in entries)
-    ws.cell(row=total_row, column=11, value=total_amt).font = Font(name='Calibri', bold=True)
-    ws.cell(row=total_row, column=11).number_format = '৳#,##0.00'
+    ws.cell(row=total_row, column=13, value=total_amt).font = Font(name='Calibri', bold=True)
+    ws.cell(row=total_row, column=13).number_format = '৳#,##0.00'
 
     tot_fill = PatternFill(start_color='F1F5F9', end_color='F1F5F9', fill_type='solid')
     for c in range(1, len(headers) + 1):
@@ -463,6 +470,8 @@ async def get_daily_entries(
                 "rate_with_fare": e.rate_with_fare,
                 "rate_without_fare": e.rate_without_fare,
                 "truck_fare": e.truck_fare,
+                "loading_unloading": e.loading_unloading or 0,
+                "sales_commission": e.sales_commission or 0,
                 "total_amount": e.total_amount,
                 "dispatch_point": e.dispatch_point,
                 "payment_type": e.payment_type,
@@ -490,12 +499,14 @@ async def update_entry(entry_id: int, request: Request, db: Session = Depends(ge
     for field in [
         "customer_name", "address", "ledger_page", "vehicle_no", "challan_no",
         "brick_type", "quantity", "unit", "rate_with_fare", "rate_without_fare",
-        "truck_fare", "total_amount", "dispatch_point", "payment_type", "remarks"
+        "truck_fare", "loading_unloading", "sales_commission", "total_amount", "dispatch_point", "payment_type", "remarks"
     ]:
         if field in body:
             value = body[field]
-            if field in ("quantity", "rate_with_fare", "rate_without_fare", "truck_fare", "total_amount"):
+            if field in ("quantity", "rate_with_fare", "rate_without_fare", "truck_fare", "loading_unloading", "sales_commission", "total_amount"):
                 value = float(value) if value else 0
+            if field == "payment_type" and isinstance(value, str) and value.upper() in ("K1", "K-1"):
+                value = "DUE"
             setattr(entry, field, value)
 
     db.commit()

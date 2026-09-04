@@ -85,9 +85,11 @@ class SalesEntry(Base):
     rate_with_fare = Column(Float, default=0)
     rate_without_fare = Column(Float, default=0)
     truck_fare = Column(Float, default=0)
+    loading_unloading = Column(Float, default=0)
+    sales_commission = Column(Float, default=0)
     total_amount = Column(Float, default=0)
     dispatch_point = Column(String(20), default="FACTORY")  # HEAD_OFFICE or FACTORY
-    payment_type = Column(String(20), default="CASH")  # CASH, ADVANCE, K1
+    payment_type = Column(String(20), default="CASH")  # CASH, ADVANCE, DUE, CHEQUE
     remarks = Column(Text, default="")
     synced_to_erp = Column(Boolean, default=False)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)

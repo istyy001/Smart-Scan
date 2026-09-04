@@ -963,10 +963,11 @@ tbody tr:last-child td {
     border: 1px solid #fde68a;
 }
 
-/* Danger / Error / K-1 (Red) */
+/* Danger / Error / Due (Red) */
 .badge-red,
 .badge-danger,
 .badge-error,
+.badge-due,
 .badge-k1 {
     background: #fef2f2;
     color: #b91c1c;

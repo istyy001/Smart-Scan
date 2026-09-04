@@ -8,45 +8,50 @@ from PIL import Image, ImageOps
 from app.config import settings
 
 
-OCR_PROMPT = """You are a data extraction assistant for H. Auto Bricks Limited, a brick manufacturing company in Bangladesh.
+OCR_PROMPT = """You are an expert data extraction assistant for H. Auto Bricks Limited, an automated brick manufacturing plant in Bangladesh.
 
-This image is a handwritten daily sales memo. Extract ALL rows from this memo into structured JSON.
+This image is a handwritten daily sales memo table. Extract ALL rows from this memo into structured JSON.
 
-The memo columns are in Bengali. Here is the mapping:
-- ক্র: নং (serial number) → serial_no (integer)
-- নাম (name) → customer_name (string)
-- ঠিকানা (address) → address (string)
-- লেজার পাতা (ledger page) → ledger_page (string)
-- গাড়ির নম্বর (vehicle number) → vehicle_no (string)
-- গেট পাস নম্বর (gate pass / challan number) → challan_no (string)
-- ইটের ধরন (brick type) → brick_type (one of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish")
-- ইটের পরিমাণ (quantity) → quantity (number)
-- ইট প্রতি দাম (rate columns - there are usually two: with and without truck fare) → rate_with_fare (number), rate_without_fare (number)
-- ট্রাক ভাড়া/হট (truck fare deduction) → truck_fare (number, this is the per-unit deduction shown as .20 or similar)
-- মোট দাম (total amount) → total_amount (number)
-- নগদ/অগ্রিম (payment type) → payment_type (one of: "CASH", "ADVANCE", "K1")
-  - "নগদ" or "cash" = "CASH"
-  - "অগ্রিম" or "advance" = "ADVANCE"  
-  - "K-1" or "K1" or "কে-১" = "K1" (this is credit/pending payment)
+The memo columns in Bengali and their exact field mappings:
+1. ক্র: নং (serial number) → serial_no (integer)
+2. মেমো নম্বর / গেট পাস (memo / challan number) → challan_no (string)
+3. ক্রেতার নাম (customer name) → customer_name (string)
+4. ঠিকানা (address) → address (string)
+5. লেজার পাতা (ledger page number, if present) → ledger_page (string)
+6. গাড়ীর নম্বর (vehicle / truck number) → vehicle_no (string)
+7. ইটের বিবরণ / ধরন (brick type) → brick_type (one of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish")
+8. পরিমাণ (quantity) → quantity (number)
+9. গাড়ী ভাড়া / ইট প্রতি (truck transportation fare per brick) → truck_fare (number, e.g. 0.75, 0.50, or 0)
+10. ইট প্রতি দাম (gross rate with fare) → rate_with_fare (number, e.g. 11.70)
+11. ইট প্রতি দাম (net rate without fare / base brick rate) → rate_without_fare (number, e.g. 10.50)
+12. লোড, আনলোড / ইট (loading & unloading charge per brick) → loading_unloading (number, e.g. 0.25, or 0)
+13. কমিশন / হার (sales commission rate per brick) → sales_commission (number, e.g. 0.20, or 0)
+14. মোট টাকা (total amount in BDT) → total_amount (number, e.g. 35100)
+15. নগদ / বাকি / অগ্রিম (payment method / status column) → payment_type (one of: "CASH", "ADVANCE", "DUE", "CHEQUE")
+    - "নগদ" or "cash" or paid amount → "CASH"
+    - "অগ্রিম" or "advance" → "ADVANCE"
+    - "বাকি" or blank or due/credit → "DUE"
+    - "চেক" or "cheque" or "check" → "CHEQUE"
+16. মন্তব্য / স্বাক্ষর (remarks / notations) → remarks (string)
 
-Also look for the dispatch point. If the memo says "Head Office" or shows entries from head office, set dispatch_point to "HEAD_OFFICE". Otherwise use "FACTORY".
-
-Also extract the date (তারিখ) from the top-right area of the memo. It's usually in DD/MM/YY or DD/MM/YYYY format.
+CRITICAL RULES:
+- "K-1" / "K1" / "কে-১" IS NOT A PAYMENT TYPE. It is an operational kiln/batch notation (Kiln-1). Put "K-1" or similar notes into `remarks`.
+- Formula consistency:
+    Gross Rate (`rate_with_fare`) = Base Rate (`rate_without_fare`) + `truck_fare` + `loading_unloading` + `sales_commission`
+    `total_amount` = `quantity` × `rate_with_fare`
+- Also look for the dispatch point. If the memo says "Head Office" or shows entries from head office, set dispatch_point to "HEAD_OFFICE". Otherwise default to "FACTORY".
+- Extract the memo date (তারিখ) from the top-right header area in "YYYY-MM-DD" format.
 
 For brick_type, determine the unit:
 - 1st Class, Picket, 2nd Class = unit "PIS" (pieces)
 - Macadam, Siptin, Rabish, Adhla = unit "CFT" (cubic feet)
 
-If the brick type column shows abbreviations:
-- "pie" or "pic" or "পিস" = pieces (1st Class, Picket, or 2nd Class depending on context)
-- "1st" = 1st Class
-- "2nd" = 2nd Class  
-- "adhla" or "আধলা" = Adhla
-- "adla" = Adhla
+If abbreviations are used:
+- "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "পিস" = PIS.
 
-IMPORTANT: Read every single row carefully. Do NOT skip any rows. If a field is unclear, provide your best guess. If a value uses ditto marks (// or ") it means same as the row above.
+IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. If a value uses ditto marks (// or ") it inherits from the row above.
 
-Return ONLY valid JSON in this exact format (no markdown, no explanation):
+Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
     "date": "YYYY-MM-DD",
     "entries": [
@@ -58,14 +63,17 @@ Return ONLY valid JSON in this exact format (no markdown, no explanation):
             "vehicle_no": "...",
             "challan_no": "...",
             "brick_type": "1st Class",
-            "quantity": 5000,
+            "quantity": 3000,
             "unit": "PIS",
             "rate_with_fare": 11.70,
             "rate_without_fare": 10.50,
-            "truck_fare": 0.20,
-            "total_amount": 58500,
+            "truck_fare": 0.75,
+            "loading_unloading": 0.25,
+            "sales_commission": 0.20,
+            "total_amount": 35100,
             "dispatch_point": "FACTORY",
-            "payment_type": "CASH"
+            "payment_type": "DUE",
+            "remarks": "K-1"
         }
     ]
 }"""
