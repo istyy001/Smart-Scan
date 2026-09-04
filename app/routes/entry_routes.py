@@ -1,13 +1,343 @@
-from datetime import date
-from fastapi import APIRouter, Request, Depends
-from fastapi.responses import JSONResponse, RedirectResponse
+import io
+from datetime import date, datetime, timedelta
+from fastapi import APIRouter, Request, Depends, Query
+from fastapi.responses import HTMLResponse, RedirectResponse, JSONResponse, StreamingResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.auth import get_current_user
-from app.models import SalesEntry
+from app.models import SalesEntry, Customer, UploadBatch
 
 router = APIRouter()
+templates = Jinja2Templates(directory="templates")
+
+BRICK_TYPES = ['1st Class', 'Picket', '2nd Class', 'Macadam', 'Siptin', 'Rabish', 'Adhla']
+PAYMENT_TYPES = ['CASH', 'ADVANCE', 'K1']
+DISPATCH_POINTS = ['FACTORY', 'HEAD_OFFICE']
+
+
+def build_filtered_query(
+    db: Session,
+    search: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    date_preset: str = "",
+    brick_type: str = "",
+    payment_type: str = "",
+    dispatch_point: str = "",
+    synced_to_erp: str = "",
+    customer: str = "",
+    sort_by: str = "date",
+    sort_order: str = "desc"
+):
+    """Helper function to build a filtered SalesEntry query based on multiple parameters."""
+    query = db.query(SalesEntry)
+
+    # 1. Search term
+    if search and search.strip():
+        term = f"%{search.strip()}%"
+        query = query.filter(
+            or_(
+                SalesEntry.customer_name.ilike(term),
+                SalesEntry.challan_no.ilike(term),
+                SalesEntry.vehicle_no.ilike(term),
+                SalesEntry.address.ilike(term),
+                SalesEntry.remarks.ilike(term),
+                SalesEntry.ledger_page.ilike(term),
+                SalesEntry.brick_type.ilike(term),
+            )
+        )
+
+    # 2. Date presets
+    today = date.today()
+    if date_preset == "today":
+        start_date = today.isoformat()
+        end_date = today.isoformat()
+    elif date_preset == "this_week":
+        start_date = (today - timedelta(days=today.weekday())).isoformat()
+        end_date = today.isoformat()
+    elif date_preset == "this_month":
+        start_date = date(today.year, today.month, 1).isoformat()
+        end_date = today.isoformat()
+
+    # 3. Custom Date range
+    if start_date:
+        try:
+            sd = datetime.strptime(start_date, "%Y-%m-%d").date()
+            query = query.filter(SalesEntry.date >= sd)
+        except ValueError:
+            pass
+
+    if end_date:
+        try:
+            ed = datetime.strptime(end_date, "%Y-%m-%d").date()
+            query = query.filter(SalesEntry.date <= ed)
+        except ValueError:
+            pass
+
+    # 4. Brick type
+    if brick_type and brick_type != "ALL":
+        query = query.filter(SalesEntry.brick_type == brick_type)
+
+    # 5. Payment type
+    if payment_type and payment_type != "ALL":
+        query = query.filter(SalesEntry.payment_type == payment_type)
+
+    # 6. Dispatch point
+    if dispatch_point and dispatch_point != "ALL":
+        query = query.filter(SalesEntry.dispatch_point == dispatch_point)
+
+    # 7. ERP Sync status
+    if synced_to_erp == "true":
+        query = query.filter(SalesEntry.synced_to_erp == True)
+    elif synced_to_erp == "false":
+        query = query.filter(SalesEntry.synced_to_erp == False)
+
+    # 8. Customer
+    if customer and customer != "ALL":
+        query = query.filter(SalesEntry.customer_name == customer)
+
+    # 9. Sorting
+    is_asc = (sort_order == "asc")
+    if sort_by == "date":
+        query = query.order_by(SalesEntry.date.asc() if is_asc else SalesEntry.date.desc(),
+                               SalesEntry.serial_no.asc() if is_asc else SalesEntry.serial_no.desc())
+    elif sort_by == "amount":
+        query = query.order_by(SalesEntry.total_amount.asc() if is_asc else SalesEntry.total_amount.desc())
+    elif sort_by == "quantity":
+        query = query.order_by(SalesEntry.quantity.asc() if is_asc else SalesEntry.quantity.desc())
+    elif sort_by == "customer":
+        query = query.order_by(SalesEntry.customer_name.asc() if is_asc else SalesEntry.customer_name.desc())
+    elif sort_by == "challan":
+        query = query.order_by(SalesEntry.challan_no.asc() if is_asc else SalesEntry.challan_no.desc())
+    else:
+        query = query.order_by(SalesEntry.date.desc(), SalesEntry.serial_no.desc())
+
+    return query, start_date, end_date
+
+
+@router.get("/entries", response_class=HTMLResponse)
+async def all_sales_entries(
+    request: Request,
+    search: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    date_preset: str = "",
+    brick_type: str = "",
+    payment_type: str = "",
+    dispatch_point: str = "",
+    synced_to_erp: str = "",
+    customer: str = "",
+    sort_by: str = "date",
+    sort_order: str = "desc",
+    db: Session = Depends(get_db)
+):
+    """
+    Master Data Explorer for all Sales Entries.
+    Provides multi-dimensional filtering, instant search, live KPI metrics, and export.
+    """
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    query, start_date, end_date = build_filtered_query(
+        db, search, start_date, end_date, date_preset,
+        brick_type, payment_type, dispatch_point, synced_to_erp,
+        customer, sort_by, sort_order
+    )
+
+    entries = query.all()
+
+    # Aggregate KPI Metrics
+    total_count = len(entries)
+    total_quantity = sum(e.quantity for e in entries)
+    total_amount = sum(e.total_amount for e in entries)
+    total_synced = sum(1 for e in entries if e.synced_to_erp)
+    avg_rate = (total_amount / total_quantity) if total_quantity > 0 else 0
+
+    # Distinct values for dropdown options
+    customers = db.query(Customer).order_by(Customer.name).all()
+
+    return templates.TemplateResponse("entries.html", {
+        "request": request,
+        "user": user,
+        "active_page": "entries",
+        "entries": entries,
+        "total_count": total_count,
+        "total_quantity": total_quantity,
+        "total_amount": total_amount,
+        "total_synced": total_synced,
+        "avg_rate": avg_rate,
+        # Filter state
+        "search": search,
+        "start_date": start_date,
+        "end_date": end_date,
+        "date_preset": date_preset,
+        "brick_type": brick_type,
+        "payment_type": payment_type,
+        "dispatch_point": dispatch_point,
+        "synced_to_erp": synced_to_erp,
+        "customer": customer,
+        "sort_by": sort_by,
+        "sort_order": sort_order,
+        # Dropdown choices
+        "customers": customers,
+        "brick_types": BRICK_TYPES,
+        "payment_types": PAYMENT_TYPES,
+        "dispatch_points": DISPATCH_POINTS,
+    })
+
+
+@router.get("/entries/export")
+async def export_filtered_entries(
+    request: Request,
+    search: str = "",
+    start_date: str = "",
+    end_date: str = "",
+    date_preset: str = "",
+    brick_type: str = "",
+    payment_type: str = "",
+    dispatch_point: str = "",
+    synced_to_erp: str = "",
+    customer: str = "",
+    sort_by: str = "date",
+    sort_order: str = "desc",
+    db: Session = Depends(get_db)
+):
+    """Export the filtered sales entries to a formatted Excel file."""
+    user = get_current_user(request, db)
+    if not user:
+        return RedirectResponse(url="/login", status_code=303)
+
+    query, _, _ = build_filtered_query(
+        db, search, start_date, end_date, date_preset,
+        brick_type, payment_type, dispatch_point, synced_to_erp,
+        customer, sort_by, sort_order
+    )
+    entries = query.all()
+
+    from openpyxl import Workbook
+    from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+    from openpyxl.utils import get_column_letter
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Sales Entries"
+
+    # Title & Metadata
+    ws.merge_cells('A1:L1')
+    ws['A1'] = 'H. Auto Bricks Limited'
+    ws['A1'].font = Font(name='Calibri', size=16, bold=True, color='0F172A')
+    ws['A1'].alignment = Alignment(horizontal='center', vertical='center')
+
+    ws.merge_cells('A2:L2')
+    ws['A2'] = 'Master Sales Data Report (Filtered Export)'
+    ws['A2'].font = Font(name='Calibri', size=12, bold=True, color='2563EB')
+    ws['A2'].alignment = Alignment(horizontal='center', vertical='center')
+
+    generated_time = datetime.now().strftime("%d-%b-%Y %I:%M %p")
+    ws.merge_cells('A3:L3')
+    ws['A3'] = f"Generated on: {generated_time} | Total Records: {len(entries)}"
+    ws['A3'].font = Font(name='Calibri', size=10, italic=True, color='64748B')
+    ws['A3'].alignment = Alignment(horizontal='center', vertical='center')
+
+    # Table Headers
+    headers = [
+        '#', 'Date', 'Party / Customer Name', 'Address', 'Challan No',
+        'Vehicle No', 'Brick Type', 'Quantity', 'Rate (w/o fare)',
+        'Truck Fare', 'Total Amount (৳)', 'Payment Type', 'Dispatch Point', 'ERP Synced'
+    ]
+    header_fill = PatternFill(start_color='1E293B', end_color='1E293B', fill_type='solid')
+    header_font = Font(name='Calibri', size=10, bold=True, color='FFFFFF')
+    thin_border = Border(
+        left=Side(style='thin', color='E2E8F0'),
+        right=Side(style='thin', color='E2E8F0'),
+        top=Side(style='thin', color='E2E8F0'),
+        bottom=Side(style='thin', color='E2E8F0')
+    )
+
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=5, column=col, value=header)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal='center', vertical='center', wrap_text=True)
+
+    # Data Rows
+    for i, entry in enumerate(entries, 6):
+        ws.cell(row=i, column=1, value=i - 5).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=2, value=entry.date.strftime("%d.%m.%Y")).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=3, value=entry.customer_name)
+        ws.cell(row=i, column=4, value=entry.address or '—')
+        ws.cell(row=i, column=5, value=entry.challan_no or '—').alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=6, value=entry.vehicle_no or '—').alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=7, value=entry.brick_type).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=8, value=entry.quantity).number_format = '#,##0'
+        ws.cell(row=i, column=9, value=entry.rate_without_fare).number_format = '#,##0.00'
+        ws.cell(row=i, column=10, value=entry.truck_fare).number_format = '#,##0.00'
+        ws.cell(row=i, column=11, value=entry.total_amount).number_format = '৳#,##0.00'
+        ws.cell(row=i, column=12, value=entry.payment_type).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=13, value=entry.dispatch_point).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=14, value='YES' if entry.synced_to_erp else 'NO').alignment = Alignment(horizontal='center')
+
+        for c in range(1, len(headers) + 1):
+            ws.cell(row=i, column=c).border = thin_border
+
+    # Summary Total Row
+    total_row = 6 + len(entries)
+    ws.cell(row=total_row, column=7, value="TOTAL").font = Font(name='Calibri', bold=True)
+    ws.cell(row=total_row, column=7).alignment = Alignment(horizontal='right')
+    total_qty = sum(e.quantity for e in entries)
+    ws.cell(row=total_row, column=8, value=total_qty).font = Font(name='Calibri', bold=True)
+    ws.cell(row=total_row, column=8).number_format = '#,##0'
+
+    total_amt = sum(e.total_amount for e in entries)
+    ws.cell(row=total_row, column=11, value=total_amt).font = Font(name='Calibri', bold=True)
+    ws.cell(row=total_row, column=11).number_format = '৳#,##0.00'
+
+    tot_fill = PatternFill(start_color='F1F5F9', end_color='F1F5F9', fill_type='solid')
+    for c in range(1, len(headers) + 1):
+        ws.cell(row=total_row, column=c).fill = tot_fill
+        ws.cell(row=total_row, column=c).border = thin_border
+
+    # Adjust column widths
+    for col_idx, col in enumerate(ws.columns, 1):
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[get_column_letter(col_idx)].width = min(max(max_len + 3, 11), 32)
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    buffer.seek(0)
+
+    filename = f"HAB_Sales_Data_{datetime.now().strftime('%Y%m%d_%H%M')}.xlsx"
+    return StreamingResponse(
+        buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+
+@router.post("/api/entries/{entry_id}/toggle-sync")
+async def toggle_entry_sync(entry_id: int, request: Request, db: Session = Depends(get_db)):
+    """Toggle the ERP sync status of a specific entry directly from the data explorer."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    entry = db.query(SalesEntry).filter(SalesEntry.id == entry_id).first()
+    if not entry:
+        return JSONResponse({"error": "Entry not found"}, status_code=404)
+
+    entry.synced_to_erp = not entry.synced_to_erp
+    db.commit()
+
+    return JSONResponse({
+        "success": True,
+        "entry_id": entry.id,
+        "synced_to_erp": entry.synced_to_erp,
+        "message": "ERP sync status updated"
+    })
 
 
 @router.get("/api/entries/daily")
@@ -24,7 +354,6 @@ async def get_daily_entries(
     target_date = date.today()
     if entry_date:
         try:
-            from datetime import datetime
             target_date = datetime.strptime(entry_date, "%Y-%m-%d").date()
         except ValueError:
             pass
