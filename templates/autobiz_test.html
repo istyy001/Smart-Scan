@@ -496,11 +496,11 @@
                         </div>
                         <div class="summary-row">
                             <span>Loading/Un-loading:</span>
-                            <span>0</span>
+                            <span id="lblLoading">0</span>
                         </div>
                         <div class="summary-row">
                             <span>Sales Commission:</span>
-                            <span>0</span>
+                            <span id="lblSalesCommission">0</span>
                         </div>
                     </div>
                 </div>
@@ -518,27 +518,18 @@
 
             <div style="display: flex; align-items: center; gap: 4px;">
                 <label style="font-weight: bold;">Product Code<span style="color:red;">*</span></label>
-                <input type="text" id="txtProductCode" name="txtProductCode" style="width: 140px;" placeholder="1st Class / Picket">
-                <button class="input-btn" type="button">
-                    <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                </button>
+                <input type="text" id="txtProductCode" name="txtProductCode" style="width: 140px;" placeholder="Product">
+                <button class="input-btn" type="button"><svg viewBox="0 0 24 24"><polygon points="6 9 12 15 18 9"></polygon></svg></button>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px;">
                 <label style="font-weight: bold;">Quantity<span style="color:red;">*</span></label>
                 <input type="text" id="txtQuantity" name="txtQuantity" value="0.0" style="width: 80px; text-align: right;">
-                <button class="input-btn" type="button">
-                    <svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path></svg>
-                </button>
-                <button class="input-btn" type="button">
-                    <svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                </button>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px;">
                 <label style="font-weight: bold;">Unit Price<span style="color:red;">*</span></label>
                 <input type="text" id="txtUnitPrice" name="txtUnitPrice" value="0.0" style="width: 80px; text-align: right;">
-                <label style="margin-left: 4px;"><input type="checkbox" id="chkFree"> Free?</label>
             </div>
 
             <div style="display: flex; align-items: center; gap: 4px;">
@@ -548,10 +539,10 @@
         </div>
     </div>
 
-    <!-- Footer -->
+    <!-- ERP Footer -->
     <div class="erp-footer">
-        <div>Licensed To: <strong style="color: #6b7280;">MAMTech Limited</strong></div>
-        <div>Powered By: <strong style="color: #dc2626;">MAMTech Limited</strong></div>
+        <div>Ready &bull; AutoBiz ERP v9.4 Enterprise Edition</div>
+        <div>Server Response: 24ms &bull; Connected to AutoBiz Live Engine</div>
     </div>
 
     <script>
@@ -559,12 +550,16 @@
         const priceInput = document.getElementById('txtUnitPrice');
         const discountInput = document.getElementById('txtDiscount');
         const transportInput = document.getElementById('txtTransportation');
+        const loadingInput = document.getElementById('txtLoading');
+        const commissionInput = document.getElementById('txtSalesCommission');
 
         function recalculate() {
             const qty = parseFloat(qtyInput.value) || 0;
             const price = parseFloat(priceInput.value) || 0;
             const discount = parseFloat(discountInput.value) || 0;
             const transport = parseFloat(transportInput.value) || 0;
+            const loadingPerUnit = parseFloat(loadingInput ? loadingInput.value : 0) || 0;
+            const commPerUnit = parseFloat(commissionInput ? commissionInput.value : 0) || 0;
 
             const gross = qty * price;
             const netSales = gross - discount;
@@ -576,9 +571,14 @@
             document.getElementById('lblNetSales').textContent = netSales.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('lblNetReceivable').textContent = netReceivable.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
             document.getElementById('lblTransport').textContent = transport.toLocaleString();
+            
+            const totalLoading = loadingPerUnit > 0 ? (loadingPerUnit * qty) : 0;
+            const totalComm = commPerUnit > 0 ? (commPerUnit * qty) : 0;
+            document.getElementById('lblLoading').textContent = totalLoading > 0 ? totalLoading.toLocaleString() : '0';
+            document.getElementById('lblSalesCommission').textContent = totalComm > 0 ? totalComm.toLocaleString() : '0';
         }
 
-        [qtyInput, priceInput, discountInput, transportInput].forEach(el => {
+        [qtyInput, priceInput, discountInput, transportInput, loadingInput, commissionInput].filter(Boolean).forEach(el => {
             el.addEventListener('input', recalculate);
             el.addEventListener('change', recalculate);
         });
@@ -588,6 +588,8 @@
             document.getElementById('txtCustomer').value = '';
             document.getElementById('txtRemarks').value = '';
             document.getElementById('txtTransportation').value = '0';
+            if (document.getElementById('txtLoading')) document.getElementById('txtLoading').value = '0';
+            if (document.getElementById('txtSalesCommission')) document.getElementById('txtSalesCommission').value = '0';
             document.getElementById('txtQuantity').value = '0.0';
             document.getElementById('txtUnitPrice').value = '0.0';
             document.getElementById('txtProductCode').value = '';
@@ -601,7 +603,8 @@
 
         const inputsToWatch = [
             'txtDate', 'txtReference', 'txtCustomer', 'txtRemarks',
-            'txtTransportation', 'txtQuantity', 'txtUnitPrice', 'txtProductCode'
+            'txtTransportation', 'txtLoading', 'txtSalesCommission',
+            'txtQuantity', 'txtUnitPrice', 'txtProductCode'
         ];
 
         inputsToWatch.forEach(id => {

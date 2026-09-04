@@ -223,6 +223,13 @@ async function renderEntries(entries) {
             paymentLabel = 'Due';
         }
 
+        const extraSub = [];
+        if (entry.rate_without_fare) extraSub.push(`@ ৳${Number(entry.rate_without_fare).toFixed(2)}`);
+        if (entry.loading_unloading > 0) extraSub.push(`Load: ৳${entry.loading_unloading}`);
+        if (entry.sales_commission > 0) extraSub.push(`Comm: ৳${entry.sales_commission}`);
+        if (entry.remarks) extraSub.push(escHtml(entry.remarks));
+        const subHtml = extraSub.length > 0 ? `<div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">${extraSub.join(' &bull; ')}</div>` : '';
+
         card.innerHTML = `
             <div class="entry-header">
                 <span class="entry-name" title="${escHtml(entry.customer_name)}">${escHtml(entry.customer_name)}</span>
@@ -231,9 +238,12 @@ async function renderEntries(entries) {
                     <span class="badge ${paymentBadgeClass}">${paymentLabel}</span>
                 </div>
             </div>
-            <div class="entry-details">
-                <span>${formatNum(entry.quantity)} ${entry.unit || 'PIS'}</span>
-                <span class="price">৳${formatNum(entry.total_amount)}</span>
+            <div class="entry-details" style="flex-direction: column; align-items: flex-start; gap: 2px;">
+                <div style="display: flex; justify-content: space-between; width: 100%; align-items: baseline;">
+                    <span>${formatNum(entry.quantity)} ${entry.unit || 'PIS'}</span>
+                    <span class="price">৳${formatNum(entry.total_amount)}</span>
+                </div>
+                ${subHtml}
             </div>
             <div class="entry-actions">
                 <span class="entry-meta">Challan: ${entry.challan_no || '—'}${entry.vehicle_no ? ' • ' + entry.vehicle_no : ''}</span>

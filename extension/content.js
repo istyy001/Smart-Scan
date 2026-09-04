@@ -121,8 +121,11 @@ function fillAutoBizForm(entry) {
     // 4. Remarks
     const remarksField = findField(['#txtRemarks', 'textarea[name*="Remark" i]', 'textarea[id*="Remark" i]', 'textarea'], 'Remarks');
     if (remarksField) {
-        const remark = `${entry.brick_type} - ${entry.address || ''} - Vehicle: ${entry.vehicle_no || ''}`;
-        setField(remarksField, remark);
+        const parts = [entry.brick_type];
+        if (entry.address) parts.push(entry.address);
+        if (entry.vehicle_no) parts.push(`Vehicle: ${entry.vehicle_no}`);
+        if (entry.remarks) parts.push(`Note: ${entry.remarks}`);
+        setField(remarksField, parts.join(' - '));
     }
 
     // 5. Transportation

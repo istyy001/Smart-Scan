@@ -66,6 +66,7 @@ async def ext_get_entries(
                 "dispatch_point": e.dispatch_point,
                 "payment_type": e.payment_type,
                 "vehicle_no": e.vehicle_no,
+                "remarks": e.remarks or "",
                 "synced_to_erp": e.synced_to_erp,
                 "date": e.date.isoformat(),
             }

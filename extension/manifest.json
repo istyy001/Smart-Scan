@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "SetuSync — AutoBiz ERP Bridge",
-  "version": "1.3.0",
-  "description": "Auto-fill AutoBiz ERP Sales Memo vouchers with live data from SetuSync",
+  "version": "1.4.0",
+  "description": "Auto-fill AutoBiz ERP Sales Memo vouchers with live data from SetuSync (Supports Load/Unload, Sales Commission & Due status)",
   "permissions": ["storage", "activeTab"],
   "action": {
     "default_popup": "popup.html",
