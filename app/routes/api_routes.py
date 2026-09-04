@@ -23,6 +23,7 @@ templates = Jinja2Templates(directory="templates")
 async def ext_get_entries(
     request: Request,
     date: str = None,
+    include_synced: bool = False,
     db: Session = Depends(get_db)
 ):
     """Get entries for the Chrome extension. Requires API key auth."""
@@ -40,10 +41,10 @@ async def ext_get_entries(
         except ValueError:
             pass
 
-    entries = db.query(SalesEntry).filter(
-        SalesEntry.date == target_date,
-        SalesEntry.synced_to_erp == False,
-    ).order_by(SalesEntry.serial_no).all()
+    query = db.query(SalesEntry).filter(SalesEntry.date == target_date)
+    if not include_synced:
+        query = query.filter(SalesEntry.synced_to_erp == False)
+    entries = query.order_by(SalesEntry.serial_no).all()
 
     return JSONResponse({
         "date": target_date.isoformat(),
@@ -63,6 +64,7 @@ async def ext_get_entries(
                 "dispatch_point": e.dispatch_point,
                 "payment_type": e.payment_type,
                 "vehicle_no": e.vehicle_no,
+                "synced_to_erp": e.synced_to_erp,
                 "date": e.date.isoformat(),
             }
             for e in entries

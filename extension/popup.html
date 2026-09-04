@@ -4,6 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SetuSync — AutoBiz ERP Bridge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
@@ -22,6 +25,13 @@
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
                     <line x1="10" y1="14" x2="21" y2="3"></line>
+                </svg>
+            </button>
+            <button class="icon-btn" id="openSimulatorBtn" title="Open AutoBiz ERP Simulator" aria-label="AutoBiz Simulator">
+                <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect>
+                    <line x1="8" y1="21" x2="16" y2="21"></line>
+                    <line x1="12" y1="17" x2="12" y2="21"></line>
                 </svg>
             </button>
             <button class="icon-btn" id="settingsToggle" title="Settings" aria-label="Settings">
@@ -50,16 +60,26 @@
 
     <!-- Main Content -->
     <div id="mainContent">
-        <!-- Connection Status -->
-        <div id="statusBar" class="status-bar">
-            <span class="status-dot" id="statusDot"></span>
-            <span id="statusText">Checking connection...</span>
+        <!-- Live Connection & User Balance Bar -->
+        <div class="status-strip">
+            <div id="statusBar" class="status-bar">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Connecting...</span>
+            </div>
+            <div id="userCreditBadge" class="badge badge-gray hidden">
+                <span id="userCreditText">—</span>
+            </div>
         </div>
 
-        <!-- Date Selector -->
+        <!-- Date & Sync Filter Toolbar -->
         <div class="date-bar">
-            <label>Date:</label>
-            <input type="date" id="entryDate">
+            <div class="date-input-wrap">
+                <input type="date" id="entryDate" class="date-picker">
+            </div>
+            <div class="filter-segment">
+                <button type="button" class="segment-pill active" id="filterPendingBtn">Pending</button>
+                <button type="button" class="segment-pill" id="filterAllBtn">All</button>
+            </div>
             <button class="btn btn-sm btn-primary" id="loadBtn">Load</button>
         </div>
 
@@ -70,15 +90,19 @@
 
         <!-- Footer Bar -->
         <div class="footer-bar">
-            <span id="entryCount">0 entries</span>
-            <button class="btn btn-sm" id="refreshBtn">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px;">
-                    <polyline points="23 4 23 10 17 10"></polyline>
-                    <polyline points="1 20 1 14 7 14"></polyline>
-                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-                </svg>
-                <span>Refresh</span>
-            </button>
+            <div class="footer-left">
+                <span id="entryCount">0 entries</span>
+            </div>
+            <div class="footer-right">
+                <button class="btn btn-sm btn-outline" id="refreshBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 12px; height: 12px;">
+                        <polyline points="23 4 23 10 17 10"></polyline>
+                        <polyline points="1 20 1 14 7 14"></polyline>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                    </svg>
+                    <span>Refresh</span>
+                </button>
+            </div>
         </div>
     </div>
 

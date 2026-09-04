@@ -1,7 +1,9 @@
 /**
- * SetuSync Chrome Extension — Popup Logic (Client Edition v1.2)
- * Handles client settings, voucher fetching, and AutoBiz ERP form filling.
+ * SetuSync Chrome Extension — Popup Logic (v1.3.0)
+ * Handles client settings, live credit tracking, voucher fetching, and AutoBiz ERP form filling.
  */
+
+let filterMode = 'pending'; // 'pending' | 'all'
 
 // ==================== Initialization ====================
 document.addEventListener('DOMContentLoaded', async () => {
@@ -16,6 +18,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Setup shortcuts
     setupShortcuts();
+
+    // Setup filter segments
+    setupFilterSegments();
 
     // Check connection
     if (settings.serverUrl && settings.apiKey) {
@@ -42,6 +47,41 @@ function setupShortcuts() {
             const s = await getSettings();
             const url = s.serverUrl || 'http://127.0.0.1:8000';
             chrome.tabs.create({ url });
+        });
+    }
+
+    // Open AutoBiz Simulator in browser
+    const openSimBtn = document.getElementById('openSimulatorBtn');
+    if (openSimBtn) {
+        openSimBtn.addEventListener('click', async () => {
+            const s = await getSettings();
+            const baseUrl = (s.serverUrl || 'http://127.0.0.1:8000').replace(/\/$/, '');
+            chrome.tabs.create({ url: `${baseUrl}/test-autobiz` });
+        });
+    }
+}
+
+// ==================== Filter Segments ====================
+
+function setupFilterSegments() {
+    const pendingBtn = document.getElementById('filterPendingBtn');
+    const allBtn = document.getElementById('filterAllBtn');
+
+    if (pendingBtn && allBtn) {
+        pendingBtn.addEventListener('click', () => {
+            if (filterMode === 'pending') return;
+            filterMode = 'pending';
+            pendingBtn.classList.add('active');
+            allBtn.classList.remove('active');
+            loadEntries();
+        });
+
+        allBtn.addEventListener('click', () => {
+            if (filterMode === 'all') return;
+            filterMode = 'all';
+            allBtn.classList.add('active');
+            pendingBtn.classList.remove('active');
+            loadEntries();
         });
     }
 }
@@ -78,22 +118,39 @@ async function saveSettings() {
     }, 1000);
 }
 
-// ==================== Connection ====================
+// ==================== Connection & User Balance ====================
 
 async function checkConnection(settings) {
     try {
-        const response = await fetch(`${settings.serverUrl}/api/ext/entries?date=${getTodayISO()}`, {
+        const response = await fetch(`${settings.serverUrl}/api/ext/entries?date=${getTodayISO()}&include_synced=true`, {
             headers: { 'X-API-Key': settings.apiKey }
         });
         if (response.ok) {
             const data = await response.json();
-            setStatus('Connected to SetuSync', 'connected');
+            setStatus('Connected', 'connected');
+            updateUserBadge(data.user);
             renderEntries(data.entries || []);
         } else {
-            setStatus('Authentication failed (Check API Key)', 'error');
+            setStatus('Auth failed (Check API Key)', 'error');
         }
     } catch (e) {
         setStatus('Cannot reach server', 'error');
+    }
+}
+
+function updateUserBadge(user) {
+    const badge = document.getElementById('userCreditBadge');
+    const text = document.getElementById('userCreditText');
+    if (!badge || !user) return;
+
+    badge.classList.remove('hidden');
+    if (user.role === 'admin') {
+        text.innerText = 'Admin';
+        badge.className = 'badge badge-blue';
+    } else {
+        const credits = user.credits ?? 0;
+        text.innerText = `${credits} Credits`;
+        badge.className = credits > 0 ? 'badge badge-success' : 'badge badge-k1';
     }
 }
 
@@ -115,55 +172,86 @@ async function loadEntries() {
 
     const date = document.getElementById('entryDate').value;
     const list = document.getElementById('entriesList');
-    list.innerHTML = '<div class="empty-msg">Loading vouchers...</div>';
+    list.innerHTML = '<div class="empty-msg">Fetching vouchers from SetuSync...</div>';
+
+    const includeSynced = filterMode === 'all';
 
     try {
-        const response = await fetch(`${settings.serverUrl}/api/ext/entries?date=${date}`, {
+        const response = await fetch(`${settings.serverUrl}/api/ext/entries?date=${date}&include_synced=${includeSynced}`, {
             headers: { 'X-API-Key': settings.apiKey }
         });
 
         if (!response.ok) throw new Error('Failed to fetch vouchers');
 
         const data = await response.json();
+        updateUserBadge(data.user);
         renderEntries(data.entries || []);
 
     } catch (e) {
-        list.innerHTML = `<div class="empty-msg" style="color: #DC2626;">Error: ${e.message}</div>`;
+        list.innerHTML = `<div class="empty-msg" style="color: #dc2626;">Error: ${e.message}</div>`;
     }
 }
 
 async function renderEntries(entries) {
     const list = document.getElementById('entriesList');
-    document.getElementById('entryCount').textContent = `${entries.length} pending entries`;
+    const countEl = document.getElementById('entryCount');
+    countEl.textContent = `${entries.length} ${filterMode === 'pending' ? 'pending' : 'total'} vouchers`;
 
     if (entries.length === 0) {
-        list.innerHTML = '<div class="empty-msg">No pending entries for this date</div>';
+        list.innerHTML = `<div class="empty-msg">No ${filterMode === 'pending' ? 'pending' : ''} vouchers for this date</div>`;
         return;
     }
 
     list.innerHTML = '';
     entries.forEach(entry => {
+        const isSynced = entry.synced_to_erp;
         const card = document.createElement('div');
         card.className = 'entry-card';
+
+        // Payment badge color mapping
+        let paymentBadgeClass = 'badge-cash';
+        let paymentLabel = 'Cash';
+        if (entry.payment_type === 'ADVANCE') {
+            paymentBadgeClass = 'badge-advance';
+            paymentLabel = 'Advance';
+        } else if (entry.payment_type === 'K1') {
+            paymentBadgeClass = 'badge-k1';
+            paymentLabel = 'K-1';
+        }
+
         card.innerHTML = `
             <div class="entry-header">
-                <span class="entry-name">${escHtml(entry.customer_name)}</span>
-                <span class="badge badge-blue">${escHtml(entry.brick_type)}</span>
+                <span class="entry-name" title="${escHtml(entry.customer_name)}">${escHtml(entry.customer_name)}</span>
+                <div class="badge-group">
+                    <span class="badge badge-blue">${escHtml(entry.brick_type)}</span>
+                    <span class="badge ${paymentBadgeClass}">${paymentLabel}</span>
+                </div>
             </div>
             <div class="entry-details">
-                <span>${formatNum(entry.quantity)} ${entry.unit}</span>
-                <span>৳${formatNum(entry.total_amount)}</span>
-                <span style="font-family: monospace;">Ref: ${entry.challan_no || '—'}</span>
+                <span>${formatNum(entry.quantity)} ${entry.unit || 'PIS'}</span>
+                <span class="price">৳${formatNum(entry.total_amount)}</span>
             </div>
             <div class="entry-actions">
-                <button class="btn btn-primary btn-sm fill-btn" data-entry-id="${entry.id}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                    <span>Autofill Form</span>
-                </button>
+                <span class="entry-meta">Challan: ${entry.challan_no || '—'}${entry.vehicle_no ? ' • ' + entry.vehicle_no : ''}</span>
+                ${
+                    isSynced
+                        ? `<button class="btn btn-sm btn-outline" disabled style="opacity: 0.7; cursor: default;">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                            <span style="color: #059669;">Autofilled</span>
+                        </button>`
+                        : `<button class="btn btn-primary btn-sm fill-btn" data-entry-id="${entry.id}">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                            <span>Autofill Form</span>
+                        </button>`
+                }
             </div>
         `;
-        const fillBtn = card.querySelector('.fill-btn');
-        fillBtn.addEventListener('click', () => fillForm(entry.id));
+
+        if (!isSynced) {
+            const fillBtn = card.querySelector('.fill-btn');
+            fillBtn.addEventListener('click', () => fillForm(entry.id));
+        }
+
         list.appendChild(card);
     });
 
@@ -193,7 +281,7 @@ async function fillForm(entryId) {
         data: entry
     }, (response) => {
         if (chrome.runtime.lastError) {
-            alert('Could not fill the form. Please make sure you are currently on the AutoBiz ERP Sales Memo page.');
+            alert('Could not fill the form. Please ensure you are currently on the AutoBiz ERP Sales Memo page or the AutoBiz Simulator.');
             return;
         }
         if (response && response.success) {
@@ -202,9 +290,10 @@ async function fillForm(entryId) {
             // Update button visual state
             const btn = document.querySelector(`[data-entry-id="${entryId}"]`);
             if (btn) {
-                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span>Autofilled</span>';
-                btn.className = 'btn btn-success btn-sm';
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span style="color: #059669;">Autofilled</span>';
+                btn.className = 'btn btn-sm btn-outline';
                 btn.disabled = true;
+                btn.style.opacity = '0.8';
             }
         }
     });
