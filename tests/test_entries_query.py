@@ -42,6 +42,23 @@ def test_entries_html_initial_render():
     assert "Matching Entries" in response.text
 
 
+def test_entries_html_redesigned_toolbar():
+    # 1. Default render (no active filters)
+    response = client.get("/entries")
+    assert response.status_code == 200
+    assert "filter-grid-4x2" in response.text
+    assert "search-wrapper-saas" in response.text
+    assert "segmented-range-bar" in response.text
+    assert "All records shown (No filters applied)" in response.text
+
+    # 2. Filtered render (with active filters)
+    response_filtered = client.get("/entries?brick_type=1st+Class&payment_type=CASH")
+    assert response_filtered.status_code == 200
+    assert "filter-control-active" in response_filtered.text
+    assert "2 Filters Active" in response_filtered.text
+    assert "Clear all" in response_filtered.text
+
+
 def test_postgres_aggregate_compatibility():
     from sqlalchemy.dialects import postgresql
     from sqlalchemy import func, case

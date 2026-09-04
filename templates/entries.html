@@ -27,35 +27,89 @@
         border-radius: var(--radius-md);
         padding: 16px 20px;
         margin-bottom: 20px;
-        box-shadow: var(--shadow-xs);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
     }
-    .preset-pill {
+    .search-wrapper-saas {
+        display: flex;
+        align-items: center;
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: var(--radius-md);
+        height: 38px;
+        padding: 0 12px;
+        flex: 1;
+        min-width: 260px;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .search-wrapper-saas:focus-within {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    .search-input-inner {
+        border: none !important;
+        background: transparent !important;
+        outline: none !important;
+        font-size: 13.5px;
+        width: 100%;
+        color: var(--text);
+        padding: 0 8px;
+    }
+    .search-input-inner::placeholder {
+        color: #94a3b8;
+    }
+    .search-kbd-hint {
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 2px 6px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #64748b;
+        font-family: inherit;
+        line-height: 1;
+        flex-shrink: 0;
+    }
+    .segmented-range-bar {
         display: inline-flex;
         align-items: center;
-        padding: 4px 12px;
-        border-radius: 9999px;
-        font-size: 12px;
-        font-weight: 600;
-        text-decoration: none;
-        color: var(--text-secondary);
         background: #f1f5f9;
-        border: 1px solid var(--border);
+        padding: 3px;
+        border-radius: 8px;
+        border: 1px solid #e2e8f0;
+        gap: 2px;
+        flex-shrink: 0;
+    }
+    .segmented-range-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        color: #64748b;
+        padding: 0 6px 0 8px;
+        letter-spacing: 0.5px;
+    }
+    .range-pill-seg {
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border-radius: 6px;
+        color: #64748b;
+        text-decoration: none;
         transition: all 0.15s ease;
         white-space: nowrap;
     }
-    .preset-pill:hover {
-        background: #e2e8f0;
-        color: var(--text);
+    .range-pill-seg:hover {
+        color: #0f172a;
+        background: rgba(255, 255, 255, 0.6);
     }
-    .preset-pill.active {
-        background: var(--primary);
-        color: #ffffff;
-        border-color: var(--primary);
+    .range-pill-seg.active {
+        background: #ffffff;
+        color: #2563eb;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
     }
     .preset-scroll-container {
         display: flex;
         align-items: center;
-        gap: 6px;
         overflow-x: auto;
         padding-bottom: 2px;
         -webkit-overflow-scrolling: touch;
@@ -63,11 +117,54 @@
     .preset-scroll-container::-webkit-scrollbar {
         height: 3px;
     }
-    .filter-grid {
+    /* 4x2 Balanced SaaS Filter Grid */
+    .filter-grid-4x2 {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-        gap: 12px;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px 14px;
         margin-top: 14px;
+    }
+    .filter-field {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+    }
+    .filter-label-icon {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: #475569;
+        letter-spacing: 0.2px;
+    }
+    .filter-label-icon i,
+    .filter-label-icon svg {
+        color: #94a3b8;
+        width: 13px;
+        height: 13px;
+    }
+    .filter-input-enhanced {
+        height: 36px;
+        font-size: 13px;
+        border-radius: var(--radius-sm);
+        border: 1px solid #cbd5e1;
+        background-color: #ffffff;
+        color: #0f172a;
+        padding: 0 10px;
+        width: 100%;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+    }
+    .filter-input-enhanced:focus {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        outline: none;
+    }
+    .filter-control-active {
+        border-color: #3b82f6 !important;
+        background-color: #eff6ff !important;
+        font-weight: 600 !important;
+        color: #1e40af !important;
     }
     .sort-link {
         color: inherit;
@@ -267,6 +364,16 @@
     }
 
     /* Responsive Breakpoints */
+    @media (min-width: 1024px) {
+        .filter-grid-4x2 {
+            grid-template-columns: repeat(4, 1fr) !important;
+        }
+    }
+    @media (max-width: 1023.98px) and (min-width: 768px) {
+        .filter-grid-4x2 {
+            grid-template-columns: repeat(2, 1fr) !important;
+        }
+    }
     @media (min-width: 768px) {
         .desktop-table-container {
             display: block;
@@ -282,6 +389,9 @@
         }
     }
     @media (max-width: 767.98px) {
+        .filter-grid-4x2 {
+            grid-template-columns: 1fr !important;
+        }
         .desktop-table-container {
             display: none !important;
         }
@@ -381,61 +491,75 @@
 </div>
 
 <!-- Interactive Multi-Dimensional Filter Toolbar -->
+{% set ns = namespace(active_count=0) %}
+{% if search %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if start_date %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if end_date %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if customer and customer != 'ALL' %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if brick_type and brick_type != 'ALL' %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if payment_type and payment_type != 'ALL' %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if dispatch_point and dispatch_point != 'ALL' %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+{% if synced_to_erp and synced_to_erp != 'ALL' %}{% set ns.active_count = ns.active_count + 1 %}{% endif %}
+
 <div class="explorer-toolbar">
     <form method="get" action="/entries" id="filterForm">
-        <!-- Top Row: Instant Search & Date Presets -->
+        <!-- Top Row: Unified Instant Search & Segmented Date Range Presets -->
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
-            <div style="position: relative; flex: 1; min-width: 260px;">
-                <i data-lucide="search" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: #94a3b8;"></i>
+            <div class="search-wrapper-saas">
+                <i data-lucide="search" style="color: #94a3b8; width: 16px; height: 16px; flex-shrink: 0;"></i>
                 <input 
                     type="text" 
                     name="search" 
                     id="tableLiveSearch"
-                    class="form-input" 
-                    style="padding-left: 36px; padding-right: 42px; border-radius: var(--radius-full); font-size: 13.5px;"
+                    class="search-input-inner" 
                     placeholder="Search party, challan, vehicle, address... (Press '/' to focus)" 
                     value="{{ search }}"
                     autocomplete="off"
                 >
                 {% if search %}
-                <button type="button" onclick="document.getElementById('tableLiveSearch').value=''; document.getElementById('filterForm').submit();" style="position: absolute; right: 12px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #94a3b8;">
+                <button type="button" onclick="document.getElementById('tableLiveSearch').value=''; document.getElementById('filterForm').submit();" style="background: none; border: none; cursor: pointer; color: #94a3b8; padding: 2px 4px; display: inline-flex; align-items: center;" title="Clear search">
                     <i data-lucide="x" style="width: 14px; height: 14px;"></i>
                 </button>
                 {% endif %}
+                <kbd class="search-kbd-hint">/</kbd>
             </div>
 
-            <!-- Date Range Presets -->
+            <!-- Segmented Date Range Presets -->
             <div class="preset-scroll-container">
-                <span class="text-xs text-muted" style="font-weight: 600; text-transform: uppercase;">Range:</span>
-                <a href="?date_preset=all{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if not date_preset and not start_date and not end_date or date_preset == 'all' %}active{% endif %}">All Time</a>
-                <a href="?date_preset=today{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'today' %}active{% endif %}">Today</a>
-                <a href="?date_preset=this_week{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'this_week' %}active{% endif %}">This Week</a>
-                <a href="?date_preset=this_month{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}" class="preset-pill {% if date_preset == 'this_month' %}active{% endif %}">This Month</a>
+                <div class="segmented-range-bar">
+                    <span class="segmented-range-label">Range</span>
+                    <a href="?date_preset=all{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}{% if customer %}&customer={{ customer }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="range-pill-seg {% if not date_preset and not start_date and not end_date or date_preset == 'all' %}active{% endif %}">All Time</a>
+                    <a href="?date_preset=today{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}{% if customer %}&customer={{ customer }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="range-pill-seg {% if date_preset == 'today' %}active{% endif %}">Today</a>
+                    <a href="?date_preset=this_week{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}{% if customer %}&customer={{ customer }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="range-pill-seg {% if date_preset == 'this_week' %}active{% endif %}">This Week</a>
+                    <a href="?date_preset=this_month{% if brick_type %}&brick_type={{ brick_type }}{% endif %}{% if payment_type %}&payment_type={{ payment_type }}{% endif %}{% if customer %}&customer={{ customer }}{% endif %}{% if search %}&search={{ search }}{% endif %}" class="range-pill-seg {% if date_preset == 'this_month' %}active{% endif %}">This Month</a>
+                </div>
             </div>
 
             <!-- Mobile Filter Toggle Button -->
             <button type="button" class="btn btn-outline btn-sm mobile-filter-toggle-btn" onclick="toggleMobileFilters()">
                 <i data-lucide="sliders-horizontal" class="icon-sm"></i>
-                <span id="mobileFilterToggleText">More Filters</span>
+                <span id="mobileFilterToggleText">Filters {% if ns.active_count > 0 %}({{ ns.active_count }}){% endif %}</span>
             </button>
         </div>
 
-        <!-- Secondary Filter Controls Grid (Collapsible on Mobile) -->
-        <div class="filter-grid filter-grid-collapsible" id="filterGridCollapsible">
-            <!-- Custom Date Pickers -->
-            <div>
-                <label class="form-label">From Date</label>
-                <input type="date" name="start_date" class="form-input form-input-sm" value="{{ start_date }}">
-            </div>
-            <div>
-                <label class="form-label">To Date</label>
-                <input type="date" name="end_date" class="form-input form-input-sm" value="{{ end_date }}">
+        <!-- 4x2 Balanced Secondary Filter Grid (Collapsible on Mobile) -->
+        <div class="filter-grid-4x2 filter-grid-collapsible" id="filterGridCollapsible">
+            <!-- Col 1, Row 1: From Date -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="calendar"></i>
+                    <span>From Date</span>
+                </label>
+                <input type="date" name="start_date" class="filter-input-enhanced {% if start_date %}filter-control-active{% endif %}" value="{{ start_date }}">
             </div>
 
-            <!-- Party / Customer -->
-            <div>
-                <label class="form-label">Party / Customer</label>
-                <select name="customer" class="form-select form-select-sm">
+            <!-- Col 2, Row 1: Party / Customer -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="building-2"></i>
+                    <span>Party / Customer</span>
+                </label>
+                <select name="customer" class="filter-input-enhanced {% if customer and customer != 'ALL' %}filter-control-active{% endif %}">
                     <option value="">All Parties ({{ customers|length }})</option>
                     {% for c in customers %}
                     <option value="{{ c.name }}" {% if c.name == customer %}selected{% endif %}>{{ c.name }}</option>
@@ -443,10 +567,13 @@
                 </select>
             </div>
 
-            <!-- Brick Type -->
-            <div>
-                <label class="form-label">Brick Type</label>
-                <select name="brick_type" class="form-select form-select-sm">
+            <!-- Col 3, Row 1: Brick Type -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="layers"></i>
+                    <span>Brick Type</span>
+                </label>
+                <select name="brick_type" class="filter-input-enhanced {% if brick_type and brick_type != 'ALL' %}filter-control-active{% endif %}">
                     <option value="">All Brick Types</option>
                     {% for bt in brick_types %}
                     <option value="{{ bt }}" {% if bt == brick_type %}selected{% endif %}>{{ bt }}</option>
@@ -454,21 +581,35 @@
                 </select>
             </div>
 
-            <!-- Payment Type -->
-            <div>
-                <label class="form-label">Payment Mode</label>
-                <select name="payment_type" class="form-select form-select-sm">
-                    <option value="">All Payment Modes</option>
-                    {% for pt in payment_types %}
-                    <option value="{{ pt }}" {% if pt == payment_type %}selected{% endif %}>{{ pt }}</option>
-                    {% endfor %}
+            <!-- Col 4, Row 1: AutoBiz ERP Sync -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="refresh-cw"></i>
+                    <span>AutoBiz ERP Sync</span>
+                </label>
+                <select name="synced_to_erp" class="filter-input-enhanced {% if synced_to_erp and synced_to_erp != 'ALL' %}filter-control-active{% endif %}">
+                    <option value="">All Statuses</option>
+                    <option value="true" {% if synced_to_erp == 'true' %}selected{% endif %}>Synced to ERP Only</option>
+                    <option value="false" {% if synced_to_erp == 'false' %}selected{% endif %}>Pending Sync Only</option>
                 </select>
             </div>
 
-            <!-- Dispatch Point -->
-            <div>
-                <label class="form-label">Dispatch Point</label>
-                <select name="dispatch_point" class="form-select form-select-sm">
+            <!-- Col 1, Row 2: To Date -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="calendar"></i>
+                    <span>To Date</span>
+                </label>
+                <input type="date" name="end_date" class="filter-input-enhanced {% if end_date %}filter-control-active{% endif %}" value="{{ end_date }}">
+            </div>
+
+            <!-- Col 2, Row 2: Dispatch Point -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="map-pin"></i>
+                    <span>Dispatch Point</span>
+                </label>
+                <select name="dispatch_point" class="filter-input-enhanced {% if dispatch_point and dispatch_point != 'ALL' %}filter-control-active{% endif %}">
                     <option value="">All Locations</option>
                     {% for dp in dispatch_points %}
                     <option value="{{ dp }}" {% if dp == dispatch_point %}selected{% endif %}>{{ dp.replace('_', ' ').title() }}</option>
@@ -476,28 +617,35 @@
                 </select>
             </div>
 
-            <!-- ERP Sync Status -->
-            <div>
-                <label class="form-label">AutoBiz ERP Sync</label>
-                <select name="synced_to_erp" class="form-select form-select-sm">
-                    <option value="">All Statuses</option>
-                    <option value="true" {% if synced_to_erp == 'true' %}selected{% endif %}>Synced to ERP Only</option>
-                    <option value="false" {% if synced_to_erp == 'false' %}selected{% endif %}>Pending Sync Only</option>
+            <!-- Col 3, Row 2: Payment Mode -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="credit-card"></i>
+                    <span>Payment Mode</span>
+                </label>
+                <select name="payment_type" class="filter-input-enhanced {% if payment_type and payment_type != 'ALL' %}filter-control-active{% endif %}">
+                    <option value="">All Payment Modes</option>
+                    {% for pt in payment_types %}
+                    <option value="{{ pt }}" {% if pt == payment_type %}selected{% endif %}>{{ pt }}</option>
+                    {% endfor %}
                 </select>
             </div>
 
-            <!-- Sort By -->
-            <div>
-                <label class="form-label">Sort Order</label>
-                <div style="display: flex; gap: 4px;">
-                    <select name="sort_by" class="form-select form-select-sm" style="flex: 1;">
+            <!-- Col 4, Row 2: Sort Order (Field + Asc/Desc) -->
+            <div class="filter-field">
+                <label class="filter-label-icon">
+                    <i data-lucide="arrow-up-down"></i>
+                    <span>Sort Order</span>
+                </label>
+                <div style="display: flex; gap: 6px;">
+                    <select name="sort_by" class="filter-input-enhanced {% if sort_by and sort_by != 'date' %}filter-control-active{% endif %}" style="flex: 1; min-width: 0;">
                         <option value="date" {% if sort_by == 'date' %}selected{% endif %}>Date</option>
                         <option value="amount" {% if sort_by == 'amount' %}selected{% endif %}>Amount (৳)</option>
                         <option value="quantity" {% if sort_by == 'quantity' %}selected{% endif %}>Quantity</option>
                         <option value="customer" {% if sort_by == 'customer' %}selected{% endif %}>Party Name</option>
                         <option value="challan" {% if sort_by == 'challan' %}selected{% endif %}>Challan #</option>
                     </select>
-                    <select name="sort_order" class="form-select form-select-sm" style="width: 75px;">
+                    <select name="sort_order" class="filter-input-enhanced" style="width: 78px; flex-shrink: 0;">
                         <option value="desc" {% if sort_order == 'desc' %}selected{% endif %}>Desc</option>
                         <option value="asc" {% if sort_order == 'asc' %}selected{% endif %}>Asc</option>
                     </select>
@@ -505,16 +653,37 @@
             </div>
         </div>
 
-        <!-- Filter Actions Row -->
-        <div style="display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 14px; border-top: 1px solid var(--border-light); padding-top: 12px;">
-            <a href="/entries" class="btn btn-ghost btn-sm" style="color: var(--text-muted);">
-                <i data-lucide="rotate-ccw" class="icon-sm"></i>
-                <span>Reset Filters</span>
-            </a>
-            <button type="submit" class="btn btn-primary btn-sm">
-                <i data-lucide="filter" class="icon-sm"></i>
-                <span>Apply Filters</span>
-            </button>
+        <!-- Filter Actions & Active Status Row -->
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; border-top: 1px solid var(--border-light); padding-top: 12px;">
+            <div>
+                {% if ns.active_count > 0 %}
+                <div style="display: inline-flex; align-items: center; gap: 8px;">
+                    <span class="badge badge-blue" style="display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; font-size: 11.5px;">
+                        <i data-lucide="filter" style="width: 12px; height: 12px;"></i>
+                        <span>{{ ns.active_count }} Filter{{ 's' if ns.active_count > 1 else '' }} Active</span>
+                    </span>
+                    <a href="/entries" style="font-size: 12px; color: var(--text-muted); text-decoration: underline; font-weight: 500;" title="Clear all active filters">
+                        Clear all
+                    </a>
+                </div>
+                {% else %}
+                <span class="text-xs text-muted" style="display: inline-flex; align-items: center; gap: 5px;">
+                    <i data-lucide="check-circle-2" style="width: 13px; height: 13px; color: #10b981;"></i>
+                    <span>All records shown (No filters applied)</span>
+                </span>
+                {% endif %}
+            </div>
+
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <a href="/entries" class="btn btn-ghost btn-sm" style="color: var(--text-muted);">
+                    <i data-lucide="rotate-ccw" class="icon-sm"></i>
+                    <span>Reset</span>
+                </a>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i data-lucide="filter" class="icon-sm"></i>
+                    <span>Apply Filters</span>
+                </button>
+            </div>
         </div>
     </form>
 </div>
@@ -905,7 +1074,10 @@
         if (panel) {
             panel.classList.toggle('show');
             const isOpen = panel.classList.contains('show');
-            if (text) text.textContent = isOpen ? 'Hide Filters' : 'More Filters';
+            if (text) {
+                const countBadge = {% if ns.active_count > 0 %}' ({{ ns.active_count }})'{% else %}''{% endif %};
+                text.textContent = isOpen ? 'Hide Filters' : ('Filters' + countBadge);
+            }
         }
     }
 
