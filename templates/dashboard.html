@@ -1,170 +1,529 @@
 {% extends "base.html" %}
 
-{% block title %}Executive Dashboard{% endblock %}
-{% block page_title %}Executive Dashboard{% endblock %}
+{% block title %}Executive Command Center — SetuSync{% endblock %}
+{% block page_title %}Executive Command Center{% endblock %}
 
 {% block header_actions %}
-<a href="/upload" class="btn btn-primary">
-    <i data-lucide="scan-line" class="icon"></i>
-    <span>Upload Memo</span>
+<a href="/entries" class="btn btn-outline btn-sm">
+    <i data-lucide="compass" class="icon-sm"></i>
+    <span>Sales Explorer</span>
+</a>
+<a href="/upload" class="btn btn-primary btn-sm">
+    <i data-lucide="scan-line" class="icon-sm"></i>
+    <span>Upload New Memo</span>
 </a>
 {% endblock %}
 
 {% block content %}
-<!-- Executive Stats Grid -->
-<div class="stats-grid">
-    <div class="stat-card">
-        <div class="stat-icon blue">
-            <i data-lucide="clipboard-list" class="icon-md"></i>
-        </div>
-        <div class="stat-info">
-            <div class="stat-label">Today's Entries</div>
-            <div class="stat-value">{{ today_count }}</div>
-            <div class="stat-sub">
-                <i data-lucide="calendar" class="icon-sm"></i>
-                <span>{{ today.strftime('%d %b %Y') }}</span>
-            </div>
+<style>
+    /* Executive Hero Banner */
+    .dashboard-hero {
+        background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+        color: #ffffff;
+        border-radius: var(--radius-lg);
+        padding: 22px 26px;
+        margin-bottom: 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 16px;
+        box-shadow: 0 4px 20px rgba(15, 23, 42, 0.12);
+        position: relative;
+        overflow: hidden;
+    }
+    .dashboard-hero::before {
+        content: '';
+        position: absolute;
+        right: -60px;
+        top: -60px;
+        width: 220px;
+        height: 220px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, rgba(59, 130, 246, 0) 70%);
+        pointer-events: none;
+    }
+    .hero-title {
+        font-size: 20px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+        margin: 0 0 6px 0;
+        color: #ffffff;
+    }
+    .hero-subtitle {
+        font-size: 13px;
+        color: #94a3b8;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+    .pulse-dot {
+        width: 8px;
+        height: 8px;
+        background: #10b981;
+        border-radius: 50%;
+        display: inline-block;
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+        animation: pulseGreen 1.8s infinite;
+    }
+    @keyframes pulseGreen {
+        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    /* Enhanced KPI Progress Track */
+    .kpi-progress-track {
+        width: 100%;
+        height: 5px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 8px;
+    }
+    .kpi-progress-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.6s ease;
+    }
+
+    /* Workflow Launchpad Grid */
+    .workflow-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
+        gap: 14px;
+        margin-bottom: 22px;
+    }
+    .workflow-tile {
+        background: #ffffff;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        padding: 16px 18px;
+        text-decoration: none;
+        color: var(--text);
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: var(--shadow-xs);
+        position: relative;
+    }
+    .workflow-tile:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        border-color: #93c5fd;
+    }
+    .workflow-tile-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .workflow-tile-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+    .workflow-tile-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #0f172a;
+        margin: 0;
+    }
+    .workflow-tile-desc {
+        font-size: 12px;
+        color: #64748b;
+        line-height: 1.4;
+        margin: 0;
+    }
+
+    /* 2-Column Operations Split Grid */
+    .dashboard-split-grid {
+        display: grid;
+        grid-template-columns: 1.8fr 1.2fr;
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+    @media (max-width: 1023.98px) {
+        .dashboard-split-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    /* Distribution Progress Bars */
+    .distribution-item {
+        margin-bottom: 12px;
+    }
+    .distribution-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 12.5px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    .distribution-track {
+        height: 7px;
+        background: #f1f5f9;
+        border-radius: 999px;
+        overflow: hidden;
+    }
+    .distribution-fill {
+        height: 100%;
+        border-radius: 999px;
+    }
+    .party-avatar {
+        width: 26px;
+        height: 26px;
+        border-radius: 6px;
+        background: #eff6ff;
+        color: #2563eb;
+        font-size: 11px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-right: 8px;
+        flex-shrink: 0;
+    }
+</style>
+
+<!-- Welcome Hero Banner -->
+<div class="dashboard-hero">
+    <div>
+        <h1 class="hero-title">Welcome back, {{ user.name or user.username }}!</h1>
+        <div class="hero-subtitle">
+            <span style="display: inline-flex; align-items: center; gap: 6px;">
+                <span class="pulse-dot"></span>
+                <strong style="color: #ffffff;">AutoBiz ERP Bridge Active</strong>
+            </span>
+            <span style="color: #475569;">•</span>
+            <span>HAB Auto Bricks Operations</span>
+            <span style="color: #475569;">•</span>
+            <span><i data-lucide="calendar" style="width: 12px; height: 12px; display: inline-block; vertical-align: -1px;"></i> {{ today.strftime('%A, %d %B %Y') }}</span>
         </div>
     </div>
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <a href="/upload" class="btn btn-primary btn-sm" style="box-shadow: 0 2px 10px rgba(37, 99, 235, 0.4);">
+            <i data-lucide="scan-line" class="icon-sm"></i>
+            <span>Upload Handwritten Memo</span>
+        </a>
+        <a href="/entries" class="btn btn-outline btn-sm" style="background: rgba(255, 255, 255, 0.1); color: #ffffff; border-color: rgba(255, 255, 255, 0.2);">
+            <i data-lucide="table-properties" class="icon-sm"></i>
+            <span>Browse All Data</span>
+        </a>
+    </div>
+</div>
 
+<!-- Executive Stats Grid -->
+<div class="stats-grid" style="margin-bottom: 22px;">
+    <!-- Today's Sales -->
     <div class="stat-card">
         <div class="stat-icon green">
             <i data-lucide="circle-dollar-sign" class="icon-md"></i>
         </div>
         <div class="stat-info">
-            <div class="stat-label">Today's Sales</div>
+            <div class="stat-label">Today's Sales Revenue</div>
             <div class="stat-value">৳{{ "{:,.0f}".format(today_amount) }}</div>
             <div class="stat-sub">
-                <i data-lucide="trending-up" class="icon-sm"></i>
-                <span>Gross revenue</span>
+                <i data-lucide="receipt" class="icon-sm"></i>
+                <span>{{ today_count }} memos billed today</span>
             </div>
         </div>
     </div>
 
+    <!-- Today's Volume -->
     <div class="stat-card">
         <div class="stat-icon amber">
             <i data-lucide="boxes" class="icon-md"></i>
         </div>
         <div class="stat-info">
             <div class="stat-label">Dispatched Volume</div>
-            <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }}</div>
+            <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }} <span style="font-size: 13px; font-weight: normal; color: #64748b;">PIS</span></div>
             <div class="stat-sub">
-                <i data-lucide="truck" class="icon-sm"></i>
-                <span>Units delivered</span>
+                <i data-lucide="calculator" class="icon-sm"></i>
+                <span>Avg: ৳{{ "%.2f"|format(today_avg_rate) }} / unit</span>
             </div>
         </div>
     </div>
 
+    <!-- ERP Sync Health -->
     <div class="stat-card">
-        <div class="stat-icon cyan">
+        <div class="stat-icon blue">
+            <i data-lucide="cloud-check" class="icon-md"></i>
+        </div>
+        <div class="stat-info" style="width: 100%;">
+            <div class="stat-label">AutoBiz ERP Sync Rate</div>
+            <div class="stat-value">{{ synced_count }} / {{ total_entries }} <span style="font-size: 13px; font-weight: 600; color: #2563eb;">({{ sync_percentage }}%)</span></div>
+            <div class="kpi-progress-track">
+                <div class="kpi-progress-fill" style="width: {{ sync_percentage }}%; background: #2563eb;"></div>
+            </div>
+            <div class="stat-sub" style="margin-top: 6px;">
+                <span>{{ total_entries - synced_count }} pending push</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Total In Database -->
+    <div class="stat-card">
+        <div class="stat-icon purple" style="background: #faf5ff; color: #9333ea;">
             <i data-lucide="database" class="icon-md"></i>
         </div>
         <div class="stat-info">
-            <div class="stat-label">Total In Database</div>
-            <div class="stat-value">{{ "{:,}".format(total_entries) }}</div>
+            <div class="stat-label">All-Time Turnover</div>
+            <div class="stat-value">৳{{ "{:,.0f}".format(total_amount) }}</div>
             <div class="stat-sub">
-                <span>৳{{ "{:,.0f}".format(total_amount) }} cumulative</span>
+                <i data-lucide="layers" class="icon-sm"></i>
+                <span>{{ "{:,}".format(total_entries) }} lifetime records</span>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Quick Actions -->
-<div class="card mb-6">
-    <div class="card-header">
-        <h2>
-            <i data-lucide="sparkles" class="icon text-primary"></i>
-            <span>Quick Workflows</span>
-        </h2>
-    </div>
-    <div class="card-body" style="display: flex; gap: 12px; flex-wrap: wrap;">
-        <a href="/upload" class="btn btn-primary btn-lg">
-            <i data-lucide="scan-line" class="icon"></i>
-            <span>Upload Handwritten Memo</span>
-        </a>
-        <a href="/reports/daily" class="btn btn-outline">
-            <i data-lucide="file-spreadsheet" class="icon"></i>
-            <span>Daily Sales Report</span>
-        </a>
-        <a href="/reports/monthly" class="btn btn-outline">
-            <i data-lucide="bar-chart-3" class="icon"></i>
-            <span>Monthly Category Summary</span>
-        </a>
-        <a href="/reports/ledger" class="btn btn-outline">
-            <i data-lucide="book-open" class="icon"></i>
-            <span>Party Wise Ledger</span>
-        </a>
-    </div>
+<!-- Workflow Launchpad Grid (5 Interactive Cards) -->
+<div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
+    <h2 style="font-size: 14px; font-weight: 700; color: #334155; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">
+        Core Operations Launchpad
+    </h2>
+    <span class="text-xs text-muted">Direct Shortcuts</span>
 </div>
 
-<!-- Recent Entries -->
-<div class="card">
-    <div class="card-header">
-        <h2>
-            <i data-lucide="clock" class="icon"></i>
-            <span>Recent Dispatches</span>
-        </h2>
-        <a href="/reports/daily" class="btn btn-ghost btn-sm">
-            <span>View All Records</span>
-            <i data-lucide="arrow-right" class="icon-sm"></i>
-        </a>
+<div class="workflow-grid">
+    <a href="/upload" class="workflow-tile">
+        <div class="workflow-tile-header">
+            <div class="workflow-tile-icon" style="background: #eff6ff; color: #2563eb;">
+                <i data-lucide="scan-line" style="width: 20px; height: 20px;"></i>
+            </div>
+            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
+        </div>
+        <div>
+            <div class="workflow-tile-title">Upload Memo</div>
+            <p class="workflow-tile-desc">AI OCR handwritten memo extraction & AutoBiz auto-format</p>
+        </div>
+    </a>
+
+    <a href="/entries" class="workflow-tile">
+        <div class="workflow-tile-header">
+            <div class="workflow-tile-icon" style="background: #f0fdf4; color: #16a34a;">
+                <i data-lucide="compass" style="width: 20px; height: 20px;"></i>
+            </div>
+            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
+        </div>
+        <div>
+            <div class="workflow-tile-title">Sales Explorer</div>
+            <p class="workflow-tile-desc">Infinite scroll registry with 4x2 multi-filter & Excel export</p>
+        </div>
+    </a>
+
+    <a href="/reports/daily" class="workflow-tile">
+        <div class="workflow-tile-header">
+            <div class="workflow-tile-icon" style="background: #fefce8; color: #ca8a04;">
+                <i data-lucide="file-spreadsheet" style="width: 20px; height: 20px;"></i>
+            </div>
+            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
+        </div>
+        <div>
+            <div class="workflow-tile-title">Daily Report</div>
+            <p class="workflow-tile-desc">Official daily dispatch sheet, category sums & print view</p>
+        </div>
+    </a>
+
+    <a href="/reports/monthly" class="workflow-tile">
+        <div class="workflow-tile-header">
+            <div class="workflow-tile-icon" style="background: #f5f3ff; color: #7c3aed;">
+                <i data-lucide="bar-chart-3" style="width: 20px; height: 20px;"></i>
+            </div>
+            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
+        </div>
+        <div>
+            <div class="workflow-tile-title">Category Summary</div>
+            <p class="workflow-tile-desc">Monthly brick grades, production rates & billing trends</p>
+        </div>
+    </a>
+
+    <a href="/reports/ledger" class="workflow-tile">
+        <div class="workflow-tile-header">
+            <div class="workflow-tile-icon" style="background: #fff1f2; color: #e11d48;">
+                <i data-lucide="book-open" style="width: 20px; height: 20px;"></i>
+            </div>
+            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
+        </div>
+        <div>
+            <div class="workflow-tile-title">Party Ledgers</div>
+            <p class="workflow-tile-desc">Party balances, payments, advances & challan histories</p>
+        </div>
+    </a>
+</div>
+
+<!-- 2-Column Split Operations Grid -->
+<div class="dashboard-split-grid">
+    <!-- Left Column: Recent Dispatches -->
+    <div class="card" style="margin-bottom: 0;">
+        <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 8px;">
+                <i data-lucide="clock" class="icon text-primary"></i>
+                <h2 style="font-size: 15px; margin: 0;">Recent Dispatches</h2>
+                <span class="badge badge-blue">Last {{ recent_entries|length }} Records</span>
+            </div>
+            <a href="/entries" class="btn btn-ghost btn-sm">
+                <span>View In Explorer</span>
+                <i data-lucide="arrow-right" class="icon-sm"></i>
+            </a>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            {% if recent_entries %}
+            <div class="table-wrapper" style="border: none; border-radius: 0;">
+                <table class="dense-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Customer</th>
+                            <th>Challan</th>
+                            <th>Brick Type</th>
+                            <th class="text-right">Qty</th>
+                            <th class="text-right">Total (৳)</th>
+                            <th>Payment</th>
+                            <th style="text-align: center;">AutoBiz ERP</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in recent_entries %}
+                        <tr>
+                            <td class="font-mono text-xs" style="white-space: nowrap;">{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                            <td>
+                                <a href="/reports/ledger?customer={{ entry.customer_name }}" style="color: inherit; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center;" title="View Ledger for {{ entry.customer_name }}">
+                                    <span class="party-avatar">{{ entry.customer_name[:2]|upper }}</span>
+                                    <span>{{ entry.customer_name }}</span>
+                                </a>
+                            </td>
+                            <td class="font-mono text-xs text-muted">{{ entry.challan_no or '—' }}</td>
+                            <td><span class="badge badge-blue" style="font-size: 11px;">{{ entry.brick_type }}</span></td>
+                            <td class="text-right num font-mono" style="font-weight: 600;">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                            <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                            <td>
+                                {% if entry.payment_type == 'CASH' %}
+                                    <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                                {% elif entry.payment_type == 'ADVANCE' %}
+                                    <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                {% else %}
+                                    <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
+                                {% endif %}
+                            </td>
+                            <td style="text-align: center;">
+                                {% if entry.synced_to_erp %}
+                                    <span class="badge badge-synced">
+                                        <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
+                                        <span>Synced</span>
+                                    </span>
+                                {% else %}
+                                    <span class="badge badge-pending">
+                                        <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
+                                        <span>Pending</span>
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: 48px 20px;">
+                <div class="empty-icon-box">
+                    <i data-lucide="inbox" class="icon-lg"></i>
+                </div>
+                <h3>No Dispatches Recorded Yet</h3>
+                <p>Upload a handwritten memo or record a sale to see real-time transactions here.</p>
+                <a href="/upload" class="btn btn-primary mt-4">
+                    <i data-lucide="scan-line" class="icon"></i>
+                    <span>Upload First Memo</span>
+                </a>
+            </div>
+            {% endif %}
+        </div>
     </div>
-    <div class="card-body" style="padding: 0;">
-        {% if recent_entries %}
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Customer</th>
-                        <th>Challan</th>
-                        <th>Brick Type</th>
-                        <th class="text-right">Quantity</th>
-                        <th class="text-right">Amount</th>
-                        <th>Payment</th>
-                        <th>ERP Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for entry in recent_entries %}
-                    <tr>
-                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%Y') }}</td>
-                        <td><strong>{{ entry.customer_name }}</strong></td>
-                        <td class="font-mono text-sm text-muted">{{ entry.challan_no or '—' }}</td>
-                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
-                        <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
-                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
-                        <td>
-                            {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-green"><span class="badge-dot"></span>Cash</span>
-                            {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-amber"><span class="badge-dot"></span>Advance</span>
-                            {% else %}
-                                <span class="badge badge-red"><span class="badge-dot"></span>K-1</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            {% if entry.synced_to_erp %}
-                                <span class="badge badge-green"><span class="badge-dot"></span>Synced</span>
-                            {% else %}
-                                <span class="badge badge-gray"><span class="badge-dot"></span>Pending</span>
-                            {% endif %}
-                        </td>
-                    </tr>
+
+    <!-- Right Column: Operational Distribution & Mix -->
+    <div style="display: flex; flex-direction: column; gap: 20px;">
+        <!-- Brick Grade Mix -->
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="layers" class="icon text-primary"></i>
+                    <h2 style="font-size: 15px; margin: 0;">Top Brick Grades</h2>
+                </div>
+                <a href="/reports/monthly" class="text-xs text-muted" style="text-decoration: none;">View All</a>
+            </div>
+            <div class="card-body">
+                {% if brick_stats %}
+                    {% for bs in brick_stats %}
+                    <div class="distribution-item">
+                        <div class="distribution-meta">
+                            <span style="color: #334155;">{{ bs.type }}</span>
+                            <span class="font-mono text-muted">{{ "{:,.0f}".format(bs.quantity) }} PIS ({{ bs.percentage }}%)</span>
+                        </div>
+                        <div class="distribution-track">
+                            <div class="distribution-fill" style="width: {{ bs.percentage }}%; background: {% if loop.index == 1 %}#2563eb{% elif loop.index == 2 %}#0284c7{% elif loop.index == 3 %}#d97706{% else %}#64748b{% endif %};"></div>
+                        </div>
+                    </div>
                     {% endfor %}
-                </tbody>
-            </table>
-        </div>
-        {% else %}
-        <div class="empty-state">
-            <div class="empty-icon-box">
-                <i data-lucide="inbox" class="icon-lg"></i>
+                {% else %}
+                    <p class="text-xs text-muted">No category data recorded yet.</p>
+                {% endif %}
             </div>
-            <h3>No entries found</h3>
-            <p>Upload handwritten memos to populate reports and real-time ledger accounting.</p>
-            <a href="/upload" class="btn btn-primary mt-4">
-                <i data-lucide="scan-line" class="icon"></i>
-                <span>Upload First Memo</span>
+        </div>
+
+        <!-- Payment Method Distribution -->
+        <div class="card" style="margin-bottom: 0;">
+            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <i data-lucide="credit-card" class="icon text-primary"></i>
+                    <h2 style="font-size: 15px; margin: 0;">Payment Split</h2>
+                </div>
+                <span class="text-xs text-muted">All-Time</span>
+            </div>
+            <div class="card-body">
+                {% if payment_stats %}
+                    {% for ps in payment_stats %}
+                    <div class="distribution-item">
+                        <div class="distribution-meta">
+                            <span style="display: flex; align-items: center; gap: 6px;">
+                                {% if ps.type == 'CASH' %}
+                                    <span class="badge-dot" style="background: #10b981;"></span> Cash
+                                {% elif ps.type == 'ADVANCE' %}
+                                    <span class="badge-dot" style="background: #f59e0b;"></span> Advance
+                                {% else %}
+                                    <span class="badge-dot" style="background: #ef4444;"></span> K-1 Credit
+                                {% endif %}
+                            </span>
+                            <span class="font-mono" style="font-weight: 700; color: var(--text);">৳{{ "{:,.0f}".format(ps.amount) }} ({{ ps.percentage }}%)</span>
+                        </div>
+                        <div class="distribution-track">
+                            <div class="distribution-fill" style="width: {{ ps.percentage }}%; background: {% if ps.type == 'CASH' %}#10b981{% elif ps.type == 'ADVANCE' %}#f59e0b{% else %}#ef4444{% endif %};"></div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p class="text-xs text-muted">No payment data recorded yet.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Pending OCR Batches Alert (if any) -->
+        {% if pending_batches and pending_batches > 0 %}
+        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <i data-lucide="alert-circle" style="color: #d97706; width: 18px; height: 18px; flex-shrink: 0;"></i>
+                <div style="font-size: 13px; color: #92400e;">
+                    <strong>{{ pending_batches }} Pending Memo Batch{{ 'es' if pending_batches > 1 else '' }}</strong> waiting for review.
+                </div>
+            </div>
+            <a href="/upload" class="btn btn-outline btn-xs" style="background: #ffffff; border-color: #fcd34d; color: #b45309;">
+                Review
             </a>
         </div>
         {% endif %}

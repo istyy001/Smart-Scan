@@ -91,29 +91,78 @@ async def dashboard(request: Request, db: Session = Depends(get_db)):
 
     today = date.today()
 
-    # Optimized single aggregate query for today's metrics
-    from sqlalchemy import func
-    today_count, today_amount, today_quantity = db.query(
+    # Optimized operational aggregates for executive dashboard
+    from sqlalchemy import func, case
+
+    # 1. Today's metrics
+    today_res = db.query(
         func.count(SalesEntry.id),
         func.coalesce(func.sum(SalesEntry.total_amount), 0.0),
         func.coalesce(func.sum(SalesEntry.quantity), 0.0)
     ).filter(SalesEntry.date == today).first()
 
-    # Pending batches
+    today_count = today_res[0] if today_res else 0
+    today_amount = float(today_res[1]) if today_res else 0.0
+    today_quantity = float(today_res[2]) if today_res else 0.0
+    today_avg_rate = (today_amount / today_quantity) if today_quantity > 0 else 0.0
+
+    # 2. Cumulative all-time totals & ERP sync count (Postgres & SQLite compatible)
+    all_stats = db.query(
+        func.count(SalesEntry.id).label("total_entries"),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0.0).label("total_amount"),
+        func.coalesce(func.sum(SalesEntry.quantity), 0.0).label("total_quantity"),
+        func.coalesce(func.sum(case((SalesEntry.synced_to_erp == True, 1), else_=0)), 0).label("synced_count")
+    ).first()
+
+    total_entries = all_stats.total_entries if all_stats else 0
+    total_amount = float(all_stats.total_amount) if all_stats else 0.0
+    total_quantity = float(all_stats.total_quantity) if all_stats else 0.0
+    synced_count = int(all_stats.synced_count) if all_stats else 0
+    sync_percentage = round((synced_count / total_entries * 100)) if total_entries > 0 else 0
+
+    # 3. Payment method distribution (All-time breakdown)
+    payment_raw = db.query(
+        SalesEntry.payment_type,
+        func.count(SalesEntry.id).label("count"),
+        func.coalesce(func.sum(SalesEntry.total_amount), 0.0).label("amount")
+    ).group_by(SalesEntry.payment_type).all()
+
+    payment_stats = []
+    for row in payment_raw:
+        amt = float(row.amount)
+        pct = round((amt / total_amount * 100)) if total_amount > 0 else 0
+        payment_stats.append({
+            "type": row.payment_type,
+            "count": row.count,
+            "amount": amt,
+            "percentage": pct
+        })
+
+    # 4. Top brick grades by quantity
+    brick_raw = db.query(
+        SalesEntry.brick_type,
+        func.coalesce(func.sum(SalesEntry.quantity), 0.0).label("quantity")
+    ).group_by(SalesEntry.brick_type).order_by(func.sum(SalesEntry.quantity).desc()).limit(4).all()
+
+    brick_stats = []
+    for row in brick_raw:
+        qty = float(row.quantity)
+        pct = round((qty / total_quantity * 100)) if total_quantity > 0 else 0
+        brick_stats.append({
+            "type": row.brick_type,
+            "quantity": qty,
+            "percentage": pct
+        })
+
+    # 5. Pending batches
     pending_batches = db.query(UploadBatch).filter(
         UploadBatch.status == "PENDING"
     ).count()
 
-    # Recent entries (last 10 - indexed by created_at)
+    # 6. Recent entries (last 10 - indexed by created_at)
     recent_entries = db.query(SalesEntry).order_by(
         SalesEntry.created_at.desc()
     ).limit(10).all()
-
-    # Single aggregate query for total all-time stats
-    total_entries, total_amount = db.query(
-        func.count(SalesEntry.id),
-        func.coalesce(func.sum(SalesEntry.total_amount), 0.0)
-    ).first()
 
     return templates.TemplateResponse("dashboard.html", {
         "request": request,
@@ -122,10 +171,16 @@ async def dashboard(request: Request, db: Session = Depends(get_db)):
         "today_count": today_count,
         "today_amount": today_amount,
         "today_quantity": today_quantity,
+        "today_avg_rate": today_avg_rate,
         "pending_batches": pending_batches,
         "recent_entries": recent_entries,
         "total_entries": total_entries,
         "total_amount": total_amount,
+        "total_quantity": total_quantity,
+        "synced_count": synced_count,
+        "sync_percentage": sync_percentage,
+        "payment_stats": payment_stats,
+        "brick_stats": brick_stats,
     })
 
 
