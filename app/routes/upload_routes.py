@@ -35,6 +35,7 @@ async def upload_page(request: Request, db: Session = Depends(get_db)):
 async def process_upload(
     request: Request,
     file: UploadFile = File(...),
+    rotation: int = Form(0),
     db: Session = Depends(get_db)
 ):
     """Process an uploaded memo image with AI OCR."""
@@ -65,9 +66,9 @@ async def process_upload(
     with open(filepath, "wb") as f:
         f.write(contents)
 
-    # Run OCR
+    # Run OCR with rotation angle handling
     try:
-        ocr_result = await extract_memo_data(filepath)
+        ocr_result = await extract_memo_data(filepath, rotation=rotation)
     except Exception as e:
         return JSONResponse({
             "error": f"OCR processing failed: {str(e)}",

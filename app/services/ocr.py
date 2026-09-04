@@ -71,10 +71,11 @@ Return ONLY valid JSON in this exact format (no markdown, no explanation):
 }"""
 
 
-def optimize_image_for_ocr(image_path: str, max_dimension: int = 2048) -> tuple[str, str]:
+def optimize_image_for_ocr(image_path: str, rotation: int = 0, max_dimension: int = 2048) -> tuple[str, str]:
     """
     Compress & normalize image before sending to OpenRouter Vision API.
     - Resolves EXIF auto-rotation (ensuring handwritten memos aren't rotated sideways).
+    - Applies explicit manual rotation angle (90, 180, 270 clockwise) if provided.
     - Downscales large camera photos (e.g. 12MP/4K) to max 2048px on the longest side.
     - Re-encodes to high-quality JPEG (quality=85).
     - Reduces payload transfer size by up to 80-90%, cutting network transit time significantly.
@@ -85,6 +86,10 @@ def optimize_image_for_ocr(image_path: str, max_dimension: int = 2048) -> tuple[
             # Auto-rotate based on EXIF tag
             transposed = ImageOps.exif_transpose(img)
             img = transposed if transposed is not None else img
+
+            # Apply explicit rotation (clockwise degrees) if requested
+            if rotation in (90, 180, 270):
+                img = img.rotate(-rotation, expand=True)
 
             # Ensure proper color mode
             if img.mode not in ("RGB", "L"):
@@ -110,13 +115,13 @@ def optimize_image_for_ocr(image_path: str, max_dimension: int = 2048) -> tuple[
         return base64.b64encode(image_bytes).decode("utf-8"), mime_map.get(ext, "image/jpeg")
 
 
-async def extract_memo_data(image_path: str) -> dict:
+async def extract_memo_data(image_path: str, rotation: int = 0) -> dict:
     """
     Send a memo image to OpenRouter API for OCR extraction.
     Returns structured JSON with date and entries.
     """
-    # Pre-process & compress image (auto-orient + downscale large camera photos)
-    base64_image, mime_type = optimize_image_for_ocr(image_path)
+    # Pre-process, orient & compress image (auto-orient + downscale large camera photos)
+    base64_image, mime_type = optimize_image_for_ocr(image_path, rotation=rotation)
 
     # Build the API request
     headers = {

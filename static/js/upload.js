@@ -34,6 +34,8 @@ fileInput.addEventListener('change', (e) => {
     if (e.target.files.length > 0) handleFileSelect(e.target.files[0]);
 });
 
+let currentRotation = 0; // 0, 90, 180, 270 degrees
+
 function handleFileSelect(file) {
     // Validate
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
@@ -47,15 +49,112 @@ function handleFileSelect(file) {
     }
 
     selectedFile = file;
+    currentRotation = 0;
+    updateRotationUI();
 
     // Show preview
     const reader = new FileReader();
     reader.onload = (e) => {
-        document.getElementById('previewImg').src = e.target.result;
+        const previewImg = document.getElementById('previewImg');
+        previewImg.src = e.target.result;
+        previewImg.style.transform = 'rotate(0deg)';
         document.getElementById('imagePreview').classList.remove('hidden');
         uploadZone.classList.add('hidden');
+
+        // Check dimensions once loaded to detect landscape images
+        const tempImg = new Image();
+        tempImg.onload = () => {
+            const notice = document.getElementById('orientationNotice');
+            if (notice) {
+                if (tempImg.naturalWidth > tempImg.naturalHeight * 1.1) {
+                    notice.classList.remove('hidden');
+                } else {
+                    notice.classList.add('hidden');
+                }
+            }
+            if (window.lucide) window.lucide.createIcons();
+        };
+        tempImg.src = e.target.result;
+
+        if (window.lucide) window.lucide.createIcons();
     };
     reader.readAsDataURL(file);
+}
+
+function rotatePreview(degrees) {
+    currentRotation = (currentRotation + degrees) % 360;
+    if (currentRotation < 0) currentRotation += 360;
+    updateRotationUI();
+}
+
+function resetRotation() {
+    currentRotation = 0;
+    updateRotationUI();
+}
+
+function updateRotationUI() {
+    const previewImg = document.getElementById('previewImg');
+    if (previewImg) {
+        previewImg.style.transform = `rotate(${currentRotation}deg)`;
+    }
+    const badge = document.getElementById('rotationBadge');
+    if (badge) {
+        badge.innerText = `${currentRotation}° ${currentRotation === 0 ? '(Upright)' : ''}`;
+        badge.className = currentRotation === 0 ? 'badge badge-gray' : 'badge badge-blue';
+    }
+    const resetBtn = document.getElementById('resetRotateBtn');
+    if (resetBtn) {
+        resetBtn.style.display = currentRotation === 0 ? 'none' : 'inline-flex';
+    }
+    const notice = document.getElementById('orientationNotice');
+    if (notice && (currentRotation === 90 || currentRotation === 270)) {
+        notice.classList.add('hidden');
+    }
+}
+
+/**
+ * Physically rotate and re-encode the image via HTML5 Canvas before uploading.
+ * Ensures the vision OCR model receives an upright, vertical image.
+ */
+async function getReEncodedFile() {
+    if (!selectedFile || currentRotation === 0) {
+        return selectedFile;
+    }
+
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const rad = (currentRotation * Math.PI) / 180;
+            const isSideways = currentRotation === 90 || currentRotation === 270;
+
+            canvas.width = isSideways ? img.naturalHeight : img.naturalWidth;
+            canvas.height = isSideways ? img.naturalWidth : img.naturalHeight;
+
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(rad);
+            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+
+            canvas.toBlob(
+                (blob) => {
+                    if (blob) {
+                        const rotatedFile = new File([blob], selectedFile.name, {
+                            type: 'image/jpeg',
+                            lastModified: Date.now(),
+                        });
+                        resolve(rotatedFile);
+                    } else {
+                        resolve(selectedFile);
+                    }
+                },
+                'image/jpeg',
+                0.92
+            );
+        };
+        img.src = document.getElementById('previewImg').src;
+    });
 }
 
 // ==================== Process Image ====================
@@ -66,10 +165,13 @@ async function processImage() {
     // Show processing overlay
     document.getElementById('processingOverlay').classList.add('active');
 
-    const formData = new FormData();
-    formData.append('file', selectedFile);
-
     try {
+        // Automatically re-encode rotated canvas so all text is perfectly vertical
+        const fileToSend = await getReEncodedFile();
+        const formData = new FormData();
+        formData.append('file', fileToSend);
+        formData.append('rotation', currentRotation);
+
         const response = await fetch('/upload/process', {
             method: 'POST',
             body: formData,
@@ -314,6 +416,8 @@ async function commitEntries() {
 
 function resetUpload() {
     selectedFile = null;
+    currentRotation = 0;
+    updateRotationUI();
     currentBatchId = null;
     entriesData = [];
     fileInput.value = '';
@@ -322,6 +426,8 @@ function resetUpload() {
     document.getElementById('step-upload').classList.remove('hidden');
     document.getElementById('step-review').classList.add('hidden');
     document.getElementById('step-success').classList.add('hidden');
+    const notice = document.getElementById('orientationNotice');
+    if (notice) notice.classList.add('hidden');
 }
 
 function esc(str) {
