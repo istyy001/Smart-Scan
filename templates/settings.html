@@ -152,7 +152,9 @@
 <div class="card mb-6" id="recharge">
     <div class="card-header">
         <h2>
-            <i data-lucide="credit-card" class="icon text-primary"></i>
+            <span style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 8px; display: inline-flex; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); margin-right: 4px;">
+                <img src="/static/img/bkash-logo.png" alt="bKash" style="height: 18px; width: auto; display: block;">
+            </span>
             <span>Recharge Credits via bKash</span>
         </h2>
         <div class="badge badge-success" style="font-size: 13px; padding: 4px 10px;">
@@ -162,7 +164,12 @@
     <div class="card-body">
         <!-- bKash Banner -->
         <div class="bkash-banner">
-            <span class="bkash-badge">Official Payment Method</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 12px;">
+                <div style="background: #ffffff; padding: 6px 14px; border-radius: 8px; display: inline-flex; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.12);">
+                    <img src="/static/img/bkash-logo.png" alt="bKash" style="height: 26px; width: auto; display: block;">
+                </div>
+                <span class="bkash-badge" style="margin-bottom: 0;">Official Payment Method</span>
+            </div>
             <h3 style="font-size: 20px; font-weight: 700; margin: 0 0 6px 0;">Personal bKash Send Money</h3>
             <p style="margin: 0; font-size: 13px;">1 Memo Image Extraction = 1 Credit &bull; Send recharge amount via bKash</p>
             
@@ -336,7 +343,9 @@
 <div class="card mb-6">
     <div class="card-header">
         <h2>
-            <i data-lucide="clock" class="icon text-primary"></i>
+            <span style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 3px 8px; display: inline-flex; align-items: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05); margin-right: 4px;">
+                <img src="/static/img/bkash-logo.png" alt="bKash" style="height: 18px; width: auto; display: block;">
+            </span>
             <span>Pending bKash Top-Up Requests</span>
         </h2>
         {% if pending_requests|length > 0 %}
