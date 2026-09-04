@@ -74,31 +74,6 @@
     display: block;
     margin-bottom: 2px;
 }
-.status-pill {
-    padding: 3px 8px;
-    border-radius: 12px;
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-}
-.status-pending {
-    background: #fef3c7;
-    color: #92400e;
-    border: 1px solid #fde68a;
-}
-.status-approved {
-    background: #dcfce7;
-    color: #166534;
-    border: 1px solid #bbf7d0;
-}
-.status-rejected {
-    background: #fee2e2;
-    color: #991b1b;
-    border: 1px solid #fecaca;
-}
 .action-btn-group {
     display: inline-flex;
     gap: 6px;
@@ -286,11 +261,11 @@
                         </td>
                         <td>
                             {% if req.status == 'APPROVED' %}
-                            <span class="status-pill status-approved"><i data-lucide="check" style="width: 12px; height: 12px;"></i> Approved</span>
+                            <span class="badge badge-success"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Approved</span></span>
                             {% elif req.status == 'REJECTED' %}
-                            <span class="status-pill status-rejected"><i data-lucide="x" style="width: 12px; height: 12px;"></i> Rejected</span>
+                            <span class="badge badge-error"><i data-lucide="x-circle" style="width: 12px; height: 12px;"></i><span>Rejected</span></span>
                             {% else %}
-                            <span class="status-pill status-pending"><i data-lucide="clock" style="width: 12px; height: 12px;"></i> Pending</span>
+                            <span class="badge badge-warning"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>
                             {% endif %}
                         </td>
                     </tr>

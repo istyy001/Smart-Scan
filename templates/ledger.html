@@ -19,19 +19,28 @@
 {% block content %}
 <!-- Filters -->
 <div class="filter-bar">
-    <form method="get" action="/reports/ledger" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-        <label class="form-label" style="margin: 0; font-weight: 600;">Customer:</label>
-        <select name="customer" class="form-select" style="width: 260px;" onchange="this.form.submit()">
+    <form method="get" action="/reports/ledger">
+        <label class="filter-label">
+            <i data-lucide="user" class="icon-sm text-primary"></i>
+            <span>Customer</span>
+        </label>
+        <select name="customer" class="form-select" style="min-width: 240px;" onchange="this.form.submit()">
             <option value="">— Select Party / Customer —</option>
             {% for c in customers %}
             <option value="{{ c.name }}" {% if c.name == selected_customer %}selected{% endif %}>{{ c.name }}</option>
             {% endfor %}
         </select>
 
-        <label class="form-label" style="margin: 0; font-weight: 600;">From:</label>
+        <label class="filter-label" style="margin-left: 4px;">
+            <i data-lucide="calendar" class="icon-sm text-primary"></i>
+            <span>From</span>
+        </label>
         <input type="date" name="start_date" class="form-input" value="{{ start_date }}" style="width: auto;">
 
-        <label class="form-label" style="margin: 0; font-weight: 600;">To:</label>
+        <label class="filter-label" style="margin-left: 4px;">
+            <i data-lucide="calendar" class="icon-sm text-primary"></i>
+            <span>To</span>
+        </label>
         <input type="date" name="end_date" class="form-input" value="{{ end_date }}" style="width: auto;">
 
         <button type="submit" class="btn btn-primary btn-sm">
@@ -39,6 +48,14 @@
             <span>Filter</span>
         </button>
     </form>
+    {% if selected_customer %}
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <span class="badge badge-blue">
+            <i data-lucide="user-check" style="width: 12px; height: 12px;"></i>
+            <span>{{ selected_customer }}</span>
+        </span>
+    </div>
+    {% endif %}
 </div>
 
 {% if selected_customer %}
@@ -112,11 +129,11 @@
                         <td class="text-right num">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
                         <td>
                             {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-green"><span class="badge-dot"></span>Cash</span>
+                                <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-amber"><span class="badge-dot"></span>Advance</span>
+                                <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
                             {% else %}
-                                <span class="badge badge-red"><span class="badge-dot"></span>K-1</span>
+                                <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
                             {% endif %}
                         </td>
                         <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry._running_balance) }}</strong></td>

@@ -208,18 +208,18 @@
                 <div class="header-actions" style="display: flex; align-items: center; gap: 12px;">
                     {% if user %}
                         {% if user.role == 'admin' %}
-                            <div class="badge" style="background: rgba(99, 102, 241, 0.12); color: #4338ca; border: 1px solid rgba(99, 102, 241, 0.3); font-weight: 600; padding: 5px 12px; border-radius: 20px; font-size: 12px; display: inline-flex; align-items: center; gap: 6px;">
-                                <i data-lucide="shield" style="width: 14px; height: 14px;"></i>
+                            <div class="badge badge-primary" style="padding: 5px 12px; font-size: 12px;">
+                                <i data-lucide="shield" style="width: 13px; height: 13px;"></i>
                                 <span>Admin (Unlimited)</span>
                             </div>
                         {% else %}
                             <div style="display: inline-flex; align-items: center; gap: 8px;">
-                                <div class="badge {% if user.credits > 0 %}badge-success{% else %}badge-error{% endif %}" id="headerCreditsBadge" style="font-weight: 600; padding: 5px 12px; border-radius: 20px; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;">
-                                    <i data-lucide="coins" style="width: 14px; height: 14px;"></i>
+                                <div class="badge {% if user.credits > 0 %}badge-success{% else %}badge-error{% endif %}" id="headerCreditsBadge" style="padding: 5px 12px; font-size: 12px;">
+                                    <i data-lucide="coins" style="width: 13px; height: 13px;"></i>
                                     <span>Credits: <strong id="headerCreditsCount">{{ user.credits }}</strong></span>
                                 </div>
-                                <a href="/settings#recharge" class="btn btn-primary btn-sm" style="padding: 4px 10px; font-size: 12px; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px;">
-                                    <i data-lucide="plus-circle" style="width: 13px; height: 13px;"></i>
+                                <a href="/settings#recharge" class="btn btn-primary btn-sm">
+                                    <i data-lucide="plus-circle" class="icon-sm"></i>
                                     <span>Recharge</span>
                                 </a>
                             </div>

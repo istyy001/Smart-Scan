@@ -17,17 +17,20 @@
 {% block content %}
 <!-- Filters & Highlights -->
 <div class="filter-bar">
-    <form method="get" action="/reports/daily" style="display: flex; gap: 10px; align-items: center;">
-        <label class="form-label" style="margin: 0; font-weight: 600;">Report Date:</label>
+    <form method="get" action="/reports/daily">
+        <label class="filter-label">
+            <i data-lucide="calendar" class="icon-sm text-primary"></i>
+            <span>Report Date</span>
+        </label>
         <input type="date" name="report_date" class="form-input" value="{{ report_date.isoformat() }}" onchange="this.form.submit()">
     </form>
-    <div style="margin-left: auto; display: flex; gap: 10px; align-items: center;">
+    <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
         <span class="badge badge-blue">
-            <span class="badge-dot"></span>
+            <i data-lucide="package-check" style="width: 12px; height: 12px;"></i>
             <span>{{ entries|length }} Dispatches</span>
         </span>
         <span class="badge badge-green">
-            <span class="badge-dot"></span>
+            <i data-lucide="banknote" style="width: 12px; height: 12px;"></i>
             <span>৳{{ "{:,.0f}".format(total_amount) }} Total</span>
         </span>
     </div>
@@ -75,18 +78,18 @@
                         <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
                         <td>
                             {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-green"><span class="badge-dot"></span>Cash</span>
+                                <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-amber"><span class="badge-dot"></span>Advance</span>
+                                <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
                             {% else %}
-                                <span class="badge badge-red"><span class="badge-dot"></span>K-1</span>
+                                <span class="badge badge-k1"><span class="badge-dot"></span>K-1</span>
                             {% endif %}
                         </td>
                         <td>
                             {% if entry.synced_to_erp %}
-                                <span class="badge badge-green"><span class="badge-dot"></span>Synced</span>
+                                <span class="badge badge-synced"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span></span>
                             {% else %}
-                                <span class="badge badge-gray"><span class="badge-dot"></span>Pending</span>
+                                <span class="badge badge-pending"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>
                             {% endif %}
                         </td>
                     </tr>
