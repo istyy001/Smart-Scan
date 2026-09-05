@@ -36,6 +36,7 @@ fileInput.addEventListener('change', (e) => {
 });
 
 let currentRotation = 0; // 0, 90, 180, 270 degrees
+let currentSourceImage = null;
 
 function handleFileSelect(file) {
     // Validate
@@ -51,33 +52,24 @@ function handleFileSelect(file) {
 
     selectedFile = file;
     currentRotation = 0;
-    updateRotationUI();
 
-    // Show preview
+    // Show preview using HTML5 Canvas for true proportional scaling and centering
     const reader = new FileReader();
     reader.onload = (e) => {
-        const previewImg = document.getElementById('previewImg');
-        previewImg.src = e.target.result;
-        previewImg.style.transform = 'rotate(0deg)';
-        document.getElementById('imagePreview').classList.remove('hidden');
-        uploadZone.classList.add('hidden');
+        currentSourceImage = new Image();
+        currentSourceImage.onload = () => {
+            document.getElementById('imagePreview').classList.remove('hidden');
+            uploadZone.classList.add('hidden');
 
-        // Check dimensions once loaded to detect landscape images
-        const tempImg = new Image();
-        tempImg.onload = () => {
-            const notice = document.getElementById('orientationNotice');
-            if (notice) {
-                if (tempImg.naturalWidth > tempImg.naturalHeight * 1.1) {
-                    notice.classList.remove('hidden');
-                } else {
-                    notice.classList.add('hidden');
-                }
-            }
+            renderRotatedPreview();
+            updateRotationUI();
+
+            const nameEl = document.getElementById('previewFileName');
+            if (nameEl) nameEl.textContent = file.name;
+
             if (window.lucide) window.lucide.createIcons();
         };
-        tempImg.src = e.target.result;
-
-        if (window.lucide) window.lucide.createIcons();
+        currentSourceImage.src = e.target.result;
     };
     reader.readAsDataURL(file);
 }
@@ -85,31 +77,60 @@ function handleFileSelect(file) {
 function rotatePreview(degrees) {
     currentRotation = (currentRotation + degrees) % 360;
     if (currentRotation < 0) currentRotation += 360;
+    renderRotatedPreview();
     updateRotationUI();
 }
 
 function resetRotation() {
     currentRotation = 0;
+    renderRotatedPreview();
     updateRotationUI();
 }
 
-function updateRotationUI() {
-    const previewImg = document.getElementById('previewImg');
-    if (previewImg) {
-        previewImg.style.transform = `rotate(${currentRotation}deg)`;
+function renderRotatedPreview() {
+    if (!currentSourceImage) return;
+    const canvas = document.getElementById('previewCanvas');
+    if (!canvas) return;
+
+    const isSideways = currentRotation === 90 || currentRotation === 270;
+    const srcW = currentSourceImage.naturalWidth;
+    const srcH = currentSourceImage.naturalHeight;
+
+    const targetW = isSideways ? srcH : srcW;
+    const targetH = isSideways ? srcW : srcH;
+
+    canvas.width = targetW;
+    canvas.height = targetH;
+
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.clearRect(0, 0, targetW, targetH);
+
+    ctx.save();
+    ctx.translate(targetW / 2, targetH / 2);
+    ctx.rotate((currentRotation * Math.PI) / 180);
+    ctx.drawImage(currentSourceImage, -srcW / 2, -srcH / 2);
+    ctx.restore();
+
+    // Update metadata badge
+    const dimsEl = document.getElementById('previewDimensions');
+    if (dimsEl) {
+        dimsEl.textContent = `${targetW} × ${targetH} px`;
     }
+}
+
+function updateRotationUI() {
     const badge = document.getElementById('rotationBadge');
     if (badge) {
-        badge.innerText = `${currentRotation}° ${currentRotation === 0 ? '(Upright)' : ''}`;
-        badge.className = currentRotation === 0 ? 'badge badge-gray' : 'badge badge-blue';
+        const isUpright = currentRotation === 0;
+        const orientationLabel = isUpright ? '0° Upright' : (currentRotation === 180 ? '180° Inverted' : `${currentRotation}° Landscape`);
+        badge.innerText = orientationLabel;
+        badge.className = isUpright ? 'badge badge-success' : 'badge badge-blue';
     }
     const resetBtn = document.getElementById('resetRotateBtn');
     if (resetBtn) {
         resetBtn.style.display = currentRotation === 0 ? 'none' : 'inline-flex';
-    }
-    const notice = document.getElementById('orientationNotice');
-    if (notice && (currentRotation === 90 || currentRotation === 270)) {
-        notice.classList.add('hidden');
     }
 }
 
@@ -410,6 +431,7 @@ async function commitEntries() {
 
 function resetUpload() {
     selectedFile = null;
+    currentSourceImage = null;
     currentRotation = 0;
     updateRotationUI();
     currentBatchId = null;
@@ -420,8 +442,6 @@ function resetUpload() {
     document.getElementById('step-upload').classList.remove('hidden');
     document.getElementById('step-review').classList.add('hidden');
     document.getElementById('step-success').classList.add('hidden');
-    const notice = document.getElementById('orientationNotice');
-    if (notice) notice.classList.add('hidden');
 }
 
 function esc(str) {
