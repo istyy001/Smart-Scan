@@ -3,6 +3,7 @@ import json
 import io
 from pathlib import Path
 import httpx
+from typing import Union
 from PIL import Image, ImageOps
 
 from app.config import settings
@@ -79,9 +80,10 @@ Return ONLY valid JSON in this exact structure (no markdown, no code fences, no 
 }"""
 
 
-def optimize_image_for_ocr(image_path: str, rotation: int = 0, max_dimension: int = 2048) -> tuple[str, str]:
+def optimize_image_for_ocr(image_input: Union[str, bytes, io.BytesIO], rotation: int = 0, max_dimension: int = 2048) -> tuple[str, str]:
     """
     Compress & normalize image before sending to OpenRouter Vision API.
+    Supports in-memory bytes, BytesIO, or filesystem path (str).
     - Resolves EXIF auto-rotation (ensuring handwritten memos aren't rotated sideways).
     - Applies explicit manual rotation angle (90, 180, 270 clockwise) if provided.
     - Downscales large camera photos (e.g. 12MP/4K) to max 2048px on the longest side.
@@ -89,8 +91,15 @@ def optimize_image_for_ocr(image_path: str, rotation: int = 0, max_dimension: in
     - Reduces payload transfer size by up to 80-90%, cutting network transit time significantly.
     Returns (base64_data_string, mime_type).
     """
+    if isinstance(image_input, bytes):
+        stream = io.BytesIO(image_input)
+    elif isinstance(image_input, io.BytesIO):
+        stream = image_input
+    else:
+        stream = str(image_input)
+
     try:
-        with Image.open(image_path) as img:
+        with Image.open(stream) as img:
             # Auto-rotate based on EXIF tag
             transposed = ImageOps.exif_transpose(img)
             img = transposed if transposed is not None else img
@@ -116,21 +125,24 @@ def optimize_image_for_ocr(image_path: str, rotation: int = 0, max_dimension: in
             compressed_bytes = buffer.getvalue()
             return base64.b64encode(compressed_bytes).decode("utf-8"), "image/jpeg"
     except Exception:
+        if isinstance(image_input, bytes):
+            return base64.b64encode(image_input).decode("utf-8"), "image/jpeg"
         # Fallback to direct raw bytes if Pillow cannot process
-        image_bytes = Path(image_path).read_bytes()
-        ext = Path(image_path).suffix.lower()
+        image_bytes = Path(image_input).read_bytes()
+        ext = Path(image_input).suffix.lower()
         mime_map = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
         return base64.b64encode(image_bytes).decode("utf-8"), mime_map.get(ext, "image/jpeg")
 
 
-async def extract_memo_data(image_path: str, rotation: int = 0, known_customers: list = None) -> dict:
+async def extract_memo_data(image_input: Union[str, bytes, io.BytesIO], rotation: int = 0, known_customers: list = None) -> dict:
     """
     Send a memo image to OpenRouter API for OCR extraction.
+    Accepts in-memory bytes or image path.
     Returns structured JSON with date and entries.
     If known_customers is provided, injects known customer directory for phonetic/spelling alignment.
     """
-    # Pre-process, orient & compress image (auto-orient + downscale large camera photos)
-    base64_image, mime_type = optimize_image_for_ocr(image_path, rotation=rotation)
+    base64_image, mime_type = optimize_image_for_ocr(image_input, rotation=rotation)
+
 
     prompt_text = OCR_PROMPT
     if known_customers and len(known_customers) > 0:

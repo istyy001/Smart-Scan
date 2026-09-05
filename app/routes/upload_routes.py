@@ -59,19 +59,14 @@ async def process_upload(
     if ext not in allowed:
         return JSONResponse({"error": "Only JPG, PNG, or WebP images are allowed"}, status_code=400)
 
-    # Save the uploaded file
+    # Read uploaded file into memory (zero-disk storage)
     batch_id = str(uuid.uuid4())
-    filename = f"{batch_id}{ext}"
-    filepath = os.path.join(settings.UPLOAD_DIR, filename)
-
     contents = await file.read()
-    with open(filepath, "wb") as f:
-        f.write(contents)
 
-    # Run OCR with rotation angle handling & known customer directory for alignment
+    # Run OCR with rotation angle handling & known customer directory for alignment in memory
     try:
         active_customers = [c[0] for c in db.query(Customer.name).order_by(Customer.name).all() if c[0]]
-        ocr_result = await extract_memo_data(filepath, rotation=rotation, known_customers=active_customers)
+        ocr_result = await extract_memo_data(contents, rotation=rotation, known_customers=active_customers)
     except Exception as e:
         return JSONResponse({
             "error": f"OCR processing failed: {str(e)}",
@@ -95,11 +90,11 @@ async def process_upload(
     except ValueError:
         memo_date = date.today()
 
-    # Create batch record
+    # Create batch record (image_path is blank because image is processed in memory and not stored)
     batch = UploadBatch(
         id=batch_id,
         memo_date=memo_date,
-        image_path=f"/uploads/{filename}",
+        image_path="",
         status="PENDING",
         entry_count=len(ocr_result.get("entries", [])),
     )
@@ -112,10 +107,10 @@ async def process_upload(
         "date": memo_date.isoformat(),
         "count": len(ocr_result.get("entries", [])),
         "entries": ocr_result.get("entries", []),
-        "image_url": f"/uploads/{filename}",
         "remaining_credits": user.credits,
         "role": user.role,
     })
+
 
 
 @router.post("/upload/commit")
