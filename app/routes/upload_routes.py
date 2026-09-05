@@ -11,7 +11,7 @@ from app.database import get_db
 from app.auth import get_current_user
 from app.models import UploadBatch, SalesEntry, Customer
 from app.config import settings
-from app.services.ocr import extract_memo_data
+from app.services.ocr import extract_memo_data, parse_memo_date
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -83,12 +83,8 @@ async def process_upload(
     if user.role == "client":
         user.credits = max(0, user.credits - 1)
 
-    # Parse date
-    memo_date_str = ocr_result.get("date", date.today().isoformat())
-    try:
-        memo_date = datetime.strptime(memo_date_str, "%Y-%m-%d").date()
-    except ValueError:
-        memo_date = date.today()
+    # Parse date (checks 'তারিখ' from memo, defaults to date.today())
+    memo_date = parse_memo_date(ocr_result.get("date"))
 
     # Create batch record (image_path is blank because image is processed in memory and not stored)
     batch = UploadBatch(
@@ -123,12 +119,8 @@ async def commit_entries(request: Request, db: Session = Depends(get_db)):
     body = await request.json()
     batch_id = body.get("batch_id", "")
     entries_data = body.get("entries", [])
-    memo_date_str = body.get("date", date.today().isoformat())
-
-    try:
-        memo_date = datetime.strptime(memo_date_str, "%Y-%m-%d").date()
-    except ValueError:
-        memo_date = date.today()
+    # Parse date with today fallback
+    memo_date = parse_memo_date(body.get("date"))
 
     from app.services.party_service import normalize_customer_name
     saved_count = 0

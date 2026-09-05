@@ -107,10 +107,10 @@
                 </button>
             </div>
 
-            <!-- Landscape Warning Hint -->
-            <div id="orientationNotice" class="hidden" style="margin-bottom: 14px; display: inline-flex; align-items: center; gap: 6px; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;">
-                <i data-lucide="alert-circle" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
-                <span>Sideways / Landscape image detected. Rotate until memo text is vertical before extracting.</span>
+            <!-- Orientation Tip -->
+            <div style="margin-bottom: 14px; display: inline-flex; align-items: center; gap: 6px; background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500;">
+                <i data-lucide="info" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+                <span>Tip: If memo text or columns appear sideways or upside down, use Rotate Right/Left until text is upright before extracting.</span>
             </div>
 
             <div style="display: inline-block; position: relative; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); box-shadow: var(--shadow-md); background: #0f172a08; max-width: 100%; min-height: 200px;">
@@ -275,5 +275,5 @@
 {% endblock %}
 
 {% block scripts %}
-<script src="/static/js/upload.js?v=3.1"></script>
+<script src="/static/js/upload.js?v=3.2"></script>
 {% endblock %}

@@ -113,51 +113,6 @@ function updateRotationUI() {
     }
 }
 
-/**
- * Physically rotate and re-encode the image via HTML5 Canvas before uploading.
- * Ensures the vision OCR model receives an upright, vertical image.
- */
-async function getReEncodedFile() {
-    if (!selectedFile || currentRotation === 0) {
-        return selectedFile;
-    }
-
-    return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const ctx = canvas.getContext('2d');
-
-            const rad = (currentRotation * Math.PI) / 180;
-            const isSideways = currentRotation === 90 || currentRotation === 270;
-
-            canvas.width = isSideways ? img.naturalHeight : img.naturalWidth;
-            canvas.height = isSideways ? img.naturalWidth : img.naturalHeight;
-
-            ctx.translate(canvas.width / 2, canvas.height / 2);
-            ctx.rotate(rad);
-            ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
-
-            canvas.toBlob(
-                (blob) => {
-                    if (blob) {
-                        const rotatedFile = new File([blob], selectedFile.name, {
-                            type: 'image/jpeg',
-                            lastModified: Date.now(),
-                        });
-                        resolve(rotatedFile);
-                    } else {
-                        resolve(selectedFile);
-                    }
-                },
-                'image/jpeg',
-                0.92
-            );
-        };
-        img.src = document.getElementById('previewImg').src;
-    });
-}
-
 // ==================== Process Image ====================
 
 async function processImage() {
@@ -167,10 +122,9 @@ async function processImage() {
     document.getElementById('processingOverlay').classList.add('active');
 
     try {
-        // Automatically re-encode rotated canvas so all text is perfectly vertical
-        const fileToSend = await getReEncodedFile();
+        // Send original photo with requested rotation to backend for high-quality lossless Pillow rotation
         const formData = new FormData();
-        formData.append('file', fileToSend);
+        formData.append('file', selectedFile);
         formData.append('rotation', currentRotation);
 
         const response = await fetch('/upload/process', {

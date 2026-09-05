@@ -88,11 +88,11 @@ def test_resolve_ditto_consecutive_chaining():
 
 
 def test_resolve_ditto_various_tokens():
-    # Test "//", ",,", "--", "do"
+    # Test "//", ",,", '""', "do"
     entries = [
         {"customer_name": "Star Enterprise", "payment_type": "ADVANCE"},
         {"customer_name": "//", "payment_type": "||"},
-        {"customer_name": ",,", "payment_type": "--"},
+        {"customer_name": ",,", "payment_type": '""'},
         {"customer_name": "do", "payment_type": "CHEQUE"},
     ]
 
@@ -103,3 +103,66 @@ def test_resolve_ditto_various_tokens():
     assert resolved[2]["payment_type"] == "ADVANCE"
     assert resolved[3]["customer_name"] == "Star Enterprise"
     assert resolved[3]["payment_type"] == "CHEQUE"
+
+
+def test_dash_and_none_do_not_propagate():
+    # Demonstrates that dashes and None are NOT treated as ditto marks
+    # (fixing the bug where 'Rim Politech' propagated to subsequent rows)
+    entries = [
+        {
+            "serial_no": 1,
+            "customer_name": "Rim Politech",
+            "address": "Shibrampur",
+            "truck_fare": 0.75,
+            "remarks": "K-1"
+        },
+        {
+            "serial_no": 2,
+            "customer_name": None,
+            "address": "-",
+            "truck_fare": 0,
+            "remarks": None
+        },
+        {
+            "serial_no": 3,
+            "customer_name": "Sheikh Imran",
+            "address": "Vanga",
+            "truck_fare": 1.00,
+            "remarks": ""
+        }
+    ]
+
+    resolved = resolve_ditto_values(entries)
+    # Row 2 customer_name was None and MUST remain None (not overwritten with Rim Politech)
+    assert resolved[1]["customer_name"] is None
+    # Row 2 address was '-' (nil) and MUST remain '-' (not overwritten with Shibrampur)
+    assert resolved[1]["address"] == "-"
+    # Row 3 must be Sheikh Imran
+    assert resolved[2]["customer_name"] == "Sheikh Imran"
+
+
+def test_parse_memo_date_formats():
+    from datetime import date
+    from app.services.ocr import parse_memo_date
+
+    # DD/MM/YY (standard Bangladeshi handwritten memo format)
+    assert parse_memo_date("20/08/26") == date(2026, 8, 20)
+    assert parse_memo_date("19/08/26") == date(2026, 8, 19)
+
+    # DD/MM/YYYY
+    assert parse_memo_date("20/08/2026") == date(2026, 8, 20)
+    assert parse_memo_date("20-08-2026") == date(2026, 8, 20)
+
+    # ISO YYYY-MM-DD
+    assert parse_memo_date("2026-08-20") == date(2026, 8, 20)
+
+    # Bengali digits
+    assert parse_memo_date("২০/০৮/২৬") == date(2026, 8, 20)
+
+    # Header label prefix
+    assert parse_memo_date("তারিখ : 20/08/26") == date(2026, 8, 20)
+
+    # Defaults to today when missing or invalid
+    assert parse_memo_date(None) == date.today()
+    assert parse_memo_date("") == date.today()
+    assert parse_memo_date("invalid-date") == date.today()

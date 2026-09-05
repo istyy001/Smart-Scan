@@ -1,6 +1,8 @@
 import base64
 import json
 import io
+import re
+from datetime import date, datetime
 from pathlib import Path
 import httpx
 from typing import Union
@@ -41,7 +43,16 @@ CRITICAL RULES:
     Gross Rate (`rate_with_fare`) = Base Rate (`rate_without_fare`) + `truck_fare` + `loading_unloading` + `sales_commission`
     `total_amount` = `quantity` × `rate_with_fare`
 - Also look for the dispatch point. If the memo says "Head Office" or shows entries from head office, set dispatch_point to "HEAD_OFFICE". Otherwise default to "FACTORY".
-- Extract the memo date (তারিখ) from the top-right header area in "YYYY-MM-DD" format.
+
+CRITICAL DATE EXTRACTION (তারিখ):
+- First inspect the upper-right header area for the printed Bengali label "তারিখ :" (Date).
+- Handwritten dates next to "তারিখ :" follow Bangladeshi DD/MM/YY or DD/MM/YYYY format (Day/Month/Year).
+  * Example: "20/08/26" -> Day 20, Month 08, Year 2026 -> "2026-08-20".
+  * Example: "19/08/26" -> Day 19, Month 08, Year 2026 -> "2026-08-19".
+- Two-digit years like "26" represent 2026, "25" represent 2025, "24" represent 2024. Do NOT hallucinate past years like 2023.
+- If Bengali numerals are written (e.g. "২০/০৮/২৬"), convert them to standard numbers ("2026-08-20").
+- Output the date strictly in "YYYY-MM-DD" format.
+- If no date is written next to "তারিখ" or if it is unreadable, output null.
 
 For brick_type, determine the unit:
 - 1st Class, Picket, 2nd Class = unit "PIS" (pieces)
@@ -51,12 +62,14 @@ If abbreviations are used:
 - "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "পিস" = PIS.
 
 CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
-- In handwritten Bengali sales memos, clerks frequently use "||", '"', ",,", "//", or "-" to mean "SAME AS UPPER CELL" (ditto mark).
-- When you see "||" or any ditto mark in ANY column (customer name, address, vehicle number, challan number, brick type, rate, truck fare, etc.):
-  You MUST copy and output the exact value from the cell directly above it in that column.
+- In handwritten Bengali sales memos, clerks use "||", '"', ",,", or "//" to mean "SAME AS UPPER CELL" (ditto mark).
+- When you see an explicit ditto mark ("||", '"', ",,", "//") in ANY column:
+  Copy and output the exact value from the cell directly above it in that column.
   NEVER return literal "||" or ditto marks in the output JSON.
+- A dash ("-") or empty cell means Nil / None / Blank (e.g. no truck fare or no commission). A DASH IS NOT A DITTO MARK. Do NOT copy the upper cell on dashes.
+- Almost every row has a DIFFERENT customer name (e.g., Kazim Monzil, Akij Jute Mills, Rim Green Flare, Sheikh Imran, Rim Politech, Dr. Parvez Sazzat, Professon Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass). NEVER blindly repeat customer names across rows unless an explicit ditto mark is written in that customer cell.
 
-IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. Always resolve "||" to the upper row value.
+IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. Always resolve explicit ditto marks to the upper row value.
 
 Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
@@ -218,16 +231,79 @@ CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
     data = json.loads(content)
     if "entries" in data and isinstance(data["entries"], list):
         data["entries"] = resolve_ditto_values(data["entries"])
+    if "date" in data:
+        data["date"] = parse_memo_date(data["date"]).isoformat()
+    else:
+        data["date"] = date.today().isoformat()
     return data
 
 
-DITTO_TOKENS = {"||", '"', "”", "“", "''", ",,", "//", "--", "-", "|", "do", "ditto", "do."}
+BENGALI_DIGITS = {
+    '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
+    '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9'
+}
+
+
+def parse_memo_date(raw_date: Union[str, date, datetime, None]) -> date:
+    """
+    Parse the memo date extracted from the handwritten 'তারিখ' header.
+    Supports:
+    - ISO 'YYYY-MM-DD'
+    - Bangladeshi handwritten 'DD/MM/YY' or 'DD/MM/YYYY' (e.g. '20/08/26' -> 2026-08-20)
+    - Separators like '/', '-', '.'
+    - Bengali numerals ('২০/০৮/২৬')
+    - Two-digit year expansion (e.g. 26 -> 2026)
+    - If unreadable, missing, or invalid, defaults strictly to date.today().
+    """
+    if isinstance(raw_date, datetime):
+        return raw_date.date()
+    if isinstance(raw_date, date):
+        return raw_date
+    if not raw_date or not str(raw_date).strip():
+        return date.today()
+
+    s = str(raw_date).strip()
+    for b_char, e_char in BENGALI_DIGITS.items():
+        s = s.replace(b_char, e_char)
+
+    # Check ISO format YYYY-MM-DD
+    try:
+        return datetime.strptime(s, "%Y-%m-%d").date()
+    except ValueError:
+        pass
+
+    # Regex search for DD/MM/YY or DD/MM/YYYY or DD-MM-YY or DD-MM-YYYY
+    # Example: 20/08/26 or 19/08/26 or 20-08-2026
+    m = re.search(r'(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})', s)
+    if m:
+        day, month, yr = int(m.group(1)), int(m.group(2)), int(m.group(3))
+        if yr < 100:
+            yr = 2000 + yr
+        try:
+            return date(yr, month, day)
+        except ValueError:
+            pass
+
+    # Regex search for YYYY/MM/DD or YYYY-MM-DD
+    m2 = re.search(r'(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})', s)
+    if m2:
+        yr, month, day = int(m2.group(1)), int(m2.group(2)), int(m2.group(3))
+        try:
+            return date(yr, month, day)
+        except ValueError:
+            pass
+
+    return date.today()
+
+
+DITTO_TOKENS = {"||", '"', '""', "”", "“", "''", ",,", "//", "do", "ditto", "do."}
 
 
 def resolve_ditto_values(entries: list) -> list:
     """
-    Resolves '||' or ditto marks across all entries by inheriting the value
+    Resolves '||' or explicit ditto marks across all entries by inheriting the value
     from the row directly above it in the same column.
+    Dashes, pipes, blanks, or nulls are NEVER treated as ditto marks.
     """
     if not entries or len(entries) < 2:
         return entries
@@ -250,8 +326,6 @@ def resolve_ditto_values(entries: list) -> list:
                 cleaned = val.strip()
                 if cleaned in DITTO_TOKENS:
                     is_ditto = True
-            elif val is None and field in ("customer_name", "address", "brick_type"):
-                is_ditto = True
 
             if is_ditto and prev.get(field) is not None:
                 curr[field] = prev[field]
