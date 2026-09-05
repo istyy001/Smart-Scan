@@ -179,8 +179,13 @@ async function processImage() {
         currentBatchId = data.batch_id;
         entriesData = data.entries || [];
 
-        // Set date
-        document.getElementById('memoDate').value = data.date;
+        // Set date in dd/mm/yy format
+        const formattedDate = formatToDDMMYY(data.date || data.date_iso);
+        const isoDate = data.date_iso || parseToISODate(data.date);
+        const memoDateDisplay = document.getElementById('memoDateDisplay');
+        const memoDateInput = document.getElementById('memoDate');
+        if (memoDateDisplay) memoDateDisplay.value = formattedDate;
+        if (memoDateInput) memoDateInput.value = isoDate;
 
         // Render the editable table
         renderEntriesTable();
@@ -371,7 +376,9 @@ async function commitEntries() {
         return;
     }
 
-    const memoDate = document.getElementById('memoDate').value;
+    const memoDateDisplay = document.getElementById('memoDateDisplay');
+    const memoDateInput = document.getElementById('memoDate');
+    const memoDate = (memoDateDisplay && memoDateDisplay.value.trim()) ? memoDateDisplay.value.trim() : (memoDateInput ? memoDateInput.value : '');
     const dispatch = document.getElementById('defaultDispatch').value;
 
     // Apply dispatch point to all entries
@@ -453,3 +460,73 @@ function esc(str) {
 function formatNumber(n) {
     return new Intl.NumberFormat('en-IN').format(Math.round(n));
 }
+
+function formatToDDMMYY(dateStr) {
+    if (!dateStr) return '';
+    const str = String(dateStr).trim();
+    // Check if already in DD/MM/YY format (e.g. 20/08/26)
+    const slashMatch = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+    if (slashMatch) {
+        const d = slashMatch[1].padStart(2, '0');
+        const m = slashMatch[2].padStart(2, '0');
+        const y = slashMatch[3].slice(-2);
+        return `${d}/${m}/${y}`;
+    }
+    // If in ISO YYYY-MM-DD
+    const isoMatch = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (isoMatch) {
+        const y = isoMatch[1].slice(-2);
+        const m = isoMatch[2].padStart(2, '0');
+        const d = isoMatch[3].padStart(2, '0');
+        return `${d}/${m}/${y}`;
+    }
+    return str;
+}
+
+function parseToISODate(ddmmyyStr) {
+    if (!ddmmyyStr) return '';
+    const str = String(ddmmyyStr).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const m = str.match(/^(\d{1,2})[\/\-\.](\d{1,2})[\/\-\.](\d{2,4})$/);
+    if (m) {
+        const d = m[1].padStart(2, '0');
+        const mon = m[2].padStart(2, '0');
+        let y = parseInt(m[3], 10);
+        if (y < 100) y = 2000 + y;
+        return `${y}-${mon}-${d}`;
+    }
+    return '';
+}
+
+function openMemoDatePicker() {
+    const dateInput = document.getElementById('memoDate');
+    if (!dateInput) return;
+    if (typeof dateInput.showPicker === 'function') {
+        dateInput.showPicker();
+    } else {
+        dateInput.focus();
+        dateInput.click();
+    }
+}
+
+// Wire up Memo Date synchronization between dd/mm/yy input and native picker
+document.addEventListener('DOMContentLoaded', () => {
+    const memoDateDisplay = document.getElementById('memoDateDisplay');
+    const memoDateInput = document.getElementById('memoDate');
+    if (memoDateInput) {
+        memoDateInput.addEventListener('change', () => {
+            if (memoDateDisplay) {
+                memoDateDisplay.value = formatToDDMMYY(memoDateInput.value);
+            }
+        });
+    }
+    if (memoDateDisplay) {
+        memoDateDisplay.addEventListener('blur', () => {
+            const iso = parseToISODate(memoDateDisplay.value);
+            if (iso && memoDateInput) {
+                memoDateInput.value = iso;
+                memoDateDisplay.value = formatToDDMMYY(iso);
+            }
+        });
+    }
+});

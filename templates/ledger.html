@@ -137,7 +137,7 @@
                     {% for entry in entries %}
                     <tr>
                         <td class="text-muted text-sm">{{ loop.index }}</td>
-                        <td class="font-mono text-sm">{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
                         <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
                         <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
                         <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>

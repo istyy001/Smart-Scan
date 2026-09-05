@@ -12,6 +12,7 @@ from app.auth import (
 )
 from app.models import SalesEntry, User, CreditRequest
 from app.config import settings
+from app.services.ocr import parse_memo_date
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -37,8 +38,8 @@ async def ext_get_entries(
     target_date = date_type.today()
     if date:
         try:
-            target_date = datetime.strptime(date, "%Y-%m-%d").date()
-        except ValueError:
+            target_date = parse_memo_date(date)
+        except Exception:
             pass
 
     query = db.query(SalesEntry).filter(SalesEntry.date == target_date)
@@ -69,6 +70,7 @@ async def ext_get_entries(
                 "remarks": e.remarks or "",
                 "synced_to_erp": e.synced_to_erp,
                 "date": e.date.isoformat(),
+                "date_formatted": e.date.strftime("%d/%m/%y"),
             }
             for e in entries
         ],

@@ -794,7 +794,7 @@
                             </td>
                             <td style="text-align: center;" class="text-muted text-xs row-index-cell">{{ loop.index }}</td>
                             <td class="font-mono text-xs" style="white-space: nowrap;">
-                                {{ entry.date.strftime('%d.%m.%Y') }}
+                                {{ entry.date.strftime('%d/%m/%y') }}
                             </td>
                             <td class="font-mono text-xs">
                                 <strong>{{ entry.challan_no or '-' }}</strong>
@@ -884,7 +884,7 @@
                 <div class="card-top-header">
                     <div class="card-meta-left" style="display: flex; align-items: center; gap: 8px;">
                         <input type="checkbox" class="row-select-checkbox entry-checkbox mobile-entry-checkbox" data-id="{{ entry.id }}" onchange="handleRowCheckboxChange(this, {{ entry.id }})">
-                        <span class="card-date-badge font-mono">{{ entry.date.strftime('%d.%m.%Y') }}</span>
+                        <span class="card-date-badge font-mono">{{ entry.date.strftime('%d/%m/%y') }}</span>
                         {% if entry.challan_no %}
                         <span class="card-challan-badge font-mono">#{{ entry.challan_no }}</span>
                         {% endif %}

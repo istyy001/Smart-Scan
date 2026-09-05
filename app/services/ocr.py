@@ -67,11 +67,11 @@ CRITICAL RULES:
 CRITICAL DATE EXTRACTION (তারিখ):
 - First inspect the upper-right header area for the printed Bengali label "তারিখ :" (Date).
 - Handwritten dates next to "তারিখ :" follow Bangladeshi DD/MM/YY or DD/MM/YYYY format (Day/Month/Year).
-  * Example: "20/08/26" -> Day 20, Month 08, Year 2026 -> "2026-08-20".
-  * Example: "19/08/26" -> Day 19, Month 08, Year 2026 -> "2026-08-19".
+  * Example: "20/08/26" -> Day 20, Month 08, Year 2026.
+  * Example: "19/08/26" -> Day 19, Month 08, Year 2026.
 - Two-digit years like "26" represent 2026, "25" represent 2025, "24" represent 2024. Do NOT hallucinate past years like 2023.
-- If Bengali numerals are written (e.g. "২০/০৮/২৬"), convert them to standard numbers ("2026-08-20").
-- Output the date strictly in "YYYY-MM-DD" format.
+- If Bengali numerals are written (e.g. "২০/০৮/২৬"), convert them to standard numbers ("20/08/26").
+- Output the date in "DD/MM/YY" format (e.g. "20/08/26") or "YYYY-MM-DD".
 - If no date is written next to "তারিখ" or if it is unreadable, output null.
 
 For brick_type, determine the unit:
@@ -91,7 +91,7 @@ CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
 
 Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
-    "date": "YYYY-MM-DD",
+    "date": "DD/MM/YY",
     "entries": [
         {
             "serial_no": 1,
@@ -250,9 +250,11 @@ CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
     if "entries" in data and isinstance(data["entries"], list):
         data["entries"] = resolve_ditto_values(data["entries"])
     if "date" in data:
-        data["date"] = parse_memo_date(data["date"]).isoformat()
+        parsed_d = parse_memo_date(data["date"])
     else:
-        data["date"] = date.today().isoformat()
+        parsed_d = date.today()
+    data["date"] = parsed_d.strftime("%d/%m/%y")
+    data["date_iso"] = parsed_d.isoformat()
     return data
 
 
@@ -260,6 +262,20 @@ BENGALI_DIGITS = {
     '০': '0', '১': '1', '২': '2', '৩': '3', '৪': '4',
     '৫': '5', '৬': '6', '৭': '7', '৮': '8', '৯': '9'
 }
+
+
+def format_ddmmyy(raw_date: Union[str, date, datetime, None]) -> str:
+    """
+    Format any date, datetime, or raw date string into standard dd/mm/yy format (e.g. '20/08/26').
+    """
+    if not raw_date:
+        return ""
+    if isinstance(raw_date, datetime):
+        return raw_date.strftime("%d/%m/%y")
+    if isinstance(raw_date, date):
+        return raw_date.strftime("%d/%m/%y")
+    d = parse_memo_date(raw_date)
+    return d.strftime("%d/%m/%y")
 
 
 def parse_memo_date(raw_date: Union[str, date, datetime, None]) -> date:

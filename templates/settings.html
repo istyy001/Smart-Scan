@@ -245,7 +245,7 @@
                 <tbody>
                     {% for req in my_requests %}
                     <tr>
-                        <td class="text-sm">{{ req.created_at.strftime('%d %b %Y, %I:%M %p') }}</td>
+                        <td class="text-sm">{{ req.created_at.strftime('%d/%m/%y, %I:%M %p') }}</td>
                         <td class="text-right font-bold">{{ req.credits_requested }}</td>
                         <td class="text-right font-mono">৳{{ "%.2f"|format(req.amount_bdt) }}</td>
                         <td class="font-mono text-sm">{{ req.sender_number }}</td>
@@ -366,7 +366,7 @@
                             <span class="text-muted text-xs">No image</span>
                             {% endif %}
                         </td>
-                        <td class="text-xs text-muted">{{ req.created_at.strftime('%d %b, %I:%M %p') }}</td>
+                        <td class="text-xs text-muted">{{ req.created_at.strftime('%d/%m/%y, %I:%M %p') }}</td>
                         <td class="text-center">
                             <div class="action-btn-group">
                                 <button type="button" class="btn btn-success btn-xs" style="padding: 4px 8px; font-size: 11px;" onclick="approveRequest({{ req.id }}, '{{ req.user.username if req.user else 'client' }}', {{ req.credits_requested }})">
@@ -426,7 +426,7 @@
                                 {{ c.credits }} Credits
                             </span>
                         </td>
-                        <td class="text-sm text-muted">{{ c.created_at.strftime('%d %b %Y') if c.created_at else 'Initial' }}</td>
+                        <td class="text-sm text-muted">{{ c.created_at.strftime('%d/%m/%y') if c.created_at else 'Initial' }}</td>
                         <td class="text-center">
                             <div class="action-btn-group">
                                 <button type="button" class="btn btn-outline btn-xs" onclick="adjustCreditsModal({{ c.id }}, '{{ c.username }}', 10)">
@@ -491,7 +491,7 @@
                             <span class="status-pill status-rejected">Rejected</span>
                             {% endif %}
                         </td>
-                        <td class="text-xs text-muted">{{ r.resolved_at.strftime('%d %b, %I:%M %p') if r.resolved_at else '-' }}</td>
+                        <td class="text-xs text-muted">{{ r.resolved_at.strftime('%d/%m/%y, %I:%M %p') if r.resolved_at else '-' }}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

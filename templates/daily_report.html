@@ -43,7 +43,7 @@
             <i data-lucide="file-spreadsheet" class="icon text-primary"></i>
             <span>H. Auto Bricks Limited - Official Daily Sales Sheet</span>
         </h2>
-        <span class="text-muted text-sm font-mono">{{ report_date.strftime('%d %B %Y') }}</span>
+        <span class="text-muted text-sm font-mono">{{ report_date.strftime('%d/%m/%y') }}</span>
     </div>
     <div class="card-body" style="padding: 0;">
         {% if entries %}
@@ -68,7 +68,7 @@
                     {% for entry in entries %}
                     <tr>
                         <td class="text-muted text-sm">{{ loop.index }}</td>
-                        <td class="font-mono text-sm">{{ entry.date.strftime('%d.%m.%Y') }}</td>
+                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
                         <td><strong>{{ entry.customer_name }}</strong></td>
                         <td>{{ entry.address or '-' }}</td>
                         <td class="font-mono text-sm">{{ entry.challan_no or '-' }}</td>
@@ -114,7 +114,7 @@
                 <i data-lucide="file-x-2" class="icon-lg"></i>
             </div>
             <h3>No entries found for this date</h3>
-            <p>No sales or dispatches were recorded for {{ report_date.strftime('%d %B %Y') }}.</p>
+            <p>No sales or dispatches were recorded for {{ report_date.strftime('%d/%m/%y') }}.</p>
         </div>
         {% endif %}
     </div>

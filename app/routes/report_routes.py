@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import SalesEntry, Customer
+from app.services.ocr import parse_memo_date
 
 router = APIRouter(prefix="/reports")
 templates = Jinja2Templates(directory="templates")
@@ -31,8 +32,8 @@ async def daily_report(
     target_date = date.today()
     if report_date:
         try:
-            target_date = datetime.strptime(report_date, "%Y-%m-%d").date()
-        except ValueError:
+            target_date = parse_memo_date(report_date)
+        except Exception:
             pass
 
     entries = db.query(SalesEntry).filter(
@@ -199,8 +200,8 @@ async def export_daily_excel(
     target_date = date.today()
     if report_date:
         try:
-            target_date = datetime.strptime(report_date, "%Y-%m-%d").date()
-        except ValueError:
+            target_date = parse_memo_date(report_date)
+        except Exception:
             pass
 
     entries = db.query(SalesEntry).filter(
@@ -234,7 +235,7 @@ async def export_daily_excel(
     ws['A2'].alignment = Alignment(horizontal='center', vertical='center')
 
     ws.merge_cells('A3:H3')
-    ws['A3'] = f'Date: {target_date.strftime("%d.%m.%Y")}'
+    ws['A3'] = f'Date: {target_date.strftime("%d/%m/%y")}'
     ws['A3'].font = Font(name='Calibri', size=11)
     ws['A3'].alignment = Alignment(horizontal='center', vertical='center')
 
@@ -255,7 +256,7 @@ async def export_daily_excel(
         last_row = 5
     else:
         for i, entry in enumerate(entries, start=5):
-            c1 = ws.cell(row=i, column=1, value=entry.date.strftime("%d.%m.%Y"))
+            c1 = ws.cell(row=i, column=1, value=entry.date.strftime("%d/%m/%y"))
             c1.alignment = Alignment(horizontal='center')
             c1.border = thin_border
 
@@ -372,7 +373,7 @@ async def export_monthly_excel(
     ws1['A2'].alignment = Alignment(horizontal='center', vertical='center')
 
     ws1.merge_cells('A3:H3')
-    ws1['A3'] = f'Date {first_day.strftime("%d.%m.%Y")} to {last_day.strftime("%d.%m.%Y")}'
+    ws1['A3'] = f'Date {first_day.strftime("%d/%m/%y")} to {last_day.strftime("%d/%m/%y")}'
     ws1['A3'].font = Font(name='Calibri', size=11)
     ws1['A3'].alignment = Alignment(horizontal='center', vertical='center')
 
@@ -393,7 +394,7 @@ async def export_monthly_excel(
         last_row = 5
     else:
         for i, entry in enumerate(entries, start=5):
-            c1 = ws1.cell(row=i, column=1, value=entry.date.strftime("%d.%m.%Y"))
+            c1 = ws1.cell(row=i, column=1, value=entry.date.strftime("%d/%m/%y"))
             c1.alignment = Alignment(horizontal='center')
             c1.border = thin_border
 
@@ -627,7 +628,7 @@ def _build_party_ledger_sheet(ws, customer_name: str, customer_address: str, ent
         for i, entry in enumerate(entries, start=6):
             r = i
             # Sales columns
-            c_date = ws.cell(row=r, column=1, value=entry.date.strftime("%d.%m.%Y"))
+            c_date = ws.cell(row=r, column=1, value=entry.date.strftime("%d/%m/%y"))
             c_date.alignment = Alignment(horizontal='center')
             c_date.border = thin_border
 
@@ -657,7 +658,7 @@ def _build_party_ledger_sheet(ws, customer_name: str, customer_address: str, ent
 
             # Received columns (if payment type is CASH, CHEQUE, or ADVANCE)
             is_payment = (entry.payment_type or '').upper() in ('CASH', 'CHEQUE', 'ADVANCE')
-            pay_date = entry.date.strftime("%d.%m.%Y") if is_payment else ''
+            pay_date = entry.date.strftime("%d/%m/%y") if is_payment else ''
             pay_ref = entry.payment_type if is_payment else ''
             pay_amt = float(entry.total_amount) if is_payment else ''
 
@@ -805,7 +806,7 @@ async def export_all_ledgers_excel(
     ws_master['B1'].font = Font(name='Calibri', size=16, bold=True)
     ws_master['B1'].alignment = Alignment(horizontal='left', vertical='center')
 
-    ws_master.cell(row=1, column=8, value=f"Up to-{date.today().strftime('%d.%m.%Y')}").font = Font(name='Calibri', size=13, bold=True)
+    ws_master.cell(row=1, column=8, value=f"Up to-{date.today().strftime('%d/%m/%y')}").font = Font(name='Calibri', size=13, bold=True)
 
     # Column Headers (Row 2)
     master_headers = [
@@ -856,10 +857,10 @@ async def export_all_ledgers_excel(
             latest_entry = entries[-1]
             latest_rate = float(latest_entry.rate_without_fare or 0)
             latest_brick = latest_entry.brick_type or ""
-            last_order_date = latest_entry.date.strftime("%d.%m.%Y")
+            last_order_date = latest_entry.date.strftime("%d/%m/%y")
 
             payment_entries = [e for e in entries if (e.payment_type or '').upper() in ('CASH', 'CHEQUE', 'ADVANCE')]
-            last_pay_date = payment_entries[-1].date.strftime("%d.%m.%Y") if payment_entries else '-'
+            last_pay_date = payment_entries[-1].date.strftime("%d/%m/%y") if payment_entries else '-'
 
             c_sl = ws_master.cell(row=row_idx, column=2, value=active_parties_count)
             c_sl.alignment = Alignment(horizontal='center')

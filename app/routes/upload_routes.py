@@ -100,7 +100,8 @@ async def process_upload(
     return JSONResponse({
         "success": True,
         "batch_id": batch_id,
-        "date": memo_date.isoformat(),
+        "date": memo_date.strftime("%d/%m/%y"),
+        "date_iso": memo_date.isoformat(),
         "count": len(ocr_result.get("entries", [])),
         "entries": ocr_result.get("entries", []),
         "remaining_credits": user.credits,

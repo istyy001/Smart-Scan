@@ -166,3 +166,16 @@ def test_parse_memo_date_formats():
     assert parse_memo_date(None) == date.today()
     assert parse_memo_date("") == date.today()
     assert parse_memo_date("invalid-date") == date.today()
+
+
+def test_format_ddmmyy():
+    from datetime import date, datetime
+    from app.services.ocr import format_ddmmyy
+
+    assert format_ddmmyy(date(2026, 8, 20)) == "20/08/26"
+    assert format_ddmmyy(datetime(2026, 8, 20, 14, 30)) == "20/08/26"
+    assert format_ddmmyy("2026-08-20") == "20/08/26"
+    assert format_ddmmyy("20/08/26") == "20/08/26"
+    assert format_ddmmyy("২০/০৮/২৬") == "20/08/26"
+    assert format_ddmmyy("") == ""
+    assert format_ddmmyy(None) == ""

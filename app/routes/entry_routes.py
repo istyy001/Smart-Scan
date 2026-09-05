@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import SalesEntry, Customer, UploadBatch
+from app.services.ocr import parse_memo_date
 
 router = APIRouter()
 templates = Jinja2Templates(directory="templates")
@@ -63,16 +64,16 @@ def build_filtered_query(
     # 3. Custom Date range
     if start_date:
         try:
-            sd = datetime.strptime(start_date, "%Y-%m-%d").date()
+            sd = parse_memo_date(start_date)
             query = query.filter(SalesEntry.date >= sd)
-        except ValueError:
+        except Exception:
             pass
 
     if end_date:
         try:
-            ed = datetime.strptime(end_date, "%Y-%m-%d").date()
+            ed = parse_memo_date(end_date)
             query = query.filter(SalesEntry.date <= ed)
-        except ValueError:
+        except Exception:
             pass
 
     # 4. Brick type
@@ -248,7 +249,7 @@ async def query_sales_entries(
         entries_data.append({
             "id": e.id,
             "date": e.date.isoformat(),
-            "date_formatted": e.date.strftime("%d.%m.%Y"),
+            "date_formatted": e.date.strftime("%d/%m/%y"),
             "customer_name": e.customer_name,
             "address": e.address or "",
             "challan_no": e.challan_no or "",
@@ -356,7 +357,7 @@ async def export_filtered_entries(
     # Data Rows
     for i, entry in enumerate(entries, 6):
         ws.cell(row=i, column=1, value=i - 5).alignment = Alignment(horizontal='center')
-        ws.cell(row=i, column=2, value=entry.date.strftime("%d.%m.%Y")).alignment = Alignment(horizontal='center')
+        ws.cell(row=i, column=2, value=entry.date.strftime("%d/%m/%y")).alignment = Alignment(horizontal='center')
         ws.cell(row=i, column=3, value=entry.customer_name)
         ws.cell(row=i, column=4, value=entry.address or '-')
         ws.cell(row=i, column=5, value=entry.challan_no or '-').alignment = Alignment(horizontal='center')
