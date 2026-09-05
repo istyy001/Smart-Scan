@@ -8,10 +8,14 @@
     <i data-lucide="git-merge" class="icon-sm text-primary"></i>
     <span>Merge Duplicate Party</span>
 </button>
+<a href="/reports/export/ledger/all" class="btn btn-outline btn-sm" title="Export multi-sheet workbook with All Due master sheet and individual party tabs">
+    <i data-lucide="file-spreadsheet" class="icon"></i>
+    <span>Export All Due Master</span>
+</a>
 {% if selected_customer %}
-<a href="/reports/export/ledger?customer={{ selected_customer }}" class="btn btn-outline btn-sm">
+<a href="/reports/export/ledger?customer={{ selected_customer }}" class="btn btn-outline btn-sm" title="Export party ledger for {{ selected_customer }}">
     <i data-lucide="download" class="icon"></i>
-    <span>Export Excel</span>
+    <span>Export Party Excel</span>
 </a>
 <button class="btn btn-ghost btn-sm" onclick="window.print()">
     <i data-lucide="printer" class="icon"></i>
