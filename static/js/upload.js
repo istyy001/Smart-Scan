@@ -288,8 +288,29 @@ function createEntryRow(entry, index) {
         </td>
     `;
 
-    // Update data on input change
+    const DITTO_MARKS = ['||', '"', '”', '“', "''", ',,', '//', '--'];
+
+    // Update data on input change and resolve ditto marks
     tr.querySelectorAll('.cell-input, .cell-select').forEach(input => {
+        if (input.classList.contains('cell-input')) {
+            input.addEventListener('input', () => {
+                const trimmed = input.value.trim();
+                if (DITTO_MARKS.includes(trimmed) && index > 0) {
+                    const field = input.dataset.field;
+                    const prevVal = entriesData[index - 1][field];
+                    if (prevVal !== undefined && prevVal !== null && prevVal !== '') {
+                        input.value = prevVal;
+                        entriesData[index][field] = input.type === 'number' ? (parseFloat(prevVal) || 0) : prevVal;
+                        if (input.hasAttribute('oninput')) {
+                            recalcRow(input);
+                        }
+                        updateTotals();
+                        showToast(`Copied "${prevVal}" from upper cell`);
+                    }
+                }
+            });
+        }
+
         input.addEventListener('change', () => {
             const field = input.dataset.field;
             let value = input.value;

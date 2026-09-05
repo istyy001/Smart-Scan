@@ -50,7 +50,13 @@ For brick_type, determine the unit:
 If abbreviations are used:
 - "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "পিস" = PIS.
 
-IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. If a value uses ditto marks (// or ") it inherits from the row above.
+CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
+- In handwritten Bengali sales memos, clerks frequently use "||", '"', ",,", "//", or "-" to mean "SAME AS UPPER CELL" (ditto mark).
+- When you see "||" or any ditto mark in ANY column (customer name, address, vehicle number, challan number, brick type, rate, truck fare, etc.):
+  You MUST copy and output the exact value from the cell directly above it in that column.
+  NEVER return literal "||" or ditto marks in the output JSON.
+
+IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. Always resolve "||" to the upper row value.
 
 Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
@@ -210,4 +216,57 @@ CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
         content = "\n".join(lines[1:-1])
 
     data = json.loads(content)
+    if "entries" in data and isinstance(data["entries"], list):
+        data["entries"] = resolve_ditto_values(data["entries"])
     return data
+
+
+DITTO_TOKENS = {"||", '"', "”", "“", "''", ",,", "//", "--", "-", "|", "do", "ditto", "do."}
+
+
+def resolve_ditto_values(entries: list) -> list:
+    """
+    Resolves '||' or ditto marks across all entries by inheriting the value
+    from the row directly above it in the same column.
+    """
+    if not entries or len(entries) < 2:
+        return entries
+
+    fields_to_check = [
+        "customer_name", "address", "ledger_page", "vehicle_no", "challan_no",
+        "brick_type", "unit", "rate_with_fare", "rate_without_fare",
+        "truck_fare", "loading_unloading", "sales_commission",
+        "payment_type", "dispatch_point", "remarks"
+    ]
+
+    for i in range(1, len(entries)):
+        prev = entries[i - 1]
+        curr = entries[i]
+
+        for field in fields_to_check:
+            val = curr.get(field)
+            is_ditto = False
+            if isinstance(val, str):
+                cleaned = val.strip()
+                if cleaned in DITTO_TOKENS:
+                    is_ditto = True
+            elif val is None and field in ("customer_name", "address", "brick_type"):
+                is_ditto = True
+
+            if is_ditto and prev.get(field) is not None:
+                curr[field] = prev[field]
+
+        # If rates or quantity were set, recalculate total_amount if missing or zero
+        try:
+            qty = float(curr.get("quantity") or 0)
+            rate_with = float(curr.get("rate_with_fare") or 0)
+            rate_without = float(curr.get("rate_without_fare") or 0)
+            tot = float(curr.get("total_amount") or 0)
+            if tot == 0 and qty > 0:
+                effective_rate = rate_with if rate_with > 0 else rate_without
+                if effective_rate > 0:
+                    curr["total_amount"] = round(qty * effective_rate)
+        except (ValueError, TypeError):
+            pass
+
+    return entries

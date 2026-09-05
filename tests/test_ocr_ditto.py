@@ -1,0 +1,105 @@
+import pytest
+from app.services.ocr import resolve_ditto_values
+
+
+def test_resolve_ditto_single_row():
+    # Single row should be returned unchanged
+    entries = [{"customer_name": "Credence Housing Ltd", "quantity": 3000}]
+    resolved = resolve_ditto_values(entries)
+    assert resolved == entries
+
+
+def test_resolve_ditto_vertical_bars():
+    entries = [
+        {
+            "serial_no": 1,
+            "customer_name": "Credence Housing Ltd",
+            "address": "Dhanmondi, Dhaka",
+            "vehicle_no": "DHK-1234",
+            "brick_type": "1st Class",
+            "quantity": 3000,
+            "rate_with_fare": 15.50,
+            "rate_without_fare": 14.50,
+            "truck_fare": 1.00,
+            "loading_unloading": 0.25,
+            "sales_commission": 0.20,
+            "total_amount": 46500,
+            "payment_type": "DUE",
+        },
+        {
+            "serial_no": 2,
+            "customer_name": "||",
+            "address": "||",
+            "vehicle_no": "DHK-5678",
+            "brick_type": "Picket",
+            "quantity": 2000,
+            "rate_with_fare": 15.00,
+            "rate_without_fare": 14.00,
+            "truck_fare": 1.00,
+            "loading_unloading": 0.25,
+            "sales_commission": 0.20,
+            "total_amount": 30000,
+            "payment_type": "CASH",
+        },
+    ]
+
+    resolved = resolve_ditto_values(entries)
+    assert resolved[1]["customer_name"] == "Credence Housing Ltd"
+    assert resolved[1]["address"] == "Dhanmondi, Dhaka"
+    assert resolved[1]["vehicle_no"] == "DHK-5678"
+    assert resolved[1]["brick_type"] == "Picket"
+
+
+def test_resolve_ditto_consecutive_chaining():
+    # 3 rows where row 2 and row 3 use ditto marks
+    entries = [
+        {
+            "customer_name": "Basic Builders",
+            "address": "Mirpur, Dhaka",
+            "rate_with_fare": 12.50,
+            "quantity": 1000,
+            "total_amount": 12500,
+        },
+        {
+            "customer_name": "||",
+            "address": '"',
+            "rate_with_fare": "||",
+            "quantity": 2000,
+            "total_amount": 0,
+        },
+        {
+            "customer_name": "||",
+            "address": "||",
+            "rate_with_fare": 12.50,
+            "quantity": 3000,
+            "total_amount": 37500,
+        },
+    ]
+
+    resolved = resolve_ditto_values(entries)
+    assert resolved[1]["customer_name"] == "Basic Builders"
+    assert resolved[1]["address"] == "Mirpur, Dhaka"
+    assert resolved[1]["rate_with_fare"] == 12.50
+    # Total amount recalculated
+    assert resolved[1]["total_amount"] == 25000
+
+    assert resolved[2]["customer_name"] == "Basic Builders"
+    assert resolved[2]["address"] == "Mirpur, Dhaka"
+
+
+def test_resolve_ditto_various_tokens():
+    # Test "//", ",,", "--", "do"
+    entries = [
+        {"customer_name": "Star Enterprise", "payment_type": "ADVANCE"},
+        {"customer_name": "//", "payment_type": "||"},
+        {"customer_name": ",,", "payment_type": "--"},
+        {"customer_name": "do", "payment_type": "CHEQUE"},
+    ]
+
+    resolved = resolve_ditto_values(entries)
+    assert resolved[1]["customer_name"] == "Star Enterprise"
+    assert resolved[1]["payment_type"] == "ADVANCE"
+    assert resolved[2]["customer_name"] == "Star Enterprise"
+    assert resolved[2]["payment_type"] == "ADVANCE"
+    assert resolved[3]["customer_name"] == "Star Enterprise"
+    assert resolved[3]["payment_type"] == "CHEQUE"
