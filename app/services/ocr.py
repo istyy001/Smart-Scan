@@ -13,36 +13,56 @@ from app.config import settings
 
 OCR_PROMPT = """You are an expert data extraction assistant for H. Auto Bricks Limited, an automated brick manufacturing plant in Bangladesh.
 
-This image is a handwritten daily sales memo table. Extract ALL rows from this memo into structured JSON.
+This image is a handwritten daily sales memo table. Extract ONLY rows with actual handwritten sales entries into structured JSON.
 
-The memo columns in Bengali and their exact field mappings:
-1. ক্র: নং (serial number) → serial_no (integer)
-2. মেমো নম্বর / গেট পাস (memo / challan number) → challan_no (string)
-3. ক্রেতার নাম (customer name) → customer_name (string)
-4. ঠিকানা (address) → address (string)
-5. লেজার পাতা (ledger page number, if present) → ledger_page (string)
-6. গাড়ীর নম্বর (vehicle / truck number) → vehicle_no (string)
-7. ইটের বিবরণ / ধরন (brick type) → brick_type (one of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish")
-8. পরিমাণ (quantity) → quantity (number)
-9. গাড়ী ভাড়া / ইট প্রতি (truck transportation fare per brick) → truck_fare (number, e.g. 0.75, 0.50, or 0)
-10. ইট প্রতি দাম (gross rate with fare) → rate_with_fare (number, e.g. 11.70)
-11. ইট প্রতি দাম (net rate without fare / base brick rate) → rate_without_fare (number, e.g. 10.50)
-12. লোড, আনলোড / ইট (loading & unloading charge per brick) → loading_unloading (number, e.g. 0.25, or 0)
-13. কমিশন / হার (sales commission rate per brick) → sales_commission (number, e.g. 0.20, or 0)
-14. মোট টাকা (total amount in BDT) → total_amount (number, e.g. 35100)
-15. নগদ / বাকি / অগ্রিম (payment method / status column) → payment_type (one of: "CASH", "ADVANCE", "DUE", "CHEQUE")
-    - "নগদ" or "cash" or paid amount → "CASH"
-    - "অগ্রিম" or "advance" → "ADVANCE"
-    - "বাকি" or blank or due/credit → "DUE"
-    - "চেক" or "cheque" or "check" → "CHEQUE"
-16. মন্তব্য / স্বাক্ষর (remarks / notations) → remarks (string)
+The memo columns printed in Bengali from left to right and their exact field mappings:
+Column 1: ক্র: নং (serial number) -> serial_no (integer)
+Column 2: নাম (customer / buyer name) -> customer_name (string)
+Column 3: ঠিকানা (destination / address) -> address (string)
+Column 4: লেজার পাতা (ledger page, e.g. "M", "own", "uom", "won", or page number) -> ledger_page (string)
+Column 5: গাড়ির নম্বর (vehicle / truck number, e.g. "11-0313", "18-8341", "22-6246") -> vehicle_no (string)
+Column 6: গেট পাস নম্বর (challan / gate pass number, e.g. "30626", "30630", "30631") -> challan_no (string)
+Column 7: ইটের ধরন (brick type) -> brick_type (one of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish")
+Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number, e.g. 3000, 5000, 4500, 450)
+Column 9: ইট প্রতি দাম (gross rate with fare / total rate per brick) -> rate_with_fare (number, e.g. 12.00, 12.30, 11.70, 12.60, 14.80, 11.80, 55, 15.00)
+Column 10: ইট প্রতি দাম (net rate without fare / base brick rate) -> rate_without_fare (number, e.g. 11.00, 10.50, 10.70, 10.80, 55, 9.40)
+Column 11: ট্রাক ভাড়া/ইট (truck fare: if total fare e.g. 3000, 9000, 18000 is written, calculate fare per brick = total fare / quantity, or rate_with_fare - rate_without_fare; otherwise rate per brick) -> truck_fare (number, e.g. 1.00, 0.75, 4.00, or 0)
+Column 12: লোড, আনলোড/ইট (loading & unloading charge per brick) -> loading_unloading (number, e.g. 0.25, or 0 if blank/dash)
+Column 13: কমিশন/হার (sales commission rate per brick) -> sales_commission (number, e.g. 0.20, 0.50, or 0 if blank/dash)
+Column 14: মোট দাম (total amount in BDT) -> total_amount (number, e.g. 36000, 61500, 58500, 37800, 66600, 35400, 24750, 67500)
+Column 15: নগদ/বাকি/অগ্রিম (payment method column) -> payment_type (one of: "CASH", "ADVANCE", "DUE", "CHEQUE")
+    - "নগদ" or "cash" or paid amount -> "CASH"
+    - "অগ্রিম" or "advance" -> "ADVANCE"
+    - "বাকি" or blank or due -> "DUE"
+    - "চেক" or "cheque" or "check" -> "CHEQUE"
+Signature / notations column (e.g. "K-1" or "কে-১") -> remarks (string)
+
+CRITICAL COLUMN ALIGNMENT:
+- Column 2 is ALWAYS the Customer Name (নাম).
+- Column 3 is ALWAYS the Address (ঠিকানা).
+- Column 4 is ALWAYS the Ledger Page (লেজার পাতা, often written as "M"). Do NOT put "M" into address!
+- Column 5 is ALWAYS the Vehicle Number (গাড়ির নম্বর, e.g. "11-0313").
+- Column 6 is ALWAYS the Gate Pass / Challan Number (গেট পাস নম্বর, e.g. "30626").
+- Column 7 is ALWAYS the Brick Type (ইটের ধরন).
+
+CRITICAL EMPTY ROWS RULE:
+- The printed paper form has 20 blank numbered rows printed.
+- ONLY extract rows that actually have handwriting on them.
+- If rows at the bottom (e.g. rows 18, 19, 20) are empty/blank with NO handwriting, DO NOT EXTRACT THEM.
+- DO NOT invent, hallucinate, or repeat previous rows into blank table lines.
+- DO NOT generate fake sequential challan numbers.
+
+CRITICAL READ ACTUAL NUMBERS:
+- Carefully transcribe the actual handwritten numbers for quantity, rates, and amounts from each row.
+- DO NOT copy the same rates or quantities across all rows.
+- Each row has distinct, unique values written by the clerk.
 
 CRITICAL RULES:
-- "K-1" / "K1" / "কে-১" IS NOT A PAYMENT TYPE. It is an operational kiln/batch notation (Kiln-1). Put "K-1" or similar notes into `remarks`.
+- "K-1" / "K1" / "কে-১" IS NOT A PAYMENT TYPE. It is an operational kiln notation (Kiln-1). Put "K-1" into `remarks`.
 - Formula consistency:
     Gross Rate (`rate_with_fare`) = Base Rate (`rate_without_fare`) + `truck_fare` + `loading_unloading` + `sales_commission`
     `total_amount` = `quantity` × `rate_with_fare`
-- Also look for the dispatch point. If the memo says "Head Office" or shows entries from head office, set dispatch_point to "HEAD_OFFICE". Otherwise default to "FACTORY".
+- Look for dispatch point. Default to "FACTORY" unless "Head Office" is indicated.
 
 CRITICAL DATE EXTRACTION (তারিখ):
 - First inspect the upper-right header area for the printed Bengali label "তারিখ :" (Date).
@@ -59,7 +79,7 @@ For brick_type, determine the unit:
 - Macadam, Siptin, Rabish, Adhla = unit "CFT" (cubic feet)
 
 If abbreviations are used:
-- "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "পিস" = PIS.
+- "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "pie" / "পিস" = PIS (Picket).
 
 CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
 - In handwritten Bengali sales memos, clerks use "||", '"', ",,", or "//" to mean "SAME AS UPPER CELL" (ditto mark).
@@ -69,31 +89,29 @@ CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
 - A dash ("-") or empty cell means Nil / None / Blank (e.g. no truck fare or no commission). A DASH IS NOT A DITTO MARK. Do NOT copy the upper cell on dashes.
 - Almost every row has a DIFFERENT customer name (e.g., Kazim Monzil, Akij Jute Mills, Rim Green Flare, Sheikh Imran, Rim Politech, Dr. Parvez Sazzat, Professon Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass). NEVER blindly repeat customer names across rows unless an explicit ditto mark is written in that customer cell.
 
-IMPORTANT: Extract EVERY row carefully. Do NOT skip any rows. Always resolve explicit ditto marks to the upper row value.
-
 Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
     "date": "YYYY-MM-DD",
     "entries": [
         {
             "serial_no": 1,
-            "customer_name": "...",
-            "address": "...",
-            "ledger_page": "...",
-            "vehicle_no": "...",
-            "challan_no": "...",
+            "customer_name": "Kazim Monzil",
+            "address": "Faridpur",
+            "ledger_page": "M",
+            "vehicle_no": "11-0313",
+            "challan_no": "30626",
             "brick_type": "1st Class",
             "quantity": 3000,
             "unit": "PIS",
-            "rate_with_fare": 11.70,
-            "rate_without_fare": 10.50,
-            "truck_fare": 0.75,
-            "loading_unloading": 0.25,
-            "sales_commission": 0.20,
-            "total_amount": 35100,
+            "rate_with_fare": 12.00,
+            "rate_without_fare": 11.00,
+            "truck_fare": 1.00,
+            "loading_unloading": 0,
+            "sales_commission": 0,
+            "total_amount": 36000,
             "dispatch_point": "FACTORY",
-            "payment_type": "DUE",
-            "remarks": "K-1"
+            "payment_type": "CASH",
+            "remarks": ""
         }
     ]
 }"""
