@@ -140,7 +140,16 @@
 </div>
 
 <!-- Step 2: Review & Edit -->
+<datalist id="customerDatalist">
+    {% if customers %}
+    {% for c in customers %}
+    <option value="{{ c.name }}"></option>
+    {% endfor %}
+    {% endif %}
+</datalist>
+
 <div id="step-review" class="hidden">
+
     <div class="card">
         <div class="card-header">
             <h2>

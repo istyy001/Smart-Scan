@@ -4,6 +4,10 @@
 {% block page_title %}Party Wise Sales Ledger{% endblock %}
 
 {% block header_actions %}
+<button type="button" class="btn btn-outline btn-sm" onclick="openMergeModal('{{ selected_customer or '' }}')" title="Consolidate duplicate party spellings">
+    <i data-lucide="git-merge" class="icon-sm text-primary"></i>
+    <span>Merge Duplicate Party</span>
+</button>
 {% if selected_customer %}
 <a href="/reports/export/ledger?customer={{ selected_customer }}" class="btn btn-outline btn-sm">
     <i data-lucide="download" class="icon"></i>
@@ -15,6 +19,7 @@
 </button>
 {% endif %}
 {% endblock %}
+
 
 {% block content %}
 <!-- Filters -->
@@ -55,7 +60,12 @@
             <i data-lucide="user-check" style="width: 12px; height: 12px;"></i>
             <span>{{ selected_customer }}</span>
         </span>
+        <button type="button" class="btn btn-ghost btn-xs text-primary" onclick="openMergeModal('{{ selected_customer }}')" title="Merge this party into another or fix spelling" style="padding: 2px 8px; font-size: 11.5px; border: 1px solid rgba(37, 99, 235, 0.2); background: rgba(37, 99, 235, 0.04);">
+            <i data-lucide="git-merge" style="width: 12px; height: 12px;"></i>
+            <span>Merge This Party</span>
+        </button>
     </div>
+
     {% endif %}
 </div>
 
@@ -178,4 +188,151 @@
     </div>
 </div>
 {% endif %}
+
+<!-- Merge Party Modal -->
+<div class="modal-overlay" id="mergeModalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
+    <div class="modal-card" style="background: #ffffff; border-radius: var(--radius-lg); width: 100%; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+        <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(37, 99, 235, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center;">
+                    <i data-lucide="git-merge" style="width: 20px; height: 20px;"></i>
+                </div>
+                <div>
+                    <h3 style="margin: 0; font-size: 16px; font-weight: 700; color: var(--text);">Merge Party Variations</h3>
+                    <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-muted);">Consolidate misspelled or duplicate party records into one master account.</p>
+                </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="closeMergeModal()" style="padding: 4px; color: var(--text-muted);">
+                <i data-lucide="x" class="icon-sm"></i>
+            </button>
+        </div>
+
+        <form id="mergePartyForm" onsubmit="handleMergeSubmit(event)" style="padding: 24px;">
+            <div class="form-group" style="margin-bottom: 16px;">
+                <label class="form-label" style="font-weight: 600; font-size: 13px;">
+                    Duplicate / Variant Party <span class="text-danger">*</span>
+                    <span style="font-weight: normal; font-size: 11px; color: var(--text-muted);">(To be merged and removed)</span>
+                </label>
+                <select id="mergeSourceSelect" class="form-select" style="width: 100%; padding: 8px 12px; font-size: 13.5px;" required>
+                    <option value="">- Choose duplicate party (e.g. Boromolla-12 / Ralim) -</option>
+                    {% for c in customers %}
+                    <option value="{{ c.name }}">{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="text-align: center; margin: 4px 0 12px; color: var(--text-muted);">
+                <i data-lucide="arrow-down" style="width: 16px; height: 16px;"></i>
+            </div>
+
+            <div class="form-group" style="margin-bottom: 20px;">
+                <label class="form-label" style="font-weight: 600; font-size: 13px;">
+                    Master Party <span class="text-success">*</span>
+                    <span style="font-weight: normal; font-size: 11px; color: var(--text-muted);">(The canonical name to keep)</span>
+                </label>
+                <select id="mergeTargetSelect" class="form-select" style="width: 100%; padding: 8px 12px; font-size: 13.5px;" required>
+                    <option value="">- Choose master party (e.g. Boromola-12 / Rahim) -</option>
+                    {% for c in customers %}
+                    <option value="{{ c.name }}" {% if c.name == selected_customer %}selected{% endif %}>{{ c.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 20px; font-size: 12px; color: #1e40af; line-height: 1.5;">
+                <strong>What will happen:</strong>
+                <ul style="margin: 6px 0 0 16px; padding: 0;">
+                    <li>All past sales transactions will be transferred to the Master Party.</li>
+                    <li>The Party Ledger and running balance will combine into one unified record.</li>
+                    <li>The variant spelling will be registered as an automatic alias for future memo uploads.</li>
+                </ul>
+            </div>
+
+            <div id="mergeErrorMsg" style="display: none; padding: 10px 14px; background: #fef2f2; border: 1px solid #fecaca; color: #dc2626; border-radius: var(--radius-sm); font-size: 12.5px; margin-bottom: 16px;"></div>
+
+            <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                <button type="button" class="btn btn-outline btn-sm" onclick="closeMergeModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary btn-sm" id="confirmMergeBtn">
+                    <i data-lucide="check" class="icon-sm"></i>
+                    <span id="mergeBtnText">Merge &amp; Consolidate</span>
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 {% endblock %}
+
+{% block scripts %}
+<script>
+function openMergeModal(prefillSource = '') {
+    const modal = document.getElementById('mergeModalOverlay');
+    if (modal) {
+        modal.style.display = 'flex';
+        if (prefillSource) {
+            const srcSelect = document.getElementById('mergeSourceSelect');
+            if (srcSelect) srcSelect.value = prefillSource;
+        }
+        if (window.renderIcons) window.renderIcons();
+    }
+}
+
+function closeMergeModal() {
+    const modal = document.getElementById('mergeModalOverlay');
+    if (modal) modal.style.display = 'none';
+    const err = document.getElementById('mergeErrorMsg');
+    if (err) err.style.display = 'none';
+}
+
+async function handleMergeSubmit(e) {
+    e.preventDefault();
+    const source = document.getElementById('mergeSourceSelect').value.trim();
+    const target = document.getElementById('mergeTargetSelect').value.trim();
+    const errBox = document.getElementById('mergeErrorMsg');
+    const btn = document.getElementById('confirmMergeBtn');
+    const btnText = document.getElementById('mergeBtnText');
+
+    if (!source || !target) {
+        errBox.textContent = 'Please select both a source party and a master party.';
+        errBox.style.display = 'block';
+        return;
+    }
+    if (source.toLowerCase() === target.toLowerCase()) {
+        errBox.textContent = 'Source party and Master party cannot be identical.';
+        errBox.style.display = 'block';
+        return;
+    }
+
+    if (!confirm(`Are you sure you want to merge "${source}" into "${target}"?\n\nAll historical sales entries for "${source}" will be transferred to "${target}".`)) {
+        return;
+    }
+
+    errBox.style.display = 'none';
+    btn.disabled = true;
+    btnText.textContent = 'Merging...';
+
+    try {
+        const res = await fetch('/api/customers/merge', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ source_name: source, target_name: target })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            alert(data.message || `Successfully merged "${source}" into "${target}".`);
+            // Redirect to the master party ledger
+            window.location.href = `/reports/ledger?customer=${encodeURIComponent(target)}`;
+        } else {
+            errBox.textContent = data.error || 'Failed to merge parties.';
+            errBox.style.display = 'block';
+            btn.disabled = false;
+            btnText.textContent = 'Merge & Consolidate';
+        }
+    } catch (err) {
+        errBox.textContent = 'Network error: ' + err.message;
+        errBox.style.display = 'block';
+        btn.disabled = false;
+        btnText.textContent = 'Merge & Consolidate';
+    }
+}
+</script>
+{% endblock %}
+

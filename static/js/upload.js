@@ -253,8 +253,9 @@ function createEntryRow(entry, index) {
 
     tr.innerHTML = `
         <td class="text-muted text-sm" style="text-align: center;">${index + 1}</td>
-        <td><input class="cell-input" data-field="customer_name" value="${esc(entry.customer_name || '')}" style="min-width: 100px;"></td>
+        <td><input class="cell-input" data-field="customer_name" list="customerDatalist" value="${esc(entry.customer_name || '')}" style="min-width: 100px;" placeholder="Party Name"></td>
         <td><input class="cell-input" data-field="address" value="${esc(entry.address || '')}" style="min-width: 80px;"></td>
+
         <td><input class="cell-input" data-field="ledger_page" value="${esc(entry.ledger_page || '')}" style="width:40px; text-align: center;"></td>
         <td><input class="cell-input" data-field="vehicle_no" value="${esc(entry.vehicle_no || '')}" style="width:65px;"></td>
         <td><input class="cell-input" data-field="challan_no" value="${esc(entry.challan_no || '')}" style="width:60px;"></td>

@@ -123,13 +123,31 @@ def optimize_image_for_ocr(image_path: str, rotation: int = 0, max_dimension: in
         return base64.b64encode(image_bytes).decode("utf-8"), mime_map.get(ext, "image/jpeg")
 
 
-async def extract_memo_data(image_path: str, rotation: int = 0) -> dict:
+async def extract_memo_data(image_path: str, rotation: int = 0, known_customers: list = None) -> dict:
     """
     Send a memo image to OpenRouter API for OCR extraction.
     Returns structured JSON with date and entries.
+    If known_customers is provided, injects known customer directory for phonetic/spelling alignment.
     """
     # Pre-process, orient & compress image (auto-orient + downscale large camera photos)
     base64_image, mime_type = optimize_image_for_ocr(image_path, rotation=rotation)
+
+    prompt_text = OCR_PROMPT
+    if known_customers and len(known_customers) > 0:
+        clean_list = [c for c in known_customers if c and c.strip()]
+        if clean_list:
+            formatted_list = ", ".join(sorted(clean_list[:150]))
+            prompt_text += f"""
+
+KNOWN MASTER CUSTOMER DIRECTORY:
+The following are verified master customer names from the plant's active database:
+[{formatted_list}]
+
+CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
+- When transcribing the customer name (ক্রেতার নাম), carefully compare the handwritten text against the Known Master Customer Directory.
+- If the handwritten name is a phonetic match, slight spelling variant, abbreviation, or visually close to a name in this directory (e.g., "Boromolla-12" for "Boromola-12", "Ralim" for "Rahim", "C.R. E.E." for "C.K. E.E."), normalize the extracted customer_name to the EXACT master spelling from the directory.
+- Only output an unlisted customer name if it clearly represents a genuinely new or distinct party.
+"""
 
     # Build the API request
     headers = {
@@ -145,7 +163,7 @@ async def extract_memo_data(image_path: str, rotation: int = 0) -> dict:
             {
                 "role": "user",
                 "content": [
-                    {"type": "text", "text": OCR_PROMPT},
+                    {"type": "text", "text": prompt_text},
                     {
                         "type": "image_url",
                         "image_url": {
@@ -155,6 +173,7 @@ async def extract_memo_data(image_path: str, rotation: int = 0) -> dict:
                 ]
             }
         ],
+
         "max_tokens": 4096,
         "temperature": 0.1,
     }

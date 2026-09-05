@@ -24,10 +24,12 @@ async def upload_page(request: Request, db: Session = Depends(get_db)):
     if not user:
         return RedirectResponse(url="/login", status_code=303)
 
+    customers = db.query(Customer).order_by(Customer.name).all()
     return templates.TemplateResponse("upload.html", {
         "request": request,
         "user": user,
         "active_page": "upload",
+        "customers": customers,
     })
 
 
@@ -66,14 +68,21 @@ async def process_upload(
     with open(filepath, "wb") as f:
         f.write(contents)
 
-    # Run OCR with rotation angle handling
+    # Run OCR with rotation angle handling & known customer directory for alignment
     try:
-        ocr_result = await extract_memo_data(filepath, rotation=rotation)
+        active_customers = [c[0] for c in db.query(Customer.name).order_by(Customer.name).all() if c[0]]
+        ocr_result = await extract_memo_data(filepath, rotation=rotation, known_customers=active_customers)
     except Exception as e:
         return JSONResponse({
             "error": f"OCR processing failed: {str(e)}",
             "batch_id": batch_id
         }, status_code=500)
+
+    # Automatically normalize extracted entries against recorded customer aliases
+    from app.services.party_service import normalize_customer_name
+    for e in ocr_result.get("entries", []):
+        if e.get("customer_name"):
+            e["customer_name"] = normalize_customer_name(e["customer_name"], db)
 
     # Deduct 1 credit for client accounts upon successful OCR processing
     if user.role == "client":
@@ -126,10 +135,12 @@ async def commit_entries(request: Request, db: Session = Depends(get_db)):
     except ValueError:
         memo_date = date.today()
 
+    from app.services.party_service import normalize_customer_name
     saved_count = 0
     for entry_data in entries_data:
-        # Auto-create or find customer
-        customer_name = entry_data.get("customer_name", "").strip()
+        # Auto-create or find customer with alias normalization
+        raw_customer_name = entry_data.get("customer_name", "").strip()
+        customer_name = normalize_customer_name(raw_customer_name, db) if raw_customer_name else ""
         if customer_name:
             customer = db.query(Customer).filter(
                 Customer.name == customer_name
@@ -145,6 +156,7 @@ async def commit_entries(request: Request, db: Session = Depends(get_db)):
             customer_id = customer.id
         else:
             customer_id = None
+
 
         entry = SalesEntry(
             date=memo_date,

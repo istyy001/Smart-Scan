@@ -52,6 +52,20 @@ class Customer(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     entries = relationship("SalesEntry", back_populates="customer")
+    aliases = relationship("CustomerAlias", back_populates="customer", cascade="all, delete-orphan")
+
+
+class CustomerAlias(Base):
+    __tablename__ = "customer_aliases"
+
+    id = Column(Integer, primary_key=True, index=True)
+    alias_name = Column(String(255), unique=True, nullable=False, index=True)
+    canonical_name = Column(String(255), nullable=False, index=True)
+    customer_id = Column(Integer, ForeignKey("customers.id"), nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    customer = relationship("Customer", back_populates="aliases")
+
 
 
 class UploadBatch(Base):

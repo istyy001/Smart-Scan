@@ -562,3 +562,70 @@ async def bulk_delete_entries(request: Request, db: Session = Depends(get_db)):
         "deleted_count": deleted_count,
         "message": f"Successfully deleted {deleted_count} entries"
     })
+
+
+# ==================== Customer Directory & Party Merge APIs ====================
+
+@router.get("/api/customers/list")
+async def get_customers_list(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """Return all active customer names and their recorded aliases."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    from app.services.party_service import get_all_canonical_customers, get_customer_aliases_map
+    customers = get_all_canonical_customers(db)
+    aliases_map = get_customer_aliases_map(db)
+
+    return JSONResponse({
+        "success": True,
+        "customers": [
+            {
+                "id": c.id,
+                "name": c.name,
+                "address": c.address or "",
+                "ledger_page": c.ledger_page or "",
+            }
+            for c in customers
+        ],
+        "aliases": aliases_map
+    })
+
+
+@router.post("/api/customers/merge")
+async def api_merge_customers(
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """Consolidate duplicate party spellings into a single master customer."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "Invalid JSON body"}, status_code=400)
+
+    source_name = body.get("source_name", "").strip() if isinstance(body, dict) else ""
+    target_name = body.get("target_name", "").strip() if isinstance(body, dict) else ""
+
+    if not source_name or not target_name:
+        return JSONResponse({"error": "Both source_name and target_name are required."}, status_code=400)
+
+    if source_name.lower() == target_name.lower():
+        return JSONResponse({"error": "Source and target party names cannot be identical."}, status_code=400)
+
+    from app.services.party_service import merge_customers
+    try:
+        result = merge_customers(db, source_name=source_name, target_name=target_name)
+        return JSONResponse(result)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+    except Exception as e:
+        db.rollback()
+        return JSONResponse({"error": f"Merge failed: {str(e)}"}, status_code=500)
+
