@@ -35,18 +35,119 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 });
 
 /**
+ * AutoBiz ERP Official Product Code Mapping:
+ * - picket: 146001
+ * - 1st class: 146002
+ * - 2nd class: 146003
+ * - bolder: 146004
+ * - siptin: 146005
+ * - Macadam: 146006
+ * - adhla: 146007
+ * - Rabish: 146008
+ */
+const PRODUCT_CODES = {
+    'picket': '146001',
+    '1st class': '146002',
+    '1st': '146002',
+    'first class': '146002',
+    '2nd class': '146003',
+    '2nd': '146003',
+    'second class': '146003',
+    'bolder': '146004',
+    'boulder': '146004',
+    'siptin': '146005',
+    'macadam': '146006',
+    'adhla': '146007',
+    'rabish': '146008',
+    'rubbish': '146008',
+};
+
+function getProductCode(brickType) {
+    if (!brickType) return '';
+    const cleaned = String(brickType).trim().toLowerCase();
+    if (PRODUCT_CODES[cleaned]) {
+        return PRODUCT_CODES[cleaned];
+    }
+    for (const [key, code] of Object.entries(PRODUCT_CODES)) {
+        if (cleaned.includes(key) || key.includes(cleaned)) {
+            return code;
+        }
+    }
+    return brickType;
+}
+
+/**
+ * AutoBiz ERP Transportation Payable A/C Mapping:
+ * - 'M' / 'm' / Mannan -> 'Abdul Mannan- Truck Fare Payable'
+ * - 'R' / 'r' / Rajib -> 'Md. Rajib-Truck Fare'
+ * - 'own' / 'won' / 'uom' / blank -> '' (leave empty, do not fill)
+ */
+function getTransportPayableAccount(ledgerPage) {
+    if (!ledgerPage) return '';
+    const cleaned = String(ledgerPage).trim().toLowerCase();
+    if (['own', 'won', 'uom', 'nij', 'নিজ', 'self', 'none'].includes(cleaned)) {
+        return '';
+    }
+    if (cleaned === 'm' || cleaned === 'এম' || cleaned.startsWith('mannan') || cleaned.includes('abdul mannan')) {
+        return 'Abdul Mannan- Truck Fare Payable';
+    }
+    if (cleaned === 'r' || cleaned === 'আর' || cleaned.startsWith('rajib') || cleaned.includes('md. rajib')) {
+        return 'Md. Rajib-Truck Fare';
+    }
+    if (cleaned.startsWith('m')) {
+        return 'Abdul Mannan- Truck Fare Payable';
+    }
+    if (cleaned.startsWith('r')) {
+        return 'Md. Rajib-Truck Fare';
+    }
+    return '';
+}
+
+/**
  * Fill the AutoBiz ERP Sales Memo form with entry data.
  */
 function fillAutoBizForm(entry) {
     console.log('[SetuSync] Filling form with:', entry);
+
+    // 0. Ensure Sales radio option is selected
+    const salesRadio = document.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
+    if (salesRadio && !salesRadio.checked) {
+        salesRadio.checked = true;
+        salesRadio.dispatchEvent(new Event('input', { bubbles: true }));
+        salesRadio.dispatchEvent(new Event('change', { bubbles: true }));
+        salesRadio.dispatchEvent(new Event('click', { bubbles: true }));
+    }
 
     // Helper: set value and trigger events
     function setField(elOrSelector, value) {
         const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
         if (!el) return false;
         
-        // Set value
-        el.value = value;
+        if (el.tagName === 'SELECT') {
+            let matched = false;
+            for (let i = 0; i < el.options.length; i++) {
+                const opt = el.options[i];
+                if (opt.value === String(value) || opt.text.trim().toLowerCase() === String(value).trim().toLowerCase()) {
+                    el.selectedIndex = i;
+                    matched = true;
+                    break;
+                }
+            }
+            if (!matched && value) {
+                const valLower = String(value).trim().toLowerCase();
+                for (let i = 0; i < el.options.length; i++) {
+                    const opt = el.options[i];
+                    if (opt.text.toLowerCase().includes(valLower) || valLower.includes(opt.text.toLowerCase())) {
+                        el.selectedIndex = i;
+                        matched = true;
+                        break;
+                    }
+                }
+            }
+        } else {
+            // Set value
+            el.value = (value !== undefined && value !== null) ? value : '';
+        }
         
         // Trigger standard and keyboard events
         el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -106,10 +207,11 @@ function fillAutoBizForm(entry) {
         setField(dateField, formatted);
     }
 
-    // 2. Reference (challan number)
+    // 2. Reference (Common Reference configured in extension, or fallback to challan number)
     const refField = findField(['#txtReference', 'input[name*="Reference" i]', 'input[id*="Reference" i]', '.input-ref'], 'Reference');
-    if (refField && entry.challan_no) {
-        setField(refField, entry.challan_no);
+    const refValue = entry.common_reference || entry.reference_no || entry.challan_no;
+    if (refField && refValue) {
+        setField(refField, refValue);
     }
 
     // 3. Customer
@@ -118,27 +220,58 @@ function fillAutoBizForm(entry) {
         setField(customerField, entry.customer_name);
     }
 
-    // 4. Remarks
+    // 4. Remarks: name-place-gatepass (e.g. Samsu-magura-30762)
     const remarksField = findField(['#txtRemarks', 'textarea[name*="Remark" i]', 'textarea[id*="Remark" i]', 'textarea'], 'Remarks');
     if (remarksField) {
-        const parts = [entry.brick_type];
-        if (entry.address) parts.push(entry.address);
-        if (entry.vehicle_no) parts.push(`Vehicle: ${entry.vehicle_no}`);
-        if (entry.remarks) parts.push(`Note: ${entry.remarks}`);
-        setField(remarksField, parts.join(' - '));
+        const name = (entry.customer_name || '').trim();
+        const place = (entry.address || '').trim();
+        const gatepass = (entry.challan_no || entry.gate_pass || entry.gatepass || '').toString().trim();
+        const remarksText = [name, place, gatepass].filter(Boolean).join('-');
+        setField(remarksField, remarksText);
     }
 
-    // 5. Transportation
+    // 5. Transportation (handles both total fare e.g. 7500 and per-brick fare e.g. 2.50)
     const transportField = findField(['#txtTransportation', 'input[name*="Transport" i]', 'input[id*="Transport" i]'], 'Transportation');
     if (transportField) {
-        const totalTransport = entry.truck_fare ? Math.round(entry.truck_fare * entry.quantity) : 0;
+        let totalTransport = 0;
+        if (entry.truck_fare) {
+            const fareNum = Number(entry.truck_fare);
+            totalTransport = fareNum >= 500 ? Math.round(fareNum) : Math.round(fareNum * Number(entry.quantity || 0));
+        }
         setField(transportField, totalTransport);
     }
 
-    // 6. Loading & Un-Loading
+    // 5b. Transportation Payable A/C* (M -> Abdul Mannan- Truck Fare Payable, R -> Md. Rajib-Truck Fare, own -> empty)
+    const transPayableField = findField([
+        '#txtTransPayable',
+        'input[name*="TransPayable" i]',
+        'input[id*="TransPayable" i]',
+        'input[name*="TransportPayable" i]',
+        'input[id*="TransportPayable" i]',
+        'input[name*="Trans_Payable" i]',
+        'select[name*="TransPayable" i]',
+        'select[id*="TransPayable" i]'
+    ], 'Transportation Payable');
+
+    const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
+    if (transPayableField) {
+        if (transAccount) {
+            setField(transPayableField, transAccount);
+        } else {
+            // "own" or blank means nothing should be in the extension filler
+            setField(transPayableField, '');
+        }
+    }
+
+    // 6. Loading & Un-Loading ("if it exist then it should fill otherwise none")
     const loadingField = findField(['#txtLoading', 'input[name*="Loading" i]', 'input[id*="Loading" i]'], 'Loading & Un-Loading');
     if (loadingField) {
-        setField(loadingField, entry.loading_unloading !== undefined ? entry.loading_unloading : 0);
+        const loadVal = parseFloat(entry.loading_unloading);
+        if (!isNaN(loadVal) && loadVal > 0) {
+            setField(loadingField, loadVal);
+        } else {
+            setField(loadingField, '');
+        }
     }
 
     // 7. Sales Commission
@@ -147,28 +280,70 @@ function fillAutoBizForm(entry) {
         setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0);
     }
 
-    // 8. Quantity
+    // 8. Product Code (Filled FIRST before Quantity/Price so ERP product lookup doesn't reset them)
+    const productField = findField(['#txtProductCode', 'input[name*="Product" i]', 'input[id*="Product" i]'], 'Product Code');
+    if (productField) {
+        const prodCode = entry.product_code || getProductCode(entry.brick_type);
+        if (prodCode) {
+            setField(productField, prodCode);
+        }
+    }
+
+    // 9. Quantity
     const qtyField = findField(['#txtQuantity', 'input[name*="Quantity" i]', 'input[id*="Quantity" i]'], 'Quantity');
     if (qtyField && entry.quantity) {
         setField(qtyField, entry.quantity);
     }
 
-    // 7. Unit Price
-    const priceField = findField(['#txtUnitPrice', 'input[name*="UnitPrice" i]', 'input[name*="Price" i]', 'input[id*="UnitPrice" i]'], 'Unit Price');
-    if (priceField && entry.rate_without_fare) {
-        setField(priceField, entry.rate_without_fare);
+    // 10. Unit Price (ensures correct gross memo unit price is filled: rate_with_fare or total_amount/quantity)
+    const priceField = findField([
+        '#txtUnitPrice',
+        '#txtRate',
+        '#txtPrice',
+        '#txtUnitRate',
+        'input[name*="UnitPrice" i]',
+        'input[id*="UnitPrice" i]',
+        'input[name*="Unit_Price" i]',
+        'input[id*="Unit_Price" i]',
+        'input[name*="Rate" i]',
+        'input[id*="Rate" i]',
+        'input[name*="Price" i]',
+        'input[id*="Price" i]'
+    ], 'Unit Price');
+
+    let unitPrice = 0;
+    if (entry.unit_price && Number(entry.unit_price) > 0) {
+        unitPrice = Number(entry.unit_price);
+    } else if (entry.rate_with_fare && Number(entry.rate_with_fare) > 0) {
+        unitPrice = Number(entry.rate_with_fare);
+    } else if (entry.total_amount && entry.quantity && Number(entry.quantity) > 0) {
+        unitPrice = Math.round((Number(entry.total_amount) / Number(entry.quantity)) * 100) / 100;
+    } else if (entry.rate_without_fare && Number(entry.rate_without_fare) > 0) {
+        unitPrice = Number(entry.rate_without_fare);
     }
 
-    // 8. Product Code
-    const productField = findField(['#txtProductCode', 'input[name*="Product" i]', 'input[id*="Product" i]'], 'Product Code');
-    if (productField && entry.brick_type) {
-        setField(productField, entry.brick_type);
+    let formattedPrice = '';
+    if (priceField && unitPrice > 0) {
+        formattedPrice = (unitPrice % 1 === 0) ? unitPrice.toString() : unitPrice.toFixed(2);
+        setField(priceField, formattedPrice);
     }
 
-    // 9. Discount
+    // 11. Discount
     const discountField = findField(['#txtDiscount', 'input[name*="Discount" i]', 'input[id*="Discount" i]'], 'Discount');
     if (discountField) {
         setField(discountField, 0);
+    }
+
+    // Reliability guard: Re-apply Unit Price & Quantity after 200ms if ERP product lookup reset them
+    if (formattedPrice || entry.quantity) {
+        setTimeout(() => {
+            if (priceField && formattedPrice && priceField.value !== formattedPrice) {
+                setField(priceField, formattedPrice);
+            }
+            if (qtyField && entry.quantity && String(qtyField.value) !== String(entry.quantity)) {
+                setField(qtyField, entry.quantity);
+            }
+        }, 200);
     }
 
     // Show a floating notification confirming the fill

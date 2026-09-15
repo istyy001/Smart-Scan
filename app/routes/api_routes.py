@@ -18,6 +18,60 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 
+# AutoBiz ERP Official Product Code Mapping
+BRICK_PRODUCT_CODES = {
+    "picket": "146001",
+    "1st class": "146002",
+    "1st": "146002",
+    "first class": "146002",
+    "2nd class": "146003",
+    "2nd": "146003",
+    "second class": "146003",
+    "bolder": "146004",
+    "boulder": "146004",
+    "siptin": "146005",
+    "macadam": "146006",
+    "adhla": "146007",
+    "rabish": "146008",
+    "rubbish": "146008",
+}
+
+
+def get_product_code(brick_type: str) -> str:
+    """Map brick type name to AutoBiz ERP product code."""
+    if not brick_type:
+        return ""
+    cleaned = brick_type.strip().lower()
+    if cleaned in BRICK_PRODUCT_CODES:
+        return BRICK_PRODUCT_CODES[cleaned]
+    for key, code in BRICK_PRODUCT_CODES.items():
+        if key in cleaned or cleaned in key:
+            return code
+    return brick_type
+
+
+# AutoBiz ERP Transportation Payable A/C Mapping
+# M -> Abdul Mannan- Truck Fare Payable
+# R -> Md. Rajib-Truck Fare
+# own / uom / won / blank -> ""
+def get_transport_payable_account(ledger_page: str | None) -> str:
+    """Map memo ledger page notation to AutoBiz ERP Transportation Payable A/C."""
+    if not ledger_page:
+        return ""
+    cleaned = str(ledger_page).strip().lower()
+    if cleaned in ("own", "won", "uom", "nij", "নিজ", "self", "none"):
+        return ""
+    if cleaned == "m" or cleaned == "এম" or cleaned.startswith("mannan") or "abdul mannan" in cleaned:
+        return "Abdul Mannan- Truck Fare Payable"
+    if cleaned == "r" or cleaned == "আর" or cleaned.startswith("rajib") or "md. rajib" in cleaned:
+        return "Md. Rajib-Truck Fare"
+    if cleaned.startswith("m"):
+        return "Abdul Mannan- Truck Fare Payable"
+    if cleaned.startswith("r"):
+        return "Md. Rajib-Truck Fare"
+    return ""
+
+
 # ==================== Chrome Extension API ====================
 
 @router.get("/api/ext/entries")
@@ -54,8 +108,11 @@ async def ext_get_entries(
                 "id": e.id,
                 "customer_name": e.customer_name,
                 "address": e.address,
+                "ledger_page": e.ledger_page or "",
+                "transport_payable": get_transport_payable_account(e.ledger_page),
                 "challan_no": e.challan_no,
                 "brick_type": e.brick_type,
+                "product_code": get_product_code(e.brick_type),
                 "quantity": e.quantity,
                 "unit": e.unit,
                 "rate_with_fare": e.rate_with_fare,
@@ -64,6 +121,7 @@ async def ext_get_entries(
                 "loading_unloading": e.loading_unloading or 0,
                 "sales_commission": e.sales_commission or 0,
                 "total_amount": e.total_amount,
+                "unit_price": e.rate_with_fare if (e.rate_with_fare and e.rate_with_fare > 0) else (round(e.total_amount / e.quantity, 2) if (e.quantity and e.quantity > 0 and e.total_amount) else (e.rate_without_fare or 0)),
                 "dispatch_point": e.dispatch_point,
                 "payment_type": e.payment_type,
                 "vehicle_no": e.vehicle_no,
@@ -203,8 +261,9 @@ async def update_api_key(
     if user.role != "admin":
         raise HTTPException(status_code=403, detail="Only administrators can update the AI API key.")
 
-    # Update the .env file
-    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    # Update the root .env file
+    project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    env_path = os.path.join(project_root, ".env")
     if os.path.exists(env_path):
         with open(env_path, "r") as f:
             lines = f.readlines()

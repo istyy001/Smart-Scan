@@ -355,6 +355,76 @@ body {
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
+/* Common Reference Bar */
+.reference-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    background: #f8fafc;
+    border-bottom: 1px solid var(--border);
+}
+
+.reference-label-wrap {
+    flex-shrink: 0;
+}
+
+.reference-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
+.text-danger {
+    color: #ef4444;
+}
+
+.reference-input-wrap {
+    flex: 1;
+}
+
+.reference-input {
+    width: 100%;
+    padding: 4px 9px;
+    border: 1px solid #fcd34d;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-weight: 600;
+    color: #0f172a;
+    background: #fffbeb;
+    transition: all 0.15s ease;
+}
+
+.reference-input:focus {
+    outline: none;
+    background: #ffffff;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+.clear-ref-btn {
+    background: none;
+    border: 1px solid transparent;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    color: var(--text-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+
+.clear-ref-btn:hover {
+    color: #ef4444;
+    background: #fee2e2;
+    border-color: #fecaca;
+}
+
 /* Entries List */
 .entries-list {
     padding: 10px 14px;

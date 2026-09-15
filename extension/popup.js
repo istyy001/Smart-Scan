@@ -5,16 +5,92 @@
 
 let filterMode = 'pending'; // 'pending' | 'all'
 
+// AutoBiz ERP Official Product Code Mapping
+const PRODUCT_CODES = {
+    'picket': '146001',
+    '1st class': '146002',
+    '1st': '146002',
+    'first class': '146002',
+    '2nd class': '146003',
+    '2nd': '146003',
+    'second class': '146003',
+    'bolder': '146004',
+    'boulder': '146004',
+    'siptin': '146005',
+    'macadam': '146006',
+    'adhla': '146007',
+    'rabish': '146008',
+    'rubbish': '146008',
+};
+
+function getProductCode(brickType) {
+    if (!brickType) return '';
+    const cleaned = String(brickType).trim().toLowerCase();
+    if (PRODUCT_CODES[cleaned]) {
+        return PRODUCT_CODES[cleaned];
+    }
+    for (const [key, code] of Object.entries(PRODUCT_CODES)) {
+        if (cleaned.includes(key) || key.includes(cleaned)) {
+            return code;
+        }
+    }
+    return brickType;
+}
+
+/**
+ * AutoBiz ERP Transportation Payable A/C Mapping:
+ * - 'M' / 'm' / Mannan -> 'Abdul Mannan- Truck Fare Payable'
+ * - 'R' / 'r' / Rajib -> 'Md. Rajib-Truck Fare'
+ * - 'own' / 'won' / 'uom' / blank -> '' (leave empty, do not fill)
+ */
+function getTransportPayableAccount(ledgerPage) {
+    if (!ledgerPage) return '';
+    const cleaned = String(ledgerPage).trim().toLowerCase();
+    if (['own', 'won', 'uom', 'nij', 'নিজ', 'self', 'none'].includes(cleaned)) {
+        return '';
+    }
+    if (cleaned === 'm' || cleaned === 'এম' || cleaned.startsWith('mannan') || cleaned.includes('abdul mannan')) {
+        return 'Abdul Mannan- Truck Fare Payable';
+    }
+    if (cleaned === 'r' || cleaned === 'আর' || cleaned.startsWith('rajib') || cleaned.includes('md. rajib')) {
+        return 'Md. Rajib-Truck Fare';
+    }
+    if (cleaned.startsWith('m')) {
+        return 'Abdul Mannan- Truck Fare Payable';
+    }
+    if (cleaned.startsWith('r')) {
+        return 'Md. Rajib-Truck Fare';
+    }
+    return '';
+}
+
 // ==================== Initialization ====================
 document.addEventListener('DOMContentLoaded', async () => {
     // Default to today's date
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('entryDate').value = today;
 
-    // Load saved client settings
+    // Load saved client settings & reference number
     const settings = await getSettings();
     if (settings.serverUrl) document.getElementById('serverUrl').value = settings.serverUrl;
     if (settings.apiKey) document.getElementById('apiKey').value = settings.apiKey;
+    if (settings.commonReference) document.getElementById('commonReference').value = settings.commonReference;
+
+    // Common reference input listeners
+    const refInput = document.getElementById('commonReference');
+    if (refInput) {
+        refInput.addEventListener('input', async (e) => {
+            const commonReference = e.target.value.trim();
+            await chrome.storage.local.set({ commonReference });
+        });
+    }
+    const clearRefBtn = document.getElementById('clearReferenceBtn');
+    if (clearRefBtn) {
+        clearRefBtn.addEventListener('click', async () => {
+            if (refInput) refInput.value = '';
+            await chrome.storage.local.set({ commonReference: '' });
+        });
+    }
 
     // Setup shortcuts
     setupShortcuts();
@@ -94,7 +170,7 @@ function toggleSettings() {
 
 async function getSettings() {
     return new Promise((resolve) => {
-        chrome.storage.local.get(['serverUrl', 'apiKey'], (data) => {
+        chrome.storage.local.get(['serverUrl', 'apiKey', 'commonReference'], (data) => {
             resolve(data || {});
         });
     });
@@ -223,18 +299,29 @@ async function renderEntries(entries) {
             paymentLabel = 'Due';
         }
 
+        const prodCode = entry.product_code || getProductCode(entry.brick_type);
+        const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
         const extraSub = [];
-        if (entry.rate_without_fare) extraSub.push(`@ ৳${Number(entry.rate_without_fare).toFixed(2)}`);
+        if (prodCode) extraSub.push(`Code: <strong>${escHtml(prodCode)}</strong>`);
+        if (transAccount) {
+            const shortName = transAccount.includes('Mannan') ? 'Mannan' : (transAccount.includes('Rajib') ? 'Rajib' : transAccount);
+            extraSub.push(`Truck A/C: <strong>${escHtml(shortName)}</strong>`);
+        } else if (entry.ledger_page && ['own', 'won', 'uom', 'nij'].includes(String(entry.ledger_page).toLowerCase())) {
+            extraSub.push(`Truck: <em>Own</em>`);
+        }
+        const effectiveRate = entry.unit_price || entry.rate_with_fare || (entry.total_amount && entry.quantity ? (entry.total_amount / entry.quantity) : entry.rate_without_fare);
+        if (effectiveRate) extraSub.push(`Rate: ৳${Number(effectiveRate).toFixed(2)}`);
         if (entry.loading_unloading > 0) extraSub.push(`Load: ৳${entry.loading_unloading}`);
         if (entry.sales_commission > 0) extraSub.push(`Comm: ৳${entry.sales_commission}`);
-        if (entry.remarks) extraSub.push(escHtml(entry.remarks));
+        const remarksSummary = [entry.customer_name, entry.address, entry.challan_no].filter(Boolean).join('-');
+        if (remarksSummary) extraSub.push(`Remarks: ${escHtml(remarksSummary)}`);
         const subHtml = extraSub.length > 0 ? `<div style="font-size: 10.5px; color: var(--text-muted); margin-top: 2px;">${extraSub.join(' &bull; ')}</div>` : '';
 
         card.innerHTML = `
             <div class="entry-header">
                 <span class="entry-name" title="${escHtml(entry.customer_name)}">${escHtml(entry.customer_name)}</span>
                 <div class="badge-group">
-                    <span class="badge badge-blue">${escHtml(entry.brick_type)}</span>
+                    <span class="badge badge-blue" title="ERP Product Code: ${escHtml(prodCode)}">${escHtml(entry.brick_type)}</span>
                     <span class="badge ${paymentBadgeClass}">${paymentLabel}</span>
                 </div>
             </div>
@@ -276,12 +363,20 @@ async function renderEntries(entries) {
 // ==================== Autofill Form on AutoBiz ERP ====================
 
 async function fillForm(entryId) {
-    const { currentEntries } = await chrome.storage.local.get('currentEntries');
+    const { currentEntries, commonReference } = await chrome.storage.local.get(['currentEntries', 'commonReference']);
     const entry = (currentEntries || []).find(e => e.id === entryId);
     if (!entry) {
         alert('Entry not found');
         return;
     }
+
+    const refInput = document.getElementById('commonReference');
+    const activeRef = refInput ? refInput.value.trim() : (commonReference || '');
+
+    const payload = {
+        ...entry,
+        common_reference: activeRef
+    };
 
     // Send message to content script on active tab
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -292,7 +387,7 @@ async function fillForm(entryId) {
 
     chrome.tabs.sendMessage(tab.id, {
         action: 'FILL_FORM',
-        data: entry
+        data: payload
     }, (response) => {
         if (chrome.runtime.lastError) {
             alert('Could not fill the form. Please ensure you are currently on the AutoBiz ERP Sales Memo page or the AutoBiz Simulator.');

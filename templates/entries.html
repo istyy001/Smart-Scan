@@ -1508,6 +1508,14 @@
         }
     }
 
+    // Helper to sanitize HTML strings and prevent XSS injection
+    function escHtml(str) {
+        if (str === null || str === undefined) return '';
+        const div = document.createElement('div');
+        div.textContent = String(str);
+        return div.innerHTML;
+    }
+
     // Helper to format currency numbers
     function formatNum(n) {
         return Math.round(n).toLocaleString();
@@ -1536,24 +1544,31 @@
             `<span class="badge badge-synced" id="sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span></span>` :
             `<span class="badge badge-pending" id="sync-badge-${e.id}"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>`;
 
+        const safeCustomerName = escHtml(e.customer_name);
+        const safeAddress = escHtml(e.address || '-');
+        const safeChallan = escHtml(e.challan_no || '-');
+        const safeVehicle = escHtml(e.vehicle_no || '-');
+        const safeBrickType = escHtml(e.brick_type || '');
+        const safeDateFormatted = escHtml(e.date_formatted || '');
+
         tr.innerHTML = `
             <td style="text-align: center;">
                 <input type="checkbox" class="row-select-checkbox entry-checkbox" data-id="${e.id}" onchange="handleRowCheckboxChange(this, ${e.id})" ${isChecked ? 'checked' : ''}>
             </td>
             <td style="text-align: center;" class="text-muted text-xs row-index-cell">${index}</td>
-            <td class="font-mono text-xs" style="white-space: nowrap;">${e.date_formatted}</td>
-            <td class="font-mono text-xs"><strong>${e.challan_no || '-'}</strong></td>
+            <td class="font-mono text-xs" style="white-space: nowrap;">${safeDateFormatted}</td>
+            <td class="font-mono text-xs"><strong>${safeChallan}</strong></td>
             <td>
-                <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name)}" style="color: inherit; text-decoration: none; font-weight: 600;" title="View Party Ledger">
-                    ${e.customer_name}
+                <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name || '')}" style="color: inherit; text-decoration: none; font-weight: 600;" title="View Party Ledger">
+                    ${safeCustomerName}
                 </a>
             </td>
-            <td class="text-muted text-xs" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${e.address || '-'}</td>
-            <td><span class="badge badge-blue" style="font-size: 11px;">${e.brick_type}</span></td>
+            <td class="text-muted text-xs" style="max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${safeAddress}</td>
+            <td><span class="badge badge-blue" style="font-size: 11px;">${safeBrickType}</span></td>
             <td class="text-right num font-mono" style="font-weight: 600;">${formatNum(e.quantity)}</td>
             <td class="text-right num font-mono text-xs text-muted">${Number(e.rate_without_fare).toFixed(2)}</td>
             <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">৳${formatNum(e.total_amount)}</td>
-            <td class="text-xs font-mono text-muted">${e.vehicle_no || '-'}</td>
+            <td class="text-xs font-mono text-muted">${safeVehicle}</td>
             <td>${paymentBadge}</td>
             <td class="text-xs"><span class="text-muted">${e.dispatch_point === 'HEAD_OFFICE' ? 'HO' : 'Factory'}</span></td>
             <td style="text-align: center;">
@@ -1599,14 +1614,21 @@
             `<span class="badge badge-synced" id="mobile-sync-badge-${e.id}"><i data-lucide="check-circle-2" style="width: 11px; height: 11px;"></i><span>Synced</span></span>` :
             `<span class="badge badge-pending" id="mobile-sync-badge-${e.id}"><i data-lucide="clock" style="width: 11px; height: 11px;"></i><span>Pending</span></span>`;
 
-        const challanHtml = e.challan_no ? `<span class="card-challan-badge font-mono">#${e.challan_no}</span>` : '';
-        const addressHtml = e.address ? `<div class="card-address"><i data-lucide="map-pin" style="width: 11px; height: 11px;"></i><span>${e.address}</span></div>` : '';
+        const safeCustomerName = escHtml(e.customer_name);
+        const safeAddress = escHtml(e.address || '');
+        const safeChallan = escHtml(e.challan_no || '');
+        const safeVehicle = escHtml(e.vehicle_no || '-');
+        const safeBrickType = escHtml(e.brick_type || '');
+        const safeDateFormatted = escHtml(e.date_formatted || '');
+
+        const challanHtml = safeChallan ? `<span class="card-challan-badge font-mono">#${safeChallan}</span>` : '';
+        const addressHtml = safeAddress ? `<div class="card-address"><i data-lucide="map-pin" style="width: 11px; height: 11px;"></i><span>${safeAddress}</span></div>` : '';
 
         div.innerHTML = `
             <div class="card-top-header">
                 <div class="card-meta-left" style="display: flex; align-items: center; gap: 8px;">
                     <input type="checkbox" class="row-select-checkbox entry-checkbox mobile-entry-checkbox" data-id="${e.id}" onchange="handleRowCheckboxChange(this, ${e.id})" ${isChecked ? 'checked' : ''}>
-                    <span class="card-date-badge font-mono">${e.date_formatted}</span>
+                    <span class="card-date-badge font-mono">${safeDateFormatted}</span>
                     ${challanHtml}
                 </div>
                 <button type="button" class="sync-toggle-btn" onclick="toggleSync(${e.id})">
@@ -1614,13 +1636,13 @@
                 </button>
             </div>
 
-            <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name)}" class="card-party-name">
-                ${e.customer_name}
+            <a href="/reports/ledger?customer=${encodeURIComponent(e.customer_name || '')}" class="card-party-name">
+                ${safeCustomerName}
             </a>
             ${addressHtml}
 
             <div class="card-badges-row">
-                <span class="badge badge-blue">${e.brick_type}</span>
+                <span class="badge badge-blue">${safeBrickType}</span>
                 ${paymentBadge}
                 <span class="text-xs text-muted" style="margin-left: auto;">
                     <i data-lucide="building-2" style="width: 11px; height: 11px; display: inline; vertical-align: -1px;"></i>
@@ -1637,7 +1659,7 @@
                 <div class="card-metric-col" style="text-align: right;">
                     <div class="metric-label">Total Amount</div>
                     <div class="metric-val font-mono" style="color: var(--primary);">৳${formatNum(e.total_amount)}</div>
-                    <div class="metric-sub font-mono">${e.vehicle_no || '-'}</div>
+                    <div class="metric-sub font-mono">${safeVehicle}</div>
                 </div>
             </div>
 

@@ -517,10 +517,12 @@ async def update_entry(entry_id: int, request: Request, db: Session = Depends(ge
 
 @router.delete("/api/entries/{entry_id}")
 async def delete_entry(entry_id: int, request: Request, db: Session = Depends(get_db)):
-    """Delete a single entry."""
+    """Delete a single entry. Requires admin role."""
     user = get_current_user(request, db)
     if not user:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    if user.role != "admin":
+        return JSONResponse({"error": "Admin access required to delete entries"}, status_code=403)
 
     entry = db.query(SalesEntry).filter(SalesEntry.id == entry_id).first()
     if not entry:
@@ -533,10 +535,12 @@ async def delete_entry(entry_id: int, request: Request, db: Session = Depends(ge
 
 @router.post("/api/entries/bulk-delete")
 async def bulk_delete_entries(request: Request, db: Session = Depends(get_db)):
-    """Bulk delete multiple entries at once."""
+    """Bulk delete multiple entries at once. Requires admin role."""
     user = get_current_user(request, db)
     if not user:
         return JSONResponse({"error": "Unauthorized"}, status_code=401)
+    if user.role != "admin":
+        return JSONResponse({"error": "Admin access required to delete entries"}, status_code=403)
 
     try:
         body = await request.json()

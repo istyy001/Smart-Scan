@@ -20,10 +20,19 @@ app = FastAPI(title="SetuSync", docs_url="/docs", redoc_url=None)
 # Enable GZip Compression for payloads >= 500 bytes (reduces HTML/JSON/CSS transfer size by 75-80%)
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
-# CORS for Chrome extension
+# CORS configuration: Allow local development hosts, configured APP_URL, and Chrome extension origins
+allowed_origins = [
+    "http://localhost:8000",
+    "http://127.0.0.1:8000",
+    "http://localhost:3000",
+]
+if settings.APP_URL and settings.APP_URL not in allowed_origins:
+    allowed_origins.append(settings.APP_URL)
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=allowed_origins,
+    allow_origin_regex=r"^chrome-extension://.*$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

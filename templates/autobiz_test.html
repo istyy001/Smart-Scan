@@ -409,7 +409,15 @@
                 <div class="form-row">
                     <label class="required">Transportation Payable A/C</label>
                     <div class="input-group">
-                        <input type="text" id="txtTransPayable" name="txtTransPayable" style="width: 160px;">
+                        <input type="text" id="txtTransPayable" name="txtTransPayable" style="width: 160px;" list="transPayableList" placeholder="Select or type account">
+                        <datalist id="transPayableList">
+                            <option value="Abdul Mannan- Truck Fare Payable">
+                            <option value="Md. Rajib-Truck Fare">
+                            <option value="ABC TRANSPORT COMPANY">
+                            <option value="Ab. Mannan- Dust Supplier">
+                            <option value="Bashar Mal">
+                            <option value="Md. Alamgir">
+                        </datalist>
                         <button class="input-btn" type="button">
                             <svg viewBox="0 0 24 24"><polygon points="6 9 12 15 18 9"></polygon></svg>
                         </button>
@@ -588,6 +596,7 @@
             document.getElementById('txtCustomer').value = '';
             document.getElementById('txtRemarks').value = '';
             document.getElementById('txtTransportation').value = '0';
+            if (document.getElementById('txtTransPayable')) document.getElementById('txtTransPayable').value = '';
             if (document.getElementById('txtLoading')) document.getElementById('txtLoading').value = '0';
             if (document.getElementById('txtSalesCommission')) document.getElementById('txtSalesCommission').value = '0';
             document.getElementById('txtQuantity').value = '0.0';
@@ -603,7 +612,7 @@
 
         const inputsToWatch = [
             'txtDate', 'txtReference', 'txtCustomer', 'txtRemarks',
-            'txtTransportation', 'txtLoading', 'txtSalesCommission',
+            'txtTransportation', 'txtTransPayable', 'txtLoading', 'txtSalesCommission',
             'txtQuantity', 'txtUnitPrice', 'txtProductCode'
         ];
 

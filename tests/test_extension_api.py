@@ -66,6 +66,31 @@ def test_ext_get_entries(api_test_setup):
     assert matched[0]["loading_unloading"] == 0.25
     assert matched[0]["sales_commission"] == 0.20
     assert matched[0]["payment_type"] == "DUE"
+    assert matched[0]["product_code"] == "146002"  # 1st Class mapped to 146002
+
+
+def test_all_brick_product_code_mappings():
+    from app.routes.api_routes import get_product_code
+    expected_mappings = {
+        "picket": "146001",
+        "Picket": "146001",
+        "1st class": "146002",
+        "1st Class": "146002",
+        "2nd class": "146003",
+        "2nd Class": "146003",
+        "bolder": "146004",
+        "Bolder": "146004",
+        "siptin": "146005",
+        "Siptin": "146005",
+        "Macadam": "146006",
+        "macadam": "146006",
+        "adhla": "146007",
+        "Adhla": "146007",
+        "Rabish": "146008",
+        "rabish": "146008",
+    }
+    for brick_name, expected_code in expected_mappings.items():
+        assert get_product_code(brick_name) == expected_code
 
 
 def test_ext_mark_synced_and_include_synced(api_test_setup):
@@ -86,3 +111,50 @@ def test_ext_mark_synced_and_include_synced(api_test_setup):
     matched = [e for e in res_synced.json()["entries"] if e["id"] == entry_id]
     assert len(matched) == 1
     assert matched[0]["synced_to_erp"] is True
+
+
+def test_transport_payable_account_mappings():
+    from app.routes.api_routes import get_transport_payable_account
+    
+    # "M" cases -> Abdul Mannan- Truck Fare Payable
+    assert get_transport_payable_account("M") == "Abdul Mannan- Truck Fare Payable"
+    assert get_transport_payable_account("m") == "Abdul Mannan- Truck Fare Payable"
+    assert get_transport_payable_account("Mannan") == "Abdul Mannan- Truck Fare Payable"
+    assert get_transport_payable_account("Abdul Mannan") == "Abdul Mannan- Truck Fare Payable"
+    assert get_transport_payable_account("M-01") == "Abdul Mannan- Truck Fare Payable"
+    assert get_transport_payable_account("এম") == "Abdul Mannan- Truck Fare Payable"
+
+    # "R" cases -> Md. Rajib-Truck Fare
+    assert get_transport_payable_account("R") == "Md. Rajib-Truck Fare"
+    assert get_transport_payable_account("r") == "Md. Rajib-Truck Fare"
+    assert get_transport_payable_account("Rajib") == "Md. Rajib-Truck Fare"
+    assert get_transport_payable_account("Md. Rajib") == "Md. Rajib-Truck Fare"
+    assert get_transport_payable_account("R-02") == "Md. Rajib-Truck Fare"
+    assert get_transport_payable_account("আর") == "Md. Rajib-Truck Fare"
+
+    # "own" / self delivery cases -> Empty string (nothing in extension filler)
+    assert get_transport_payable_account("own") == ""
+    assert get_transport_payable_account("Own") == ""
+    assert get_transport_payable_account("uom") == ""
+    assert get_transport_payable_account("won") == ""
+    assert get_transport_payable_account("nij") == ""
+    assert get_transport_payable_account("নিজ") == ""
+
+    # Blank / None cases -> Empty string
+    assert get_transport_payable_account("") == ""
+    assert get_transport_payable_account(None) == ""
+
+
+def test_ext_get_entries_includes_ledger_and_transport(api_test_setup):
+    headers = {"X-API-Key": api_test_setup["api_key"]}
+    res = client.get(f"/api/ext/entries?date={api_test_setup['date']}&include_synced=true", headers=headers)
+    assert res.status_code == 200
+    data = res.json()
+    matched = [e for e in data["entries"] if e["id"] == api_test_setup["entry_id"]]
+    assert len(matched) == 1
+    # Check that ledger_page, transport_payable, and unit_price fields exist in output
+    assert "ledger_page" in matched[0]
+    assert "transport_payable" in matched[0]
+    assert "unit_price" in matched[0]
+    assert matched[0]["unit_price"] == 11.7
+
