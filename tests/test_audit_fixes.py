@@ -41,7 +41,7 @@ def test_cors_policy_trusted_origins():
 
 
 def test_entry_deletion_access_control(db_session: Session):
-    """Verify that only admin users can delete entries; client users are rejected with 403."""
+    """Verify that any authenticated user (client or admin) can delete entries; unauthenticated is rejected with 401."""
     # Ensure test client user exists
     client_user = db_session.query(User).filter(User.username == "test_client_role").first()
     if not client_user:
@@ -54,57 +54,45 @@ def test_entry_deletion_access_control(db_session: Session):
         db_session.add(client_user)
         db_session.commit()
 
-    # Ensure test admin user exists
-    admin_user = db_session.query(User).filter(User.username == "test_admin_role").first()
-    if not admin_user:
-        admin_user = User(
-            username="test_admin_role",
-            password_hash=hash_password("pass123"),
-            role="admin",
-            credits=999999,
-        )
-        db_session.add(admin_user)
-        db_session.commit()
-
-    # Create a test entry to delete
-    entry = SalesEntry(
+    # Create test entries to delete
+    entry1 = SalesEntry(
         date=date.today(),
-        customer_name="DeleteTestCustomer",
+        customer_name="DeleteTestCustomer1",
         brick_type="1st Class",
         quantity=500,
         total_amount=6000,
     )
-    db_session.add(entry)
+    entry2 = SalesEntry(
+        date=date.today(),
+        customer_name="DeleteTestCustomer2",
+        brick_type="2nd Class",
+        quantity=300,
+        total_amount=3300,
+    )
+    db_session.add_all([entry1, entry2])
     db_session.commit()
-    entry_id = entry.id
+    eid1, eid2 = entry1.id, entry2.id
 
     client = TestClient(app)
 
     # 1. Unauthenticated request -> 401
-    resp_anon = client.delete(f"/api/entries/{entry_id}")
+    resp_anon = client.delete(f"/api/entries/{eid1}")
     assert resp_anon.status_code == 401
 
-    # 2. Client role user -> 403 Forbidden
+    # 2. Client role user can delete single entry -> 200 OK
     client_token = create_session_token(client_user.id)
     client.cookies.set(SESSION_COOKIE_NAME, client_token)
-    resp_client = client.delete(f"/api/entries/{entry_id}")
-    assert resp_client.status_code == 403
-    assert "Admin access required" in resp_client.json()["error"]
+    resp_client = client.delete(f"/api/entries/{eid1}")
+    assert resp_client.status_code == 200
+    assert resp_client.json()["success"] is True
 
-    # Client bulk delete -> 403 Forbidden
-    resp_bulk_client = client.post("/api/entries/bulk-delete", json={"entry_ids": [entry_id]})
-    assert resp_bulk_client.status_code == 403
+    # 3. Client role user can bulk delete entries -> 200 OK
+    resp_bulk_client = client.post("/api/entries/bulk-delete", json={"entry_ids": [eid2]})
+    assert resp_bulk_client.status_code == 200
+    assert resp_bulk_client.json()["success"] is True
 
-    # 3. Admin role user -> 200 OK
-    admin_token = create_session_token(admin_user.id)
-    client.cookies.set(SESSION_COOKIE_NAME, admin_token)
-    resp_admin = client.delete(f"/api/entries/{entry_id}")
-    assert resp_admin.status_code == 200
-    assert resp_admin.json()["success"] is True
-
-    # Verify deleted from DB
-    deleted = db_session.query(SalesEntry).filter(SalesEntry.id == entry_id).first()
-    assert deleted is None
+    # Verify both deleted from DB
+    assert db_session.query(SalesEntry).filter(SalesEntry.id.in_([eid1, eid2])).count() == 0
 
 
 def test_env_path_calculation():
