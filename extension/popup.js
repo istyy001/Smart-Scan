@@ -392,11 +392,11 @@ async function fillForm(entryId) {
         return;
     }
 
-    // Ensure content script is fresh and active in all frames of the tab
+    // Ensure content script is fresh and active in the top frame of the tab
     if (chrome.scripting) {
         try {
             await chrome.scripting.executeScript({
-                target: { tabId: tab.id, allFrames: true },
+                target: { tabId: tab.id, allFrames: false },
                 files: ['content.js']
             });
         } catch (e) {

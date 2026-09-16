@@ -23,6 +23,9 @@
 // Helper: Detect if a document contains the AutoBiz ERP Sales Memo form
 function hasSalesForm(doc) {
     if (!doc || !doc.body) return false;
+    if (doc.querySelector('#fm\\:memoref, [id$=":memoref"], #fm\\:custname, [id$=":custname"]')) {
+        return true;
+    }
     const text = (doc.body.innerText || doc.body.textContent || '').toLowerCase();
     if (text.includes('sales memo') || text.includes('invoice summary') || text.includes('gross sales')) {
         return true;
@@ -317,6 +320,14 @@ function setField(elOrSelector, value, targetDoc = document) {
     el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
     el.dispatchEvent(new Event('blur', { bubbles: true }));
 
+    // Legacy DOM 0 event handler support for RichFaces/JSF
+    try {
+        if (typeof el.onchange === 'function') el.onchange();
+    } catch (e) {}
+    try {
+        if (typeof el.onblur === 'function') el.onblur();
+    } catch (e) {}
+
     // Visual flash highlight
     try {
         el.classList.remove('setusync-highlight');
@@ -335,8 +346,8 @@ function fillAutoBizForm(entry, targetDoc = document) {
     console.log('[SetuSync] Starting AutoBiz ERP form autofill with entry:', entry);
     let filledCount = 0;
 
-    // 0. Ensure Sales radio option is selected
-    const salesRadio = targetDoc.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
+    // 0. Ensure Sales radio option is selected (AutoBiz ERP uses value="S")
+    const salesRadio = targetDoc.querySelector('input[type="radio"][value="S"], input[type="radio"][value="Sales" i], input[id*="transacti" i][value="S"]');
     if (salesRadio && !salesRadio.checked) {
         salesRadio.checked = true;
         salesRadio.dispatchEvent(new Event('input', { bubbles: true }));
@@ -357,25 +368,12 @@ function fillAutoBizForm(entry, targetDoc = document) {
         return findFieldByLabel(labelText, targetDoc);
     }
 
-    // 1. Date
-    const dateField = findTarget(['#txtDate', 'input[name*="Date" i]', 'input[id*="Date" i]'], 'Date');
-    if (dateField && entry.date) {
-        const d = new Date(entry.date);
-        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-        const formatted = `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-        if (setField(dateField, formatted, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Date:', formatted, dateField);
-    }
-
-    // 2. Reference (Common Reference configured in extension, or fallback to challan number)
+    // 2. Reference (AutoBiz ERP exact JSF ID: fm:memoref)
     const refField = findTarget([
+        '#fm\\:memoref',
+        '[id$=":memoref"]',
+        '[name$=":memoref"]',
         '#txtReference',
-        'input[name*="Reference" i]',
-        'input[name*="RefNo" i]',
-        'input[name*="Ref_No" i]',
-        'input[name*="Ref" i]',
-        'input[id*="Reference" i]',
-        'input[id*="Ref" i]',
         '.input-ref'
     ], 'Reference');
     const refValue = entry.common_reference || entry.reference_no || entry.challan_no;
@@ -386,16 +384,35 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.warn('[SetuSync] Reference field or value not found. Field:', refField, 'Value:', refValue);
     }
 
-    // 3. Customer
+    // 1. Date (Row 1 in AutoBiz ERP: Sep 16, 2026, text input above Reference)
+    const dateField = findTarget([
+        '#txtDate',
+        'input[name*="Date" i]',
+        'input[id*="Date" i]'
+    ], 'Date') || (refField ? refField.closest('tr')?.previousElementSibling?.querySelector('input[type="text"], input:not([type])') : null);
+    if (dateField && entry.date) {
+        let formatted = '';
+        const parts = String(entry.date).split('T')[0].split('-');
+        const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+        if (parts.length === 3) {
+            const y = parseInt(parts[0], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const d = parseInt(parts[2], 10);
+            formatted = `${months[m]} ${d}, ${y}`;
+        } else {
+            const dt = new Date(entry.date);
+            formatted = `${months[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
+        }
+        if (formatted && setField(dateField, formatted, targetDoc)) filledCount++;
+        console.log('[SetuSync] Filled Date:', formatted, dateField);
+    }
+
+    // 3. Customer (AutoBiz ERP exact JSF ID: fm:custname)
     const customerField = findTarget([
-        '#txtCustomer',
-        'input[name*="Customer" i]',
-        'input[name*="Party" i]',
-        'input[name*="Client" i]',
-        'input[id*="Customer" i]',
-        'input[id*="Party" i]',
-        'select[name*="Customer" i]',
-        'select[id*="Customer" i]'
+        '#fm\\:custname',
+        '[id$=":custname"]',
+        '[name$=":custname"]',
+        '#txtCustomer'
     ], 'Customer');
     if (customerField && entry.customer_name) {
         if (setField(customerField, entry.customer_name, targetDoc)) filledCount++;
@@ -404,12 +421,13 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', entry.customer_name);
     }
 
-    // 4. Remarks: name-place-gatepass (e.g. Samsu-magura-30762)
+    // 4. Remarks: name-place-gatepass (AutoBiz ERP exact JSF ID: fm:memonote)
     const remarksField = findTarget([
+        '#fm\\:memonote',
+        '[id$=":memonote"]',
+        '[name$=":memonote"]',
+        'textarea[name*="memonote" i]',
         '#txtRemarks',
-        'textarea[name*="Remark" i]',
-        'textarea[id*="Remark" i]',
-        'textarea[name*="Note" i]',
         'textarea'
     ], 'Remarks');
     if (remarksField) {
@@ -421,13 +439,38 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.log('[SetuSync] Filled Remarks:', remarksText, remarksField);
     }
 
-    // 5. Transportation
-    const transportField = findTarget([
-        '#txtTransportation',
-        'input[name*="Transport" i]',
-        'input[name*="TruckFare" i]',
-        'input[id*="Transport" i]'
-    ], 'Transportation');
+    // 5b. Transportation Payable A/C* (AutoBiz ERP exact JSF ID: fm:transport_cost_ac)
+    const transPayableField = findTarget([
+        '#fm\\:transport_cost_ac',
+        '[id$=":transport_cost_ac"]',
+        '[name$=":transport_cost_ac"]',
+        '#txtTransPayable'
+    ], 'Transportation Payable');
+
+    const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
+    if (transPayableField) {
+        if (transAccount) {
+            if (setField(transPayableField, transAccount, targetDoc)) filledCount++;
+            console.log('[SetuSync] Filled Transportation Payable A/C:', transAccount, transPayableField);
+        } else {
+            setField(transPayableField, '', targetDoc);
+            console.log('[SetuSync] Cleared Transportation Payable A/C (Own vehicle/empty)', transPayableField);
+        }
+    } else {
+        console.warn('[SetuSync] Transportation Payable field not found');
+    }
+
+    // 5. Transportation (fare amount) - In AutoBiz ERP: row directly preceding fm:transport_cost_ac
+    let transportField = null;
+    if (transPayableField) {
+        const payRow = transPayableField.closest('tr');
+        if (payRow && payRow.previousElementSibling) {
+            transportField = payRow.previousElementSibling.querySelector('input[type="text"], input:not([type])');
+        }
+    }
+    if (!transportField || transportField === transPayableField) {
+        transportField = targetDoc.querySelector('#txtTransportation') || findFieldByLabel('Transportation', targetDoc);
+    }
     if (transportField) {
         let totalTransport = 0;
         if (entry.truck_fare) {
@@ -438,37 +481,17 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.log('[SetuSync] Filled Transportation:', totalTransport, transportField);
     }
 
-    // 5b. Transportation Payable A/C*
-    const transPayableField = findTarget([
-        '#txtTransPayable',
-        'input[name*="TransPayable" i]',
-        'input[name*="TransportPayable" i]',
-        'input[name*="TruckPayable" i]',
-        'input[name*="Trans_Payable" i]',
-        'select[name*="TransPayable" i]',
-        'select[id*="TransPayable" i]'
-    ], 'Transportation Payable');
-
-    const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
+    // 6. Loading & Un-Loading - In AutoBiz ERP: row directly following fm:transport_cost_ac
+    let loadingField = null;
     if (transPayableField) {
-        if (transAccount) {
-            if (setField(transPayableField, transAccount, targetDoc)) filledCount++;
-            console.log('[SetuSync] Filled Transportation Payable A/C:', transAccount, transPayableField);
-        } else {
-            // "own" or blank means leave empty
-            setField(transPayableField, '', targetDoc);
-            console.log('[SetuSync] Cleared Transportation Payable A/C (Own vehicle/empty)', transPayableField);
+        const payRow = transPayableField.closest('tr');
+        if (payRow && payRow.nextElementSibling) {
+            loadingField = payRow.nextElementSibling.querySelector('input[type="text"], input:not([type])');
         }
-    } else {
-        console.warn('[SetuSync] Transportation Payable field not found');
     }
-
-    // 6. Loading & Un-Loading
-    const loadingField = findTarget([
-        '#txtLoading',
-        'input[name*="Loading" i]',
-        'input[id*="Loading" i]'
-    ], 'Loading & Un-Loading');
+    if (!loadingField) {
+        loadingField = targetDoc.querySelector('#txtLoading') || findFieldByLabel('Loading', targetDoc);
+    }
     if (loadingField) {
         const loadVal = parseFloat(entry.loading_unloading);
         if (!isNaN(loadVal) && loadVal > 0) {
@@ -479,43 +502,42 @@ function fillAutoBizForm(entry, targetDoc = document) {
         }
     }
 
-    // 7. Sales Commission
-    const commissionField = findTarget([
-        '#txtSalesCommission',
-        'input[name*="SalesCommission" i]',
-        'input[id*="SalesCommission" i]',
-        'input[name*="Commission" i]',
-        'input[id*="Commission" i]'
-    ], 'Sales Commission');
+    // 7b. Sales Commission Payable A/C* (AutoBiz ERP exact JSF ID: fm:reserve_commission_ac)
+    const commPayableField = findTarget([
+        '#fm\\:reserve_commission_ac',
+        '[id$=":reserve_commission_ac"]',
+        '[name$=":reserve_commission_ac"]',
+        '#txtCommPayable'
+    ], 'Sales Commission Payable');
+    if (commPayableField && entry.sales_commission_payable) {
+        if (setField(commPayableField, entry.sales_commission_payable, targetDoc)) filledCount++;
+        console.log('[SetuSync] Filled Sales Commission Payable A/C:', entry.sales_commission_payable, commPayableField);
+    }
+
+    // 7. Sales Commission - In AutoBiz ERP: row directly preceding fm:reserve_commission_ac
+    let commissionField = null;
+    if (commPayableField) {
+        const commRow = commPayableField.closest('tr');
+        if (commRow && commRow.previousElementSibling) {
+            commissionField = commRow.previousElementSibling.querySelector('input[type="text"], input:not([type])');
+        }
+    }
+    if (!commissionField || commissionField === commPayableField) {
+        commissionField = targetDoc.querySelector('#txtSalesCommission') || findFieldByLabel('Sales Commission', targetDoc);
+    }
     if (commissionField) {
         if (setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Sales Commission:', entry.sales_commission, commissionField);
     }
 
-    // 7b. Sales Commission Payable A/C*
-    const commPayableField = findTarget([
-        '#txtCommPayable',
-        'input[name*="CommPayable" i]',
-        'input[name*="CommissionPayable" i]',
-        'select[name*="CommPayable" i]'
-    ], 'Sales Commission Payable');
-    if (commPayableField && entry.sales_commission_payable) {
-        if (setField(commPayableField, entry.sales_commission_payable, targetDoc)) filledCount++;
-    }
-
-    // 8. Product Code (Filled before Quantity/Price)
+    // 8. Product Code (AutoBiz ERP exact JSF ID: fm:productname)
     const productField = findTarget([
-        '#txtProductCode',
-        'input[name*="ProductCode" i]',
-        'input[name*="Product_Code" i]',
-        'input[name*="ItemCode" i]',
-        'input[name*="Item_Code" i]',
-        'input[name*="Product" i]',
-        'input[name*="Item" i]',
-        'input[name*="PCode" i]',
-        'input[id*="ProductCode" i]',
-        'input[id*="Product" i]',
-        'input[id*="Item" i]'
+        '#fm\\:productname',
+        '[id$=":productname"]',
+        '[name$=":productname"]',
+        'input[id*="productname" i]',
+        'input[name*="productname" i]',
+        '#txtProductCode'
     ], 'Product Code');
     const prodCode = entry.product_code || getProductCode(entry.brick_type);
     if (productField && prodCode) {
@@ -525,35 +547,43 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.warn('[SetuSync] Product Code field or code not found. Field:', productField, 'Code:', prodCode);
     }
 
-    // 9. Quantity
+    // 9. Quantity (AutoBiz ERP exact JSF ID: fm:quantity)
     const qtyField = findTarget([
-        '#txtQuantity',
-        'input[name*="Quantity" i]',
-        'input[name*="Qty" i]',
-        'input[id*="Quantity" i]',
-        'input[id*="Qty" i]'
+        '#fm\\:quantity',
+        '[id$=":quantity"]',
+        '[name$=":quantity"]',
+        'input[id*="quantity" i]',
+        '#txtQuantity'
     ], 'Quantity');
     if (qtyField && entry.quantity) {
         if (setField(qtyField, entry.quantity, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Quantity:', entry.quantity, qtyField);
     }
 
-    // 10. Unit Price
-    const priceField = findTarget([
-        '#txtUnitPrice',
-        '#txtUnitRate',
-        '#txtRate',
-        '#txtPrice',
-        'input[name*="UnitPrice" i]',
-        'input[name*="Unit_Price" i]',
-        'input[name*="UnitRate" i]',
-        'input[name*="Rate" i]',
-        'input[name*="Price" i]',
-        'input[id*="UnitPrice" i]',
-        'input[id*="UnitRate" i]',
-        'input[id*="Rate" i]',
-        'input[id*="Price" i]'
-    ], 'Unit Price');
+    // 10. Unit Price (In AutoBiz ERP: text input immediately preceding Free? checkbox or label Unit Price)
+    let priceField = null;
+    const freeBox = targetDoc.querySelector('input[type="checkbox"]');
+    if (freeBox) {
+        const row = freeBox.closest('tr');
+        if (row) {
+            const inputs = Array.from(row.querySelectorAll('input[type="text"], input:not([type])'));
+            if (inputs.length > 0) priceField = inputs[0];
+        }
+        if (!priceField) {
+            const cell = freeBox.closest('td');
+            if (cell && cell.previousElementSibling) {
+                priceField = cell.previousElementSibling.querySelector('input[type="text"], input:not([type])');
+            }
+        }
+    }
+    if (!priceField) {
+        priceField = findTarget([
+            '#txtUnitPrice',
+            '#txtUnitRate',
+            '#txtRate',
+            '#txtPrice'
+        ], 'Unit Price');
+    }
 
     let unitPrice = 0;
     if (entry.unit_price && Number(entry.unit_price) > 0) {
@@ -575,12 +605,18 @@ function fillAutoBizForm(entry, targetDoc = document) {
         console.warn('[SetuSync] Unit Price field or price not found. Field:', priceField, 'Price:', unitPrice);
     }
 
-    // 11. Discount
-    const discountField = findTarget([
-        '#txtDiscount',
-        'input[name*="Discount" i]',
-        'input[id*="Discount" i]'
-    ], 'Discount');
+    // 11. Discount (Text input in row after Free? checkbox or label Discount)
+    let discountField = null;
+    if (freeBox) {
+        const row = freeBox.closest('tr');
+        const nextRow = row ? row.nextElementSibling : null;
+        if (nextRow) {
+            discountField = nextRow.querySelector('input[type="text"], input:not([type])');
+        }
+    }
+    if (!discountField) {
+        discountField = findTarget(['#txtDiscount'], 'Discount');
+    }
     if (discountField) {
         if (setField(discountField, 0, targetDoc)) filledCount++;
     }
