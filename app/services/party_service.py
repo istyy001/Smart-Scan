@@ -20,6 +20,15 @@ def normalize_customer_name(raw_name: str, db: Session) -> str:
     if not cleaned:
         return ""
 
+    # Rule: There is no party named "Rim" - handwriting that looks like "Rim" is "R.M"
+    lower_cleaned = cleaned.lower()
+    if lower_cleaned in ["rim", "rm"]:
+        cleaned = "R.M"
+    elif lower_cleaned.startswith("rim "):
+        cleaned = "R.M " + cleaned[4:].strip()
+    elif lower_cleaned.startswith("rm "):
+        cleaned = "R.M " + cleaned[3:].strip()
+
     # 1. Check CustomerAlias table
     alias = db.query(CustomerAlias).filter(
         func.lower(CustomerAlias.alias_name) == cleaned.lower()

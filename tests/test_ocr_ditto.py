@@ -1,5 +1,5 @@
 import pytest
-from app.services.ocr import resolve_ditto_values
+from app.services.ocr import resolve_ditto_values, sanitize_and_reconcile_entries
 
 
 def test_resolve_ditto_single_row():
@@ -107,11 +107,11 @@ def test_resolve_ditto_various_tokens():
 
 def test_dash_and_none_do_not_propagate():
     # Demonstrates that dashes and None are NOT treated as ditto marks
-    # (fixing the bug where 'Rim Politech' propagated to subsequent rows)
+    # (fixing the bug where 'R.M Politech' propagated to subsequent rows)
     entries = [
         {
             "serial_no": 1,
-            "customer_name": "Rim Politech",
+            "customer_name": "R.M Politech",
             "address": "Shibrampur",
             "truck_fare": 0.75,
             "remarks": "K-1"
@@ -133,7 +133,7 @@ def test_dash_and_none_do_not_propagate():
     ]
 
     resolved = resolve_ditto_values(entries)
-    # Row 2 customer_name was None and MUST remain None (not overwritten with Rim Politech)
+    # Row 2 customer_name was None and MUST remain None (not overwritten with R.M Politech)
     assert resolved[1]["customer_name"] is None
     # Row 2 address was '-' (nil) and MUST remain '-' (not overwritten with Shibrampur)
     assert resolved[1]["address"] == "-"
@@ -253,4 +253,24 @@ def test_sanitize_and_reconcile_entries():
     assert reconciled[2]["ledger_page"] == "R"
     assert reconciled[2]["challan_no"] == "30628"
     assert reconciled[2]["total_amount"] == 50000      # 4000 * 12.50
+
+
+def test_rm_customer_name_normalization():
+    # Verify that handwriting mistakenly parsed as "Rim" or "RM" is normalized to "R.M"
+    entries = [
+        {"customer_name": "Rim Politech"},
+        {"customer_name": "rim green flare"},
+        {"customer_name": "RM Politech"},
+        {"customer_name": "Rim"},
+        {"customer_name": "RM"},
+        {"customer_name": "Sheikh Imran"}
+    ]
+    reconciled = sanitize_and_reconcile_entries(entries)
+    assert reconciled[0]["customer_name"] == "R.M Politech"
+    assert reconciled[1]["customer_name"] == "R.M green flare"
+    assert reconciled[2]["customer_name"] == "R.M Politech"
+    assert reconciled[3]["customer_name"] == "R.M"
+    assert reconciled[4]["customer_name"] == "R.M"
+    assert reconciled[5]["customer_name"] == "Sheikh Imran"
+
 

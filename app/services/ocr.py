@@ -21,7 +21,8 @@ Column 1: ক্র: নং (serial number) -> serial_no (integer: 1, 2, 3...)
 - Numbered rows sequentially starting from 1.
 
 Column 2: নাম (customer / buyer name) -> customer_name (string)
-- Returning buyers, contractors, and local merchants (e.g. Kazim Monzil, Akij Jute Mills, Rim Green Flare, Sheikh Imran, Rim Politech, Dr. Parvez Sazzat, Professor Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass, Boromolla-12, Desco).
+- Returning buyers, contractors, and local merchants (e.g. Kazim Monzil, Akij Jute Mills, R.M Green Flare, Sheikh Imran, R.M Politech, Dr. Parvez Sazzat, Professor Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass, Boromolla-12, Desco).
+- CRITICAL NAME RULE: Handwriting that visually looks like "Rim" is ALWAYS "R.M" (e.g. "R.M Politech", "R.M Green Flare" / "R.M Green Flexe"). There is NO party named "Rim" -- always output "R.M".
 - New customer names are rare. Almost every row has a DIFFERENT customer name unless an explicit ditto mark ("||") is written.
 
 Column 3: ঠিকানা (destination / address) -> address (string)
@@ -466,6 +467,18 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
     for entry in entries:
         if not isinstance(entry, dict):
             continue
+
+        # 0. Normalize customer_name (there is no party called Rim, it is R.M)
+        cn = entry.get("customer_name")
+        if cn and isinstance(cn, str):
+            cleaned_cn = cn.strip()
+            lower_cn = cleaned_cn.lower()
+            if lower_cn in ["rim", "rm"]:
+                entry["customer_name"] = "R.M"
+            elif lower_cn.startswith("rim "):
+                entry["customer_name"] = "R.M " + cleaned_cn[4:].strip()
+            elif lower_cn.startswith("rm "):
+                entry["customer_name"] = "R.M " + cleaned_cn[3:].strip()
 
         # 1. Normalize ledger_page (M, R, own, won)
         lp = entry.get("ledger_page")
