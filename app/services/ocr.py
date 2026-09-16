@@ -55,24 +55,25 @@ Column 7: ইটের ধরন (brick type) -> brick_type (string)
 Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number)
 - Typically 1000, 1500, 2000, 2500, 3000, 4000, 4500, 5000 (or smaller for CFT e.g. 300, 450).
 
-Column 9: ইট প্রতি দাম (gross rate with fare / total rate per brick) -> rate_with_fare (number)
-- Typical range: 11.00 to 15.50 (e.g. 11.50, 11.70, 12.00, 12.30, 12.60, 12.70, 14.80).
-- Equals base rate + truck fare + loading/unloading + commission.
+Column 9: ইট প্রতি দাম (gross rate with fare / total rate per brick or CFT) -> rate_with_fare (number)
+- Standard bricks (1st, Picket, 2nd): Typically 10.50 to 16.50 (e.g. 11.30, 11.40, 11.50, 11.70, 12.00, 12.30, 12.60, 12.70, 14.80, 15.00, 16.00).
+- CFT products (Adhla, Siptin, Macadam, Rabish): Measured per CFT, rates typically 50.00 to 85.00 BDT/CFT (e.g. 50, 54, 55, 59, 85).
+- Relationship: rate_with_fare = rate_without_fare + (truck_fare + loading_unloading)/quantity + sales_commission.
 
 Column 10: ইট প্রতি দাম (net base rate without fare) -> rate_without_fare (number)
-- Typical range: 9.50 to 12.50 (e.g. 10.00, 10.50, 10.70, 10.80, 11.00, 11.50, 12.00, 12.70).
+- Standard bricks: Typically 8.00 to 12.50 (e.g. 8.00, 8.60, 8.84, 9.40, 9.60, 9.80, 10.10, 10.50, 10.70, 10.80, 11.00, 11.50, 12.00).
+- CFT products: Typically 50.00 to 85.00 BDT/CFT.
 
-Column 11: ট্রাক ভাড়া/ইট (truck fare per brick) -> truck_fare (number)
-- Rate per brick: typically 0.50, 0.75, 1.00, 1.20, 1.50, 2.00, or 0 (if own/customer vehicle).
-- If total fare (e.g. 3000, 4500) is written, rate per brick = total fare / quantity, or rate_with_fare - rate_without_fare.
+Column 11: ট্রাক ভাড়া/ইট (truck fare) -> truck_fare (number)
+- The clerk often writes the TOTAL truck fare in BDT (e.g. 1350, 2250, 3000, 3855, 4000, 5000, 9000, 18000) or per-brick fare (e.g. 0.75, 1.00, 1.50, 4.00), or 0 if own vehicle / dash.
+- You may output the rate per brick (total truck fare / quantity) or the total fare written; our backend auto-handles both.
 
 Column 12: লোড, আনলোড/ইট (loading & unloading charge) -> loading_unloading (number)
-- Per-brick rate: typically 0.15, 0.20, 0.25 (or 0 if blank/dash).
-- If written as lump-sum for the truck (e.g. 750 or 600) for a 3000-brick load, rate per brick is 750 / 3000 = 0.25. Output the per-brick rate (e.g. 0.25).
+- Typically written as lump-sum truck loading (e.g. 750, 945) or per-brick rate (0.20, 0.25, 0.315), or 0 if blank/dash.
 
 Column 13: কমিশন/হার (sales commission rate per brick) -> sales_commission (number)
-- Typical values: 0.10, 0.20, 0.50 (or 0 if blank/dash).
-- NEVER large numbers like 10 or 20 (it is always a fractional rate in Taka per brick: 0.10, 0.20, 0.50).
+- When present, written with a leading dot: e.g. .20, .50 (representing 0.20, 0.50 BDT/brick).
+- Output as fractional number (e.g. 0.20, 0.50) or 0 if blank/dash.
 
 Column 14: মোট দাম (total amount in BDT) -> total_amount (number)
 - Must equal quantity × rate_with_fare (e.g. 3000 × 12.00 = 36000, 5000 × 12.30 = 61500).
@@ -529,7 +530,11 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             entry["rate_with_fare"] = rate_with
         elif rate_with == 0 and rate_without > 0:
             truck_f = float(entry.get("truck_fare") or 0)
-            rate_with = round(rate_without + truck_f + entry["loading_unloading"] + entry["sales_commission"], 2)
+            if truck_f >= 100 and qty >= 500:
+                fare_per_brick = round(truck_f / qty, 2)
+            else:
+                fare_per_brick = truck_f
+            rate_with = round(rate_without + fare_per_brick + entry["loading_unloading"] + entry["sales_commission"], 2)
             entry["rate_with_fare"] = rate_with
 
         # If total_amount is 0 or diverged significantly from qty * rate_with

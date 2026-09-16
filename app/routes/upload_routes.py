@@ -71,9 +71,11 @@ async def process_upload(
         cust_addrs = [c[0] for c in db.query(Customer.address).distinct().all() if c[0] and c[0].strip()]
         entry_addrs = [e[0] for e in db.query(SalesEntry.address).distinct().all() if e[0] and e[0].strip()]
         default_addrs = [
-            "Faridpur", "Bhanga", "Mukshedpur", "Magura", "Kashiani", "Shibganj",
-            "Nayanhat", "Shibchar", "Shibrampur", "Madaripur", "Boalmari", "Nagarkanda",
-            "Gopalganj", "Mills", "Akij Mills"
+            "Faridpur", "Shibrampur", "Mukshedpur", "Bhanga", "Vanga", "Kashiani",
+            "Magura", "Nayanhat", "Noyerhat", "Boalmari", "Modhukhali", "Talma Bazar",
+            "Karonnopur", "Karimpur", "Vabukdia", "Lalmatia", "Indira Road", "Khilgaon",
+            "Jolshiri", "Tolshiri", "Boshundhara", "Dhaka", "Narayangonj", "Bogura",
+            "Borishal", "Salta", "Kalinagor", "Royenbazar", "Ibrahimpur", "Mollikpur", "Mills"
         ]
         active_addresses = list(dict.fromkeys(cust_addrs + entry_addrs + default_addrs))
 
