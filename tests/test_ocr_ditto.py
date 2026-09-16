@@ -327,4 +327,92 @@ def test_bidirectional_math_reconciliation():
     assert reconciled[1]["unit"] == "PIS"
 
 
+def test_long_distance_truck_fare_and_address_normalization():
+    entries = [
+        # Long-distance Dhaka trip (rate_with 14.80, rate_without 10.80 -> truck_fare 4.00)
+        {
+            "serial_no": 6,
+            "customer_name": "Dr. Parvez Sazzat",
+            "address": "Boshundhara",
+            "quantity": 4500,
+            "rate_with_fare": 14.80,
+            "rate_without_fare": 10.80,
+            "truck_fare": 1.00,  # Misread default
+            "total_amount": 66600
+        },
+        # Rahim CFT: total 29750 misread from 24750 (450 @ 55), ledger 20
+        {
+            "serial_no": 9,
+            "customer_name": "Rahim",
+            "address": "Nayanhat",
+            "ledger_page": "20",
+            "brick_type": "adhla",
+            "quantity": 450,
+            "rate_with_fare": 55,
+            "rate_without_fare": 55,
+            "truck_fare": 0,
+            "total_amount": 29750
+        },
+        # Addresses: Tolshiri -> Jolshiri, Payerbazar -> Royenbazar, Kiligram -> Khilgaon
+        {
+            "serial_no": 14,
+            "customer_name": "M.R.A",
+            "address": "Tolshiri",
+            "quantity": 4500,
+            "rate_with_fare": 15.00,
+            "rate_without_fare": 11.00,
+            "truck_fare": 1.00,
+            "total_amount": 67500
+        },
+        {
+            "serial_no": 16,
+            "customer_name": "unimass/seraj",
+            "address": "Payerbazar",
+            "quantity": 4500,
+            "rate_with_fare": 16.00,
+            "rate_without_fare": 12.00,
+            "truck_fare": 1.00,
+            "total_amount": 72000
+        },
+        {
+            "serial_no": 17,
+            "customer_name": "unimass/mannan co",
+            "address": "Kiligram",
+            "quantity": 4500,
+            "rate_with_fare": 16.00,
+            "rate_without_fare": 12.00,
+            "truck_fare": 1.00,
+            "total_amount": 72000
+        }
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Row 6 checks
+    assert reconciled[0]["truck_fare"] == 4.00
+    assert reconciled[0]["rate_without_fare"] == 10.80
+
+    # Row 9 checks
+    assert reconciled[1]["total_amount"] == 24750
+    assert reconciled[1]["rate_with_fare"] == 55
+    assert reconciled[1]["ledger_page"] == "20"
+    assert reconciled[1]["brick_type"] == "Adhla"
+    assert reconciled[1]["unit"] == "CFT"
+
+    # Row 14 checks
+    assert reconciled[2]["address"] == "Jolshiri"
+    assert reconciled[2]["truck_fare"] == 4.00
+
+    # Row 16 checks
+    assert reconciled[3]["customer_name"] == "Unimass / Seraj"
+    assert reconciled[3]["address"] == "Royenbazar"
+    assert reconciled[3]["truck_fare"] == 4.00
+
+    # Row 17 checks
+    assert reconciled[4]["customer_name"] == "Unimass / Mannan & Co"
+    assert reconciled[4]["address"] == "Khilgaon"
+    assert reconciled[4]["truck_fare"] == 4.00
+
+
+
 

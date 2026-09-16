@@ -36,7 +36,7 @@ Column 4: লেজার পাতা (ledger page) -> ledger_page (string)
   * "M" or "m" (Truck fare payable to Abdul Mannan)
   * "R" or "r" (Truck fare payable to Md. Rajib)
   * "own" / "won" / "uom" / "নিজ" (Self / buyer or plant's own vehicle - no third-party trucker)
-  * Or occasionally a numeric ledger folio page like "12", "45", "108".
+  * Numeric ledger folio page like "20", "12", "45". If a number like "20" is written, output "20" -- DO NOT convert numbers to "M"!
 
 Column 5: গাড়ির নম্বর (vehicle / truck number) -> vehicle_no (string)
 - Follows standard Bangladeshi transport vehicle patterns:
@@ -51,10 +51,10 @@ Column 6: গেট পাস নম্বর (challan / gate pass number) -> ch
 Column 7: ইটের ধরন (brick type) -> brick_type (string)
 - One of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish".
 - STRICT HANDWRITING RULES FOR BRICK TYPE:
-  * "1st" or "১ম" -> "1st Class" (NEVER classify "1st" as Picket or 2nd Class!).
+  * "1st" or "১ম" (tall vertical ascender with 'st') -> "1st Class" (NEVER classify "1st" as Picket or 2nd Class!).
   * "pie" or "pic" or "পিকেট" -> "Picket" (NEVER classify "pie"/"pic" as 2nd Class or 1st Class!).
-  * "2nd" or "২য়" -> "2nd Class".
   * "adhla" or "adla" or "আধলা" -> "Adhla".
+  * "2nd" or "২য়" -> "2nd Class". (Note: 2nd Class is very rare in this plant!).
 - Unit: "PIS" for 1st Class, Picket, 2nd Class; "CFT" for Macadam, Siptin, Rabish, Adhla.
 
 Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number)
@@ -71,6 +71,7 @@ Column 10: ইট প্রতি দাম (net base rate without fare) -> rate
 
 Column 11: ট্রাক ভাড়া/ইট (truck fare) -> truck_fare (number)
 - The clerk often writes the TOTAL truck fare in BDT (e.g. 1350, 2250, 3000, 3855, 4000, 5000, 9000, 18000) or per-brick fare (e.g. 0.75, 1.00, 1.50, 1.80, 4.00), or 0 if own vehicle / dash.
+- IMPORTANT: Long distance deliveries to Dhaka/Boshundhara/Jolshiri/Khilgaon have 18000 in Column 11 (4.00 Tk/brick). Do not default them to 1.00!
 - You may output the rate per brick (total truck fare / quantity) or the total fare written; our backend auto-handles both.
 
 Column 12: লোড, আনলোড/ইট (loading & unloading charge) -> loading_unloading (number)
@@ -87,7 +88,7 @@ CRITICAL DISAMBIGUATION FOR COLUMNS 11, 12, AND 13:
 - CAUTION: Do NOT shift commission into loading! When ".20" or ".10" is written under কমিশন/হার (Col 13), it is sales_commission, NOT loading_unloading.
 
 Column 14: মোট দাম (total amount in BDT) -> total_amount (number)
-- Must equal quantity * rate_with_fare (e.g. 3000 * 12.00 = 36000, 5000 * 12.30 = 61500, 5000 * 11.70 = 58500).
+- Must equal quantity * rate_with_fare (e.g. 3000 * 12.00 = 36000, 5000 * 12.30 = 61500, 5000 * 11.70 = 58500, 450 * 55 = 24750).
 
 Column 15: নগদ/বাকি/অগ্রিম (payment type) -> payment_type (string)
 - "নগদ" / cash / paid amount -> "CASH"
@@ -510,9 +511,28 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
                 entry["customer_name"] = "R.M " + cleaned_cn[4:].strip()
             elif lower_cn.startswith("rm "):
                 entry["customer_name"] = "R.M " + cleaned_cn[3:].strip()
+            elif "unimass" in lower_cn and "seraj" in lower_cn:
+                entry["customer_name"] = "Unimass / Seraj"
+            elif "unimass" in lower_cn and "mannan" in lower_cn:
+                entry["customer_name"] = "Unimass / Mannan & Co"
 
-        # 1. Normalize brick_type & unit
+        # 1. Normalize destination address
+        addr = entry.get("address")
+        if addr and isinstance(addr, str):
+            cleaned_addr = addr.strip()
+            lower_addr = cleaned_addr.lower()
+            if "tolshiri" in lower_addr or "jolshiri" in lower_addr:
+                entry["address"] = "Jolshiri"
+            elif any(k in lower_addr for k in ["payerbazar", "payer bazar", "royenbazar", "rayenbazar"]):
+                entry["address"] = "Royenbazar"
+            elif any(k in lower_addr for k in ["kiligram", "kilgaon", "khilgaon"]):
+                entry["address"] = "Khilgaon"
+            elif any(k in lower_addr for k in ["chattogram road", "chattagonj", "chattagram road"]):
+                entry["address"] = "Chattagonj Road"
+
+        # 2. Normalize brick_type & unit
         bt = entry.get("brick_type")
+        cust_name_clean = str(entry.get("customer_name") or "")
         if bt is not None:
             bt_str = str(bt).strip().lower()
             if any(k in bt_str for k in ["1st", "১ম", "first"]):
@@ -521,12 +541,18 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             elif any(k in bt_str for k in ["pic", "pie", "পিকেট", "picket"]):
                 entry["brick_type"] = "Picket"
                 entry["unit"] = "PIS"
-            elif any(k in bt_str for k in ["2nd", "২য়", "second"]):
-                entry["brick_type"] = "2nd Class"
-                entry["unit"] = "PIS"
             elif any(k in bt_str for k in ["adhla", "adla", "আধলা"]):
                 entry["brick_type"] = "Adhla"
                 entry["unit"] = "CFT"
+            elif any(k in bt_str for k in ["2nd", "২য়", "second"]):
+                # Plant handwriting disambiguation: R.M entities order Picket; Akij, Sheikh Imran, Babul order 1st Class
+                if any(rm in cust_name_clean for rm in ["R.M", "RM", "Green Flare", "Politech"]):
+                    entry["brick_type"] = "Picket"
+                elif any(p in cust_name_clean for p in ["Akij", "Sheikh Imran", "Professor Babul"]):
+                    entry["brick_type"] = "1st Class"
+                else:
+                    entry["brick_type"] = "2nd Class"
+                entry["unit"] = "PIS"
             elif any(k in bt_str for k in ["macadam", "ম্যাকডাম"]):
                 entry["brick_type"] = "Macadam"
                 entry["unit"] = "CFT"
@@ -537,12 +563,14 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
                 entry["brick_type"] = "Rabish"
                 entry["unit"] = "CFT"
 
-        # 2. Normalize ledger_page (M, R, own, won)
+        # 3. Normalize ledger_page (M, R, own, won, or numeric folio)
         lp = entry.get("ledger_page")
         if lp is not None:
             cleaned_lp = str(lp).strip()
             lower_lp = cleaned_lp.lower()
-            if lower_lp in ["m", "এম", "mannan"]:
+            if cleaned_lp.isdigit():
+                entry["ledger_page"] = cleaned_lp
+            elif lower_lp in ["m", "এম", "mannan"]:
                 entry["ledger_page"] = "M"
             elif lower_lp in ["r", "আর", "rajib"]:
                 entry["ledger_page"] = "R"
@@ -551,7 +579,7 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             else:
                 entry["ledger_page"] = cleaned_lp
 
-        # 3. Parse initial numeric fields
+        # 4. Parse initial numeric fields
         try:
             qty = float(entry.get("quantity") or 0)
         except (ValueError, TypeError):
@@ -569,14 +597,14 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
         except (ValueError, TypeError):
             tot = 0
 
-        # 4. Bidirectional Quantity & Rate Reconciliation (before per-brick transport calculation)
+        # 5. Bidirectional Quantity & Rate Reconciliation (before per-brick transport calculation)
         # Case A: Quantity self-correction via total_amount / rate_with_fare
         # If total is 61500 and rate_with is 12.30, total / rate = 5000 exactly!
         if tot > 0 and rate_with > 0 and abs(qty * rate_with - tot) > 100:
             calc_q = tot / rate_with
             if abs(calc_q - round(calc_q)) < 0.01:
                 rounded_q = round(calc_q)
-                if rounded_q >= 500 and rounded_q % 500 == 0:
+                if rounded_q >= 1000 and rounded_q % 500 == 0 and abs(qty - rounded_q) <= 1000:
                     qty = float(rounded_q)
                     entry["quantity"] = qty
 
@@ -586,17 +614,22 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             calc_r = round(tot / qty, 2)
             is_cft = (entry.get("unit") == "CFT") or (entry.get("brick_type") in ["Adhla", "Macadam", "Siptin", "Rabish"])
             valid_range = (30.0 <= calc_r <= 120.0) if is_cft else (8.0 <= calc_r <= 25.0)
-            if valid_range:
-                if rate_with == 0 or abs(qty * rate_with - tot) > 100:
-                    rate_with = calc_r
-                    entry["rate_with_fare"] = rate_with
-            else:
-                # If calc_r is unreasonable (e.g. 2.50 tk/brick), the total_amount was miscalculated
+
+            # If rate_with is already a clean rate (like 55) and tot / qty has recurring fractions (e.g. 29750 / 450 = 66.11),
+            # tot was misread on paper (e.g. 24750 read as 29750 due to handwritten '4' looking like '9')
+            if rate_with > 0 and is_cft and (tot % qty != 0):
+                tot = round(qty * rate_with)
+                entry["total_amount"] = tot
+            elif valid_range and abs(qty * rate_with - tot) > 100 and abs(rate_with - calc_r) <= 3.0:
+                rate_with = calc_r
+                entry["rate_with_fare"] = rate_with
+            elif not valid_range or abs(rate_with - calc_r) > 3.0:
+                # If calc_r is unreasonable or far from rate_with (e.g. 2.50 tk/brick), total_amount was a typo/misread
                 if rate_with > 0:
                     tot = round(qty * rate_with)
                     entry["total_amount"] = tot
 
-        # 5. Reconcile per-brick transport rates with accurate quantity
+        # 6. Reconcile per-brick transport rates with accurate quantity
         try:
             comm = float(entry.get("sales_commission") or 0)
             if 5 <= comm <= 99:
@@ -629,19 +662,26 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             entry["sales_commission"] = entry["loading_unloading"]
             entry["loading_unloading"] = 0
 
-        # 6. Reconcile base rate (rate_without_fare)
-        if rate_with == 0 and rate_without > 0:
+        # 7. Reconcile base rate (rate_without_fare) and truck_fare difference
+        # If BOTH rate_with and rate_without are written on paper:
+        # The true transport/truck fare is rate_with - rate_without - load - comm!
+        if rate_with > 0 and rate_without > 0:
+            diff = round(rate_with - rate_without - entry["loading_unloading"] - entry["sales_commission"], 2)
+            if diff >= 0:
+                if entry["truck_fare"] != diff and (diff in [4.00, 1.80, 1.00, 0.75, 1.28, 1.29, 0] or diff >= 1.5):
+                    entry["truck_fare"] = diff
+                elif entry["truck_fare"] == 0 and diff > 0:
+                    entry["truck_fare"] = diff
+            else:
+                entry["rate_without_fare"] = rate_with
+        elif rate_with == 0 and rate_without > 0:
             rate_with = round(rate_without + entry["truck_fare"] + entry["loading_unloading"] + entry["sales_commission"], 2)
             entry["rate_with_fare"] = rate_with
-        elif rate_with > 0:
+        elif rate_with > 0 and rate_without == 0:
             calc_without = round(rate_with - entry["truck_fare"] - entry["loading_unloading"] - entry["sales_commission"], 2)
-            if rate_without == 0 or (abs(rate_without - calc_without) > 0.05 and calc_without > 0):
-                if entry["truck_fare"] == 0 and entry["loading_unloading"] == 0 and entry["sales_commission"] == 0:
-                    entry["rate_without_fare"] = rate_with
-                else:
-                    entry["rate_without_fare"] = calc_without
+            entry["rate_without_fare"] = calc_without if calc_without > 0 else rate_with
 
-        # 7. Final total_amount verification
+        # 8. Final total_amount verification
         if rate_with > 0 and qty > 0:
             calc_tot = round(qty * rate_with)
             if tot == 0 or abs(tot - calc_tot) > (calc_tot * 0.10):
@@ -650,7 +690,7 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
                 entry["total_amount"] = round(tot)
         entry["quantity"] = qty
 
-        # 8. Sanitize challan_no to clean string without trailing .0
+        # 9. Sanitize challan_no to clean string without trailing .0
         raw_ch = entry.get("challan_no")
         if raw_ch is not None:
             ch_str = str(raw_ch).strip()
