@@ -126,11 +126,188 @@ function getTransportPayableAccount(ledgerPage) {
     return '';
 }
 
+// Helper: Normalize text for matching (replaces non-breaking spaces and punctuation)
+function normalizeLabel(text) {
+    return (text || '')
+        .replace(/\u00a0/g, ' ')       // replace non-breaking spaces (\u00a0)
+        .replace(/[*:\r\n\t]/g, ' ')   // strip asterisks, colons, newlines
+        .replace(/\s+/g, ' ')          // collapse multiple spaces
+        .trim()
+        .toLowerCase();
+}
+
+// Helper: Validate if an element is a visible, valid input/select/textarea
+function isValidTextInput(el) {
+    if (!el) return false;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') {
+        const type = (el.type || 'text').toLowerCase();
+        // Disallow hidden, radio, checkbox, buttons
+        return !['hidden', 'radio', 'checkbox', 'button', 'submit', 'reset', 'image', 'file'].includes(type);
+    }
+    return false;
+}
+
+/**
+ * Finds a visible text/select/textarea input associated with a nearby label text.
+ * CRITICAL: Never grabs row.querySelector('input') because multi-column tables
+ * in ERP cross-contaminate fields in the same row!
+ */
+function findFieldByLabel(targetLabel, targetDoc = document) {
+    const cleanTarget = normalizeLabel(targetLabel);
+    if (!cleanTarget) return null;
+
+    // Search candidate label elements
+    const candidates = targetDoc.querySelectorAll('td, th, label, span, div, b, strong, font, p');
+    
+    let bestMatch = null;
+    let bestScore = -1;
+
+    for (const el of candidates) {
+        // Skip large layout container elements
+        if (el.children.length > 5) continue;
+        const rawText = el.textContent || '';
+        if (rawText.length > 90) continue;
+
+        const normText = normalizeLabel(rawText);
+        if (!normText || !normText.includes(cleanTarget)) continue;
+
+        // Specific exclusions to prevent cross-matching
+        if (cleanTarget === 'transportation' && normText.includes('payable')) continue;
+        if (cleanTarget === 'sales commission' && normText.includes('payable')) continue;
+
+        let score = 0;
+        if (normText === cleanTarget) {
+            score = 100;
+        } else if (normText.startsWith(cleanTarget)) {
+            score = 80;
+        } else {
+            score = 50 - (normText.length - cleanTarget.length);
+        }
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestMatch = el;
+        }
+    }
+
+    if (!bestMatch) return null;
+
+    // 1. Standard <label for="id">
+    if (bestMatch.tagName === 'LABEL' && bestMatch.htmlFor) {
+        const byId = targetDoc.getElementById(bestMatch.htmlFor);
+        if (isValidTextInput(byId)) return byId;
+    }
+
+    // 2. Look inside the same cell / form group
+    const cell = bestMatch.closest('td, th, .form-row, .form-group, .input-group') || bestMatch.parentElement;
+    if (cell) {
+        // Check within same cell (excluding the label element itself)
+        const inSameCell = cell.querySelectorAll('input, select, textarea');
+        for (const inp of inSameCell) {
+            if (inp !== bestMatch && isValidTextInput(inp)) {
+                return inp;
+            }
+        }
+
+        // Check next sibling cells in same row (up to 3 cells ahead)
+        let nextCell = cell.nextElementSibling;
+        let cellsChecked = 0;
+        while (nextCell && cellsChecked < 3) {
+            const inNextCell = nextCell.querySelectorAll('input, select, textarea');
+            for (const inp of inNextCell) {
+                if (isValidTextInput(inp)) {
+                    return inp;
+                }
+            }
+            cellsChecked++;
+            nextCell = nextCell.nextElementSibling;
+        }
+    }
+
+    // 3. Look at DOM siblings immediately following the label
+    let sib = bestMatch.nextElementSibling;
+    let sibsChecked = 0;
+    while (sib && sibsChecked < 5) {
+        if (isValidTextInput(sib)) return sib;
+        const inSib = sib.querySelectorAll ? sib.querySelectorAll('input, select, textarea') : [];
+        for (const inp of inSib) {
+            if (isValidTextInput(inp)) return inp;
+        }
+        sibsChecked++;
+        sib = sib.nextElementSibling;
+    }
+
+    return null;
+}
+
+// Helper: set value and trigger events
+function setField(elOrSelector, value, targetDoc = document) {
+    const el = typeof elOrSelector === 'string' ? targetDoc.querySelector(elOrSelector) : elOrSelector;
+    if (!el) return false;
+
+    const valStr = (value !== undefined && value !== null) ? String(value) : '';
+
+    if (el.tagName === 'SELECT') {
+        let matched = false;
+        const targetClean = valStr.trim().toLowerCase();
+        for (let i = 0; i < el.options.length; i++) {
+            const opt = el.options[i];
+            if (opt.value.trim().toLowerCase() === targetClean || opt.text.trim().toLowerCase() === targetClean) {
+                el.selectedIndex = i;
+                matched = true;
+                break;
+            }
+        }
+        if (!matched && valStr) {
+            for (let i = 0; i < el.options.length; i++) {
+                const opt = el.options[i];
+                if (opt.text.toLowerCase().includes(targetClean) || targetClean.includes(opt.text.toLowerCase())) {
+                    el.selectedIndex = i;
+                    matched = true;
+                    break;
+                }
+            }
+        }
+    } else {
+        // Use native prototype setter for maximum reactivity/framework compatibility
+        try {
+            const proto = el.tagName === 'TEXTAREA' ? window.HTMLTextAreaElement.prototype : window.HTMLInputElement.prototype;
+            const nativeSetter = Object.getOwnPropertyDescriptor(proto, 'value')?.set;
+            if (nativeSetter) {
+                nativeSetter.call(el, valStr);
+            } else {
+                el.value = valStr;
+            }
+        } catch (e) {
+            el.value = valStr;
+        }
+    }
+
+    // Trigger full event lifecycle so AutoBiz ERP calculates totals and triggers validators
+    el.dispatchEvent(new Event('focus', { bubbles: true }));
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.dispatchEvent(new Event('change', { bubbles: true }));
+    el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', keyCode: 13, which: 13 }));
+    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter', keyCode: 13, which: 13 }));
+    el.dispatchEvent(new Event('blur', { bubbles: true }));
+
+    // Visual flash highlight
+    try {
+        el.classList.remove('setusync-highlight');
+        void el.offsetWidth;
+        el.classList.add('setusync-highlight');
+    } catch (e) {}
+
+    return true;
+}
+
 /**
  * Fill the AutoBiz ERP Sales Memo form with entry data.
  */
 function fillAutoBizForm(entry, targetDoc = document) {
-    console.log('[SetuSync] Filling form with:', entry);
+    console.log('[SetuSync] Starting AutoBiz ERP form autofill with entry:', entry);
 
     // 0. Ensure Sales radio option is selected
     const salesRadio = targetDoc.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
@@ -139,138 +316,107 @@ function fillAutoBizForm(entry, targetDoc = document) {
         salesRadio.dispatchEvent(new Event('input', { bubbles: true }));
         salesRadio.dispatchEvent(new Event('change', { bubbles: true }));
         salesRadio.dispatchEvent(new Event('click', { bubbles: true }));
-    }
-
-    // Helper: set value and trigger events
-    function setField(elOrSelector, value) {
-        const el = typeof elOrSelector === 'string' ? targetDoc.querySelector(elOrSelector) : elOrSelector;
-        if (!el) return false;
-        
-        if (el.tagName === 'SELECT') {
-            let matched = false;
-            for (let i = 0; i < el.options.length; i++) {
-                const opt = el.options[i];
-                if (opt.value === String(value) || opt.text.trim().toLowerCase() === String(value).trim().toLowerCase()) {
-                    el.selectedIndex = i;
-                    matched = true;
-                    break;
-                }
-            }
-            if (!matched && value) {
-                const valLower = String(value).trim().toLowerCase();
-                for (let i = 0; i < el.options.length; i++) {
-                    const opt = el.options[i];
-                    if (opt.text.toLowerCase().includes(valLower) || valLower.includes(opt.text.toLowerCase())) {
-                        el.selectedIndex = i;
-                        matched = true;
-                        break;
-                    }
-                }
-            }
-        } else {
-            // Set value
-            el.value = (value !== undefined && value !== null) ? value : '';
-        }
-        
-        // Trigger standard and keyboard events
-        el.dispatchEvent(new Event('input', { bubbles: true }));
-        el.dispatchEvent(new Event('change', { bubbles: true }));
-        el.dispatchEvent(new Event('blur', { bubbles: true }));
-        el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
-
-        // Visual flash highlight
-        try {
-            el.classList.remove('setusync-highlight');
-            void el.offsetWidth; // trigger reflow
-            el.classList.add('setusync-highlight');
-        } catch (e) {}
-        
-        return true;
+        console.log('[SetuSync] Checked Sales radio');
     }
 
     // Helper: find input by CSS selectors first, then fallback to label
-    function findField(selectors, labelText) {
+    function findTarget(selectors, labelText) {
         for (const sel of selectors) {
             try {
                 const el = targetDoc.querySelector(sel);
-                if (el) return el;
+                if (isValidTextInput(el)) return el;
             } catch (e) {}
         }
-        return findFieldByLabel(labelText);
-    }
-
-    // Helper: find input by nearby label text
-    function findFieldByLabel(labelText) {
-        const labels = targetDoc.querySelectorAll('td, label, span');
-        for (const label of labels) {
-            if (label.textContent.trim().toLowerCase().includes(labelText.toLowerCase())) {
-                const row = label.closest('tr');
-                if (row) {
-                    const input = row.querySelector('input, select, textarea');
-                    if (input) return input;
-                }
-                let sibling = label.nextElementSibling;
-                while (sibling) {
-                    const input = sibling.querySelector ? sibling.querySelector('input, select, textarea') : null;
-                    if (input) return input;
-                    if (sibling.tagName === 'INPUT' || sibling.tagName === 'SELECT' || sibling.tagName === 'TEXTAREA') return sibling;
-                    sibling = sibling.nextElementSibling;
-                }
-            }
-        }
-        return null;
+        return findFieldByLabel(labelText, targetDoc);
     }
 
     // 1. Date
-    const dateField = findField(['#txtDate', 'input[name*="Date" i]', 'input[id*="Date" i]'], 'Date');
+    const dateField = findTarget(['#txtDate', 'input[name*="Date" i]', 'input[id*="Date" i]'], 'Date');
     if (dateField && entry.date) {
         const d = new Date(entry.date);
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const formatted = `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-        setField(dateField, formatted);
+        setField(dateField, formatted, targetDoc);
+        console.log('[SetuSync] Filled Date:', formatted, dateField);
     }
 
     // 2. Reference (Common Reference configured in extension, or fallback to challan number)
-    const refField = findField(['#txtReference', 'input[name*="Reference" i]', 'input[id*="Reference" i]', '.input-ref'], 'Reference');
+    const refField = findTarget([
+        '#txtReference',
+        'input[name*="Reference" i]',
+        'input[name*="RefNo" i]',
+        'input[name*="Ref_No" i]',
+        'input[name*="Ref" i]',
+        'input[id*="Reference" i]',
+        'input[id*="Ref" i]',
+        '.input-ref'
+    ], 'Reference');
     const refValue = entry.common_reference || entry.reference_no || entry.challan_no;
     if (refField && refValue) {
-        setField(refField, refValue);
+        setField(refField, refValue, targetDoc);
+        console.log('[SetuSync] Filled Reference:', refValue, refField);
+    } else {
+        console.warn('[SetuSync] Reference field or value not found. Field:', refField, 'Value:', refValue);
     }
 
     // 3. Customer
-    const customerField = findField(['#txtCustomer', 'input[name*="Customer" i]', 'select[name*="Customer" i]', 'input[id*="Customer" i]'], 'Customer');
+    const customerField = findTarget([
+        '#txtCustomer',
+        'input[name*="Customer" i]',
+        'input[name*="Party" i]',
+        'input[name*="Client" i]',
+        'input[id*="Customer" i]',
+        'input[id*="Party" i]',
+        'select[name*="Customer" i]',
+        'select[id*="Customer" i]'
+    ], 'Customer');
     if (customerField && entry.customer_name) {
-        setField(customerField, entry.customer_name);
+        setField(customerField, entry.customer_name, targetDoc);
+        console.log('[SetuSync] Filled Customer:', entry.customer_name, customerField);
+    } else {
+        console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', entry.customer_name);
     }
 
     // 4. Remarks: name-place-gatepass (e.g. Samsu-magura-30762)
-    const remarksField = findField(['#txtRemarks', 'textarea[name*="Remark" i]', 'textarea[id*="Remark" i]', 'textarea'], 'Remarks');
+    const remarksField = findTarget([
+        '#txtRemarks',
+        'textarea[name*="Remark" i]',
+        'textarea[id*="Remark" i]',
+        'textarea[name*="Note" i]',
+        'textarea'
+    ], 'Remarks');
     if (remarksField) {
         const name = (entry.customer_name || '').trim();
         const place = (entry.address || '').trim();
         const gatepass = (entry.challan_no || entry.gate_pass || entry.gatepass || '').toString().trim();
         const remarksText = [name, place, gatepass].filter(Boolean).join('-');
-        setField(remarksField, remarksText);
+        setField(remarksField, remarksText, targetDoc);
+        console.log('[SetuSync] Filled Remarks:', remarksText, remarksField);
     }
 
-    // 5. Transportation (handles both total fare e.g. 7500 and per-brick fare e.g. 2.50)
-    const transportField = findField(['#txtTransportation', 'input[name*="Transport" i]', 'input[id*="Transport" i]'], 'Transportation');
+    // 5. Transportation
+    const transportField = findTarget([
+        '#txtTransportation',
+        'input[name*="Transport" i]',
+        'input[name*="TruckFare" i]',
+        'input[id*="Transport" i]'
+    ], 'Transportation');
     if (transportField) {
         let totalTransport = 0;
         if (entry.truck_fare) {
             const fareNum = Number(entry.truck_fare);
             totalTransport = fareNum >= 500 ? Math.round(fareNum) : Math.round(fareNum * Number(entry.quantity || 0));
         }
-        setField(transportField, totalTransport);
+        setField(transportField, totalTransport, targetDoc);
+        console.log('[SetuSync] Filled Transportation:', totalTransport, transportField);
     }
 
-    // 5b. Transportation Payable A/C* (M -> Abdul Mannan- Truck Fare Payable, R -> Md. Rajib-Truck Fare, own -> empty)
-    const transPayableField = findField([
+    // 5b. Transportation Payable A/C*
+    const transPayableField = findTarget([
         '#txtTransPayable',
         'input[name*="TransPayable" i]',
-        'input[id*="TransPayable" i]',
         'input[name*="TransportPayable" i]',
-        'input[id*="TransportPayable" i]',
+        'input[name*="TruckPayable" i]',
         'input[name*="Trans_Payable" i]',
         'select[name*="TransPayable" i]',
         'select[id*="TransPayable" i]'
@@ -279,58 +425,106 @@ function fillAutoBizForm(entry, targetDoc = document) {
     const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
     if (transPayableField) {
         if (transAccount) {
-            setField(transPayableField, transAccount);
+            setField(transPayableField, transAccount, targetDoc);
+            console.log('[SetuSync] Filled Transportation Payable A/C:', transAccount, transPayableField);
         } else {
-            // "own" or blank means nothing should be in the extension filler
-            setField(transPayableField, '');
+            // "own" or blank means leave empty
+            setField(transPayableField, '', targetDoc);
+            console.log('[SetuSync] Cleared Transportation Payable A/C (Own vehicle/empty)', transPayableField);
         }
+    } else {
+        console.warn('[SetuSync] Transportation Payable field not found');
     }
 
-    // 6. Loading & Un-Loading ("if it exist then it should fill otherwise none")
-    const loadingField = findField(['#txtLoading', 'input[name*="Loading" i]', 'input[id*="Loading" i]'], 'Loading & Un-Loading');
+    // 6. Loading & Un-Loading
+    const loadingField = findTarget([
+        '#txtLoading',
+        'input[name*="Loading" i]',
+        'input[id*="Loading" i]'
+    ], 'Loading & Un-Loading');
     if (loadingField) {
         const loadVal = parseFloat(entry.loading_unloading);
         if (!isNaN(loadVal) && loadVal > 0) {
-            setField(loadingField, loadVal);
+            setField(loadingField, loadVal, targetDoc);
+            console.log('[SetuSync] Filled Loading & Un-Loading:', loadVal, loadingField);
         } else {
-            setField(loadingField, '');
+            setField(loadingField, '', targetDoc);
         }
     }
 
     // 7. Sales Commission
-    const commissionField = findField(['#txtSalesCommission', 'input[name*="SalesCommission" i]', 'input[id*="SalesCommission" i]', 'input[id*="Commission" i]'], 'Sales Commission');
+    const commissionField = findTarget([
+        '#txtSalesCommission',
+        'input[name*="SalesCommission" i]',
+        'input[id*="SalesCommission" i]',
+        'input[name*="Commission" i]',
+        'input[id*="Commission" i]'
+    ], 'Sales Commission');
     if (commissionField) {
-        setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0);
+        setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0, targetDoc);
+        console.log('[SetuSync] Filled Sales Commission:', entry.sales_commission, commissionField);
     }
 
-    // 8. Product Code (Filled FIRST before Quantity/Price so ERP product lookup doesn't reset them)
-    const productField = findField(['#txtProductCode', 'input[name*="Product" i]', 'input[id*="Product" i]'], 'Product Code');
-    if (productField) {
-        const prodCode = entry.product_code || getProductCode(entry.brick_type);
-        if (prodCode) {
-            setField(productField, prodCode);
-        }
+    // 7b. Sales Commission Payable A/C*
+    const commPayableField = findTarget([
+        '#txtCommPayable',
+        'input[name*="CommPayable" i]',
+        'input[name*="CommissionPayable" i]',
+        'select[name*="CommPayable" i]'
+    ], 'Sales Commission Payable');
+    if (commPayableField && entry.sales_commission_payable) {
+        setField(commPayableField, entry.sales_commission_payable, targetDoc);
+    }
+
+    // 8. Product Code (Filled before Quantity/Price)
+    const productField = findTarget([
+        '#txtProductCode',
+        'input[name*="ProductCode" i]',
+        'input[name*="Product_Code" i]',
+        'input[name*="ItemCode" i]',
+        'input[name*="Item_Code" i]',
+        'input[name*="Product" i]',
+        'input[name*="Item" i]',
+        'input[name*="PCode" i]',
+        'input[id*="ProductCode" i]',
+        'input[id*="Product" i]',
+        'input[id*="Item" i]'
+    ], 'Product Code');
+    const prodCode = entry.product_code || getProductCode(entry.brick_type);
+    if (productField && prodCode) {
+        setField(productField, prodCode, targetDoc);
+        console.log('[SetuSync] Filled Product Code:', prodCode, productField);
+    } else {
+        console.warn('[SetuSync] Product Code field or code not found. Field:', productField, 'Code:', prodCode);
     }
 
     // 9. Quantity
-    const qtyField = findField(['#txtQuantity', 'input[name*="Quantity" i]', 'input[id*="Quantity" i]'], 'Quantity');
+    const qtyField = findTarget([
+        '#txtQuantity',
+        'input[name*="Quantity" i]',
+        'input[name*="Qty" i]',
+        'input[id*="Quantity" i]',
+        'input[id*="Qty" i]'
+    ], 'Quantity');
     if (qtyField && entry.quantity) {
-        setField(qtyField, entry.quantity);
+        setField(qtyField, entry.quantity, targetDoc);
+        console.log('[SetuSync] Filled Quantity:', entry.quantity, qtyField);
     }
 
-    // 10. Unit Price (ensures correct gross memo unit price is filled: rate_with_fare or total_amount/quantity)
-    const priceField = findField([
+    // 10. Unit Price
+    const priceField = findTarget([
         '#txtUnitPrice',
+        '#txtUnitRate',
         '#txtRate',
         '#txtPrice',
-        '#txtUnitRate',
         'input[name*="UnitPrice" i]',
-        'input[id*="UnitPrice" i]',
         'input[name*="Unit_Price" i]',
-        'input[id*="Unit_Price" i]',
+        'input[name*="UnitRate" i]',
         'input[name*="Rate" i]',
-        'input[id*="Rate" i]',
         'input[name*="Price" i]',
+        'input[id*="UnitPrice" i]',
+        'input[id*="UnitRate" i]',
+        'input[id*="Rate" i]',
         'input[id*="Price" i]'
     ], 'Unit Price');
 
@@ -348,28 +542,37 @@ function fillAutoBizForm(entry, targetDoc = document) {
     let formattedPrice = '';
     if (priceField && unitPrice > 0) {
         formattedPrice = (unitPrice % 1 === 0) ? unitPrice.toString() : unitPrice.toFixed(2);
-        setField(priceField, formattedPrice);
+        setField(priceField, formattedPrice, targetDoc);
+        console.log('[SetuSync] Filled Unit Price:', formattedPrice, priceField);
+    } else {
+        console.warn('[SetuSync] Unit Price field or price not found. Field:', priceField, 'Price:', unitPrice);
     }
 
     // 11. Discount
-    const discountField = findField(['#txtDiscount', 'input[name*="Discount" i]', 'input[id*="Discount" i]'], 'Discount');
+    const discountField = findTarget([
+        '#txtDiscount',
+        'input[name*="Discount" i]',
+        'input[id*="Discount" i]'
+    ], 'Discount');
     if (discountField) {
-        setField(discountField, 0);
+        setField(discountField, 0, targetDoc);
     }
 
-    // Reliability guard: Re-apply Unit Price & Quantity after 200ms if ERP product lookup reset them
-    if (formattedPrice || entry.quantity) {
-        setTimeout(() => {
-            if (priceField && formattedPrice && priceField.value !== formattedPrice) {
-                setField(priceField, formattedPrice);
-            }
-            if (qtyField && entry.quantity && String(qtyField.value) !== String(entry.quantity)) {
-                setField(qtyField, entry.quantity);
-            }
-        }, 200);
-    }
+    // Re-apply guard: If ERP product code lookup or dynamic table reload resets Quantity or Unit Price, re-apply after 150ms and 500ms
+    const reapply = () => {
+        if (priceField && formattedPrice && priceField.value !== formattedPrice) {
+            setField(priceField, formattedPrice, targetDoc);
+            console.log('[SetuSync] Re-applied Unit Price guard:', formattedPrice);
+        }
+        if (qtyField && entry.quantity && String(qtyField.value) !== String(entry.quantity)) {
+            setField(qtyField, entry.quantity, targetDoc);
+            console.log('[SetuSync] Re-applied Quantity guard:', entry.quantity);
+        }
+    };
+    setTimeout(reapply, 150);
+    setTimeout(reapply, 500);
 
-    // Show a floating notification confirming the fill
+    // Show floating confirmation notification
     showFillNotification(entry);
 }
 
