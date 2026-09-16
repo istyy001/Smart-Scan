@@ -24,33 +24,46 @@
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'FILL_FORM') {
         try {
-            // Check if this frame has any AutoBiz ERP sales memo inputs
-            const hasForm = document.querySelector('#txtDate, #txtReference, input[name*="Reference" i], #txtCustomer, #txtRemarks, #txtQuantity, #txtUnitPrice, #txtProductCode');
-            if (hasForm) {
-                fillAutoBizForm(message.data, document);
-                sendResponse({ success: true, frame: 'direct' });
-            } else {
-                // If not in top frame, search inside any same-origin child frames
-                let filled = false;
-                const frames = document.querySelectorAll('iframe, frame');
-                for (const frame of frames) {
-                    try {
-                        const frameDoc = frame.contentDocument || frame.contentWindow?.document;
-                        if (frameDoc && frameDoc.querySelector('#txtDate, #txtReference, #txtCustomer, #txtRemarks')) {
-                            fillAutoBizForm(message.data, frameDoc);
-                            filled = true;
+            console.log('[SetuSync] Received FILL_FORM message for entry:', message.data);
+
+            // 1. Try filling current document
+            const directCount = fillAutoBizForm(message.data, document);
+            if (directCount > 0) {
+                console.log(`[SetuSync] Successfully filled ${directCount} fields in direct document`);
+                sendResponse({ success: true, frame: 'direct', count: directCount });
+                return true;
+            }
+
+            // 2. If nothing filled in top frame, search inside child frames/iframes
+            let childFilled = false;
+            let childCount = 0;
+            const frames = document.querySelectorAll('iframe, frame');
+            for (const frame of frames) {
+                try {
+                    const frameDoc = frame.contentDocument || frame.contentWindow?.document;
+                    if (frameDoc) {
+                        const count = fillAutoBizForm(message.data, frameDoc);
+                        if (count > 0) {
+                            childFilled = true;
+                            childCount = count;
                             break;
                         }
-                    } catch (e) {}
-                }
-                if (filled) {
-                    sendResponse({ success: true, frame: 'child_frame' });
-                } else {
-                    sendResponse({ success: false, reason: 'form_not_found_in_frame' });
-                }
+                    }
+                } catch (e) {}
+            }
+
+            if (childFilled) {
+                console.log(`[SetuSync] Successfully filled ${childCount} fields in child frame`);
+                sendResponse({ success: true, frame: 'child_frame', count: childCount });
+            } else {
+                console.warn('[SetuSync] No matching sales memo form fields found in this page or frames.');
+                sendResponse({
+                    success: false,
+                    reason: 'No editable AutoBiz ERP Sales Memo form fields were found in the active tab. Please verify you are on the Sales Memo invoice page and press F5 to reload.'
+                });
             }
         } catch (e) {
-            console.error('SetuSync fill error:', e);
+            console.error('[SetuSync] Fill error:', e);
             sendResponse({ success: false, error: e.message });
         }
     }
@@ -285,12 +298,11 @@ function setField(elOrSelector, value, targetDoc = document) {
         }
     }
 
-    // Trigger full event lifecycle so AutoBiz ERP calculates totals and triggers validators
+    // Trigger standard input/change events so AutoBiz ERP calculates totals and triggers validators
     el.dispatchEvent(new Event('focus', { bubbles: true }));
     el.dispatchEvent(new Event('input', { bubbles: true }));
     el.dispatchEvent(new Event('change', { bubbles: true }));
-    el.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter', keyCode: 13, which: 13 }));
-    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter', keyCode: 13, which: 13 }));
+    el.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true }));
     el.dispatchEvent(new Event('blur', { bubbles: true }));
 
     // Visual flash highlight
@@ -305,9 +317,11 @@ function setField(elOrSelector, value, targetDoc = document) {
 
 /**
  * Fill the AutoBiz ERP Sales Memo form with entry data.
+ * Returns the count of successfully filled fields.
  */
 function fillAutoBizForm(entry, targetDoc = document) {
     console.log('[SetuSync] Starting AutoBiz ERP form autofill with entry:', entry);
+    let filledCount = 0;
 
     // 0. Ensure Sales radio option is selected
     const salesRadio = targetDoc.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
@@ -317,6 +331,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         salesRadio.dispatchEvent(new Event('change', { bubbles: true }));
         salesRadio.dispatchEvent(new Event('click', { bubbles: true }));
         console.log('[SetuSync] Checked Sales radio');
+        filledCount++;
     }
 
     // Helper: find input by CSS selectors first, then fallback to label
@@ -336,7 +351,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         const d = new Date(entry.date);
         const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
         const formatted = `${months[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
-        setField(dateField, formatted, targetDoc);
+        if (setField(dateField, formatted, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Date:', formatted, dateField);
     }
 
@@ -353,7 +368,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     ], 'Reference');
     const refValue = entry.common_reference || entry.reference_no || entry.challan_no;
     if (refField && refValue) {
-        setField(refField, refValue, targetDoc);
+        if (setField(refField, refValue, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Reference:', refValue, refField);
     } else {
         console.warn('[SetuSync] Reference field or value not found. Field:', refField, 'Value:', refValue);
@@ -371,7 +386,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'select[id*="Customer" i]'
     ], 'Customer');
     if (customerField && entry.customer_name) {
-        setField(customerField, entry.customer_name, targetDoc);
+        if (setField(customerField, entry.customer_name, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Customer:', entry.customer_name, customerField);
     } else {
         console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', entry.customer_name);
@@ -390,7 +405,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         const place = (entry.address || '').trim();
         const gatepass = (entry.challan_no || entry.gate_pass || entry.gatepass || '').toString().trim();
         const remarksText = [name, place, gatepass].filter(Boolean).join('-');
-        setField(remarksField, remarksText, targetDoc);
+        if (setField(remarksField, remarksText, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Remarks:', remarksText, remarksField);
     }
 
@@ -407,7 +422,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
             const fareNum = Number(entry.truck_fare);
             totalTransport = fareNum >= 500 ? Math.round(fareNum) : Math.round(fareNum * Number(entry.quantity || 0));
         }
-        setField(transportField, totalTransport, targetDoc);
+        if (setField(transportField, totalTransport, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Transportation:', totalTransport, transportField);
     }
 
@@ -425,7 +440,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     const transAccount = entry.transport_payable || getTransportPayableAccount(entry.ledger_page);
     if (transPayableField) {
         if (transAccount) {
-            setField(transPayableField, transAccount, targetDoc);
+            if (setField(transPayableField, transAccount, targetDoc)) filledCount++;
             console.log('[SetuSync] Filled Transportation Payable A/C:', transAccount, transPayableField);
         } else {
             // "own" or blank means leave empty
@@ -445,7 +460,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     if (loadingField) {
         const loadVal = parseFloat(entry.loading_unloading);
         if (!isNaN(loadVal) && loadVal > 0) {
-            setField(loadingField, loadVal, targetDoc);
+            if (setField(loadingField, loadVal, targetDoc)) filledCount++;
             console.log('[SetuSync] Filled Loading & Un-Loading:', loadVal, loadingField);
         } else {
             setField(loadingField, '', targetDoc);
@@ -461,7 +476,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'input[id*="Commission" i]'
     ], 'Sales Commission');
     if (commissionField) {
-        setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0, targetDoc);
+        if (setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Sales Commission:', entry.sales_commission, commissionField);
     }
 
@@ -473,7 +488,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'select[name*="CommPayable" i]'
     ], 'Sales Commission Payable');
     if (commPayableField && entry.sales_commission_payable) {
-        setField(commPayableField, entry.sales_commission_payable, targetDoc);
+        if (setField(commPayableField, entry.sales_commission_payable, targetDoc)) filledCount++;
     }
 
     // 8. Product Code (Filled before Quantity/Price)
@@ -492,7 +507,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     ], 'Product Code');
     const prodCode = entry.product_code || getProductCode(entry.brick_type);
     if (productField && prodCode) {
-        setField(productField, prodCode, targetDoc);
+        if (setField(productField, prodCode, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Product Code:', prodCode, productField);
     } else {
         console.warn('[SetuSync] Product Code field or code not found. Field:', productField, 'Code:', prodCode);
@@ -507,7 +522,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'input[id*="Qty" i]'
     ], 'Quantity');
     if (qtyField && entry.quantity) {
-        setField(qtyField, entry.quantity, targetDoc);
+        if (setField(qtyField, entry.quantity, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Quantity:', entry.quantity, qtyField);
     }
 
@@ -542,7 +557,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     let formattedPrice = '';
     if (priceField && unitPrice > 0) {
         formattedPrice = (unitPrice % 1 === 0) ? unitPrice.toString() : unitPrice.toFixed(2);
-        setField(priceField, formattedPrice, targetDoc);
+        if (setField(priceField, formattedPrice, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Unit Price:', formattedPrice, priceField);
     } else {
         console.warn('[SetuSync] Unit Price field or price not found. Field:', priceField, 'Price:', unitPrice);
@@ -555,7 +570,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'input[id*="Discount" i]'
     ], 'Discount');
     if (discountField) {
-        setField(discountField, 0, targetDoc);
+        if (setField(discountField, 0, targetDoc)) filledCount++;
     }
 
     // Re-apply guard: If ERP product code lookup or dynamic table reload resets Quantity or Unit Price, re-apply after 150ms and 500ms
@@ -573,7 +588,11 @@ function fillAutoBizForm(entry, targetDoc = document) {
     setTimeout(reapply, 500);
 
     // Show floating confirmation notification
-    showFillNotification(entry);
+    if (filledCount > 0) {
+        showFillNotification(entry);
+    }
+
+    return filledCount;
 }
 
 /**

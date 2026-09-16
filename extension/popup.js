@@ -334,22 +334,20 @@ async function renderEntries(entries) {
             </div>
             <div class="entry-actions">
                 <span class="entry-meta">Challan: ${entry.challan_no || '-'}${entry.vehicle_no ? ' • ' + entry.vehicle_no : ''}</span>
-                ${
-                    isSynced
-                        ? `<button class="btn btn-sm btn-outline" disabled style="opacity: 0.7; cursor: default;">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                            <span style="color: #059669;">Autofilled</span>
-                        </button>`
-                        : `<button class="btn btn-primary btn-sm fill-btn" data-entry-id="${entry.id}">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
-                            <span>Autofill Form</span>
-                        </button>`
-                }
+                <button class="btn ${isSynced ? 'btn-outline' : 'btn-primary'} btn-sm fill-btn" data-entry-id="${entry.id}">
+                    ${
+                        isSynced
+                            ? `<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                               <span style="color: #059669; font-weight: 600;">Re-fill</span>`
+                            : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:12px;height:12px;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                               <span>Autofill Form</span>`
+                    }
+                </button>
             </div>
         `;
 
-        if (!isSynced) {
-            const fillBtn = card.querySelector('.fill-btn');
+        const fillBtn = card.querySelector('.fill-btn');
+        if (fillBtn) {
             fillBtn.addEventListener('click', () => fillForm(entry.id));
         }
 
@@ -366,7 +364,7 @@ async function fillForm(entryId) {
     const { currentEntries, commonReference } = await chrome.storage.local.get(['currentEntries', 'commonReference']);
     const entry = (currentEntries || []).find(e => e.id === entryId);
     if (!entry) {
-        alert('Entry not found');
+        alert('Entry not found. Please click Refresh in the extension.');
         return;
     }
 
@@ -378,10 +376,19 @@ async function fillForm(entryId) {
         common_reference: activeRef
     };
 
+    // Visual button feedback
+    const btn = document.querySelector(`[data-entry-id="${entryId}"]`);
+    const originalHtml = btn ? btn.innerHTML : '';
+    if (btn) {
+        btn.innerHTML = '<span>Filling...</span>';
+        btn.style.pointerEvents = 'none';
+    }
+
     // Send message to content script on active tab
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab) {
-        alert('No active browser tab found.');
+        if (btn) { btn.innerHTML = originalHtml; btn.style.pointerEvents = 'auto'; }
+        alert('No active browser tab found. Please switch to the AutoBiz ERP tab.');
         return;
     }
 
@@ -389,21 +396,26 @@ async function fillForm(entryId) {
         action: 'FILL_FORM',
         data: payload
     }, (response) => {
+        if (btn) {
+            btn.style.pointerEvents = 'auto';
+        }
         if (chrome.runtime.lastError) {
-            alert('Could not connect to the AutoBiz ERP page. Please ensure you are on the Sales Memo page, and refresh (F5) the AutoBiz ERP tab if you recently loaded/updated the extension.');
+            if (btn) btn.innerHTML = originalHtml;
+            alert('Could not connect to the AutoBiz ERP page.\n\nPlease ensure:\n1. You are viewing the AutoBiz ERP tab in Chrome.\n2. You refreshed (F5) the AutoBiz ERP tab after updating the extension.');
             return;
         }
         if (response && response.success) {
             // Mark entry as synced in SetuSync database
             markAsSynced(entryId);
             // Update button visual state
-            const btn = document.querySelector(`[data-entry-id="${entryId}"]`);
             if (btn) {
-                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span style="color: #059669;">Autofilled</span>';
-                btn.className = 'btn btn-sm btn-outline';
-                btn.disabled = true;
-                btn.style.opacity = '0.8';
+                btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span style="color: #059669; font-weight: 600;">Autofilled</span>';
+                btn.className = 'btn btn-sm btn-outline fill-btn';
             }
+        } else {
+            if (btn) btn.innerHTML = originalHtml;
+            const msg = response ? (response.error || response.reason || 'Unknown error') : 'No response from page';
+            alert(`SetuSync Autofill Notice: ${msg}\n\nPlease check that you are on the AutoBiz ERP Sales Memo tab and refresh the page (F5).`);
         }
     });
 }
