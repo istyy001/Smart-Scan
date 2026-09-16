@@ -63,10 +63,26 @@ async def process_upload(
     batch_id = str(uuid.uuid4())
     contents = await file.read()
 
-    # Run OCR with rotation angle handling & known customer directory for alignment in memory
+    # Run OCR with rotation angle handling & known customer and address directories for alignment in memory
     try:
         active_customers = [c[0] for c in db.query(Customer.name).order_by(Customer.name).all() if c[0]]
-        ocr_result = await extract_memo_data(contents, rotation=rotation, known_customers=active_customers)
+        
+        # Collect verified delivery destination addresses
+        cust_addrs = [c[0] for c in db.query(Customer.address).distinct().all() if c[0] and c[0].strip()]
+        entry_addrs = [e[0] for e in db.query(SalesEntry.address).distinct().all() if e[0] and e[0].strip()]
+        default_addrs = [
+            "Faridpur", "Bhanga", "Mukshedpur", "Magura", "Kashiani", "Shibganj",
+            "Nayanhat", "Shibchar", "Shibrampur", "Madaripur", "Boalmari", "Nagarkanda",
+            "Gopalganj", "Mills", "Akij Mills"
+        ]
+        active_addresses = list(dict.fromkeys(cust_addrs + entry_addrs + default_addrs))
+
+        ocr_result = await extract_memo_data(
+            contents,
+            rotation=rotation,
+            known_customers=active_customers,
+            known_addresses=active_addresses,
+        )
     except Exception as e:
         return JSONResponse({
             "error": f"OCR processing failed: {str(e)}",

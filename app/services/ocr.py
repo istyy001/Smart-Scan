@@ -15,71 +15,91 @@ OCR_PROMPT = """You are an expert data extraction assistant for H. Auto Bricks L
 
 This image is a handwritten daily sales memo table. Extract ONLY rows with actual handwritten sales entries into structured JSON.
 
-The memo columns printed in Bengali from left to right and their exact field mappings:
-Column 1: ক্র: নং (serial number) -> serial_no (integer)
+TABLE COLUMNS (from left to right printed in Bengali) AND CELL DATA DOMAIN SPECIFICATIONS:
+
+Column 1: ক্র: নং (serial number) -> serial_no (integer: 1, 2, 3...)
+- Numbered rows sequentially starting from 1.
+
 Column 2: নাম (customer / buyer name) -> customer_name (string)
+- Returning buyers, contractors, and local merchants (e.g. Kazim Monzil, Akij Jute Mills, Rim Green Flare, Sheikh Imran, Rim Politech, Dr. Parvez Sazzat, Professor Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass, Boromolla-12, Desco).
+- New customer names are rare. Almost every row has a DIFFERENT customer name unless an explicit ditto mark ("||") is written.
+
 Column 3: ঠিকানা (destination / address) -> address (string)
-Column 4: লেজার পাতা (ledger page, e.g. "M", "own", "uom", "won", or page number) -> ledger_page (string)
-Column 5: গাড়ির নম্বর (vehicle / truck number, e.g. "11-0313", "18-8341", "22-6246") -> vehicle_no (string)
-Column 6: গেট পাস নম্বর (challan / gate pass number, e.g. "30626", "30630", "30631") -> challan_no (string)
-Column 7: ইটের ধরন (brick type) -> brick_type (one of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish")
-Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number, e.g. 3000, 5000, 4500, 450)
-Column 9: ইট প্রতি দাম (gross rate with fare / total rate per brick) -> rate_with_fare (number, e.g. 12.00, 12.30, 11.70, 12.60, 14.80, 11.80, 55, 15.00)
-Column 10: ইট প্রতি দাম (net rate without fare / base brick rate) -> rate_without_fare (number, e.g. 11.00, 10.50, 10.70, 10.80, 55, 9.40)
-Column 11: ট্রাক ভাড়া/ইট (truck fare: if total fare e.g. 3000, 9000, 18000 is written, calculate fare per brick = total fare / quantity, or rate_with_fare - rate_without_fare; otherwise rate per brick) -> truck_fare (number, e.g. 1.00, 0.75, 4.00, or 0)
-Column 12: লোড, আনলোড/ইট (loading & unloading charge per brick) -> loading_unloading (number, e.g. 0.25, or 0 if blank/dash)
-Column 13: কমিশন/হার (sales commission rate per brick) -> sales_commission (number, e.g. 0.20, 0.50, or 0 if blank/dash)
-Column 14: মোট দাম (total amount in BDT) -> total_amount (number, e.g. 36000, 61500, 58500, 37800, 66600, 35400, 24750, 67500)
-Column 15: নগদ/বাকি/অগ্রিম (payment method column) -> payment_type (one of: "CASH", "ADVANCE", "DUE", "CHEQUE")
-    - "নগদ" or "cash" or paid amount -> "CASH"
-    - "অগ্রিম" or "advance" -> "ADVANCE"
-    - "বাকি" or blank or due -> "DUE"
-    - "চেক" or "cheque" or "check" -> "CHEQUE"
-Signature / notations column (e.g. "K-1" or "কে-১") -> remarks (string)
+- Almost all addresses are common regional towns, hubs, and brick delivery points in Faridpur and nearby districts:
+  * Faridpur (ফরিদপুর), Bhanga / Vanga (ভাঙ্গা), Mukshedpur / Maksudpur (মুকসুদপুর), Magura (মাগুরা), Kashiani (কাশিয়ানী), Shibganj (শিবগঞ্জ), Nayanhat (নয়নহাট), Shibchar / Shibrampur (শিবচর / শিবরামপুর), Madaripur (মাদারীপুর), Boalmari (বোয়ালমারী), Nagarkanda (নগরকান্দা), Gopalganj (গোপালগঞ্জ), Mills / Akij Mills (মিলস), Sadar (সদর).
+- Unfamiliar/new addresses are rare. Normalize close spelling variants (e.g. "Fardipur" -> "Faridpur", "Vanga" -> "Bhanga").
+
+Column 4: লেজার পাতা (ledger page) -> ledger_page (string)
+- CRITICAL: Column 4 is ALWAYS the Ledger Page. Never put ledger codes into address!
+- Expected values are almost exclusively:
+  * "M" or "m" (Truck fare payable to Abdul Mannan)
+  * "R" or "r" (Truck fare payable to Md. Rajib)
+  * "own" / "won" / "uom" / "নিজ" (Self / buyer or plant's own vehicle - no third-party trucker)
+  * Or occasionally a numeric ledger folio page like "12", "45", "108".
+
+Column 5: গাড়ির নম্বর (vehicle / truck number) -> vehicle_no (string)
+- Follows standard Bangladeshi transport vehicle patterns:
+  * 4-digit number or plate code: e.g. "11-0313", "11-0398", "18-8341", "22-6246", "1039", "9290", "4063", "4069", "1028", "1013", "8078"
+  * Local shallow-engine trucks or trollies: "Votvoti" / "ভটভটি" / "V", "Tractor" / "ট্রাক্টর", "Karigari", "Own".
+
+Column 6: গেট পাস নম্বর (challan / gate pass number) -> challan_no (string)
+- IMPORTANT SEQUENTIAL RULE: Gate passes are issued from a sequential paper booklet!
+- They are almost always SERIAL-WISE / SEQUENTIAL (e.g. 30626, 30627, 30628, 30629, 30630, 30631...).
+- Use the sequential progression of the page to disambiguate unclear digits (e.g. if previous row is 30628 and the next is 30630, this row is 30629).
+
+Column 7: ইটের ধরন (brick type) -> brick_type (string)
+- One of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish".
+- Abbreviations: "1st" = 1st Class, "2nd" = 2nd Class, "adhla" = Adhla, "pic" / "pie" = Picket.
+- Unit: "PIS" for 1st Class, Picket, 2nd Class; "CFT" for Macadam, Siptin, Rabish, Adhla.
+
+Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number)
+- Typically 1000, 1500, 2000, 2500, 3000, 4000, 4500, 5000 (or smaller for CFT e.g. 300, 450).
+
+Column 9: ইট প্রতি দাম (gross rate with fare / total rate per brick) -> rate_with_fare (number)
+- Typical range: 11.00 to 15.50 (e.g. 11.50, 11.70, 12.00, 12.30, 12.60, 12.70, 14.80).
+- Equals base rate + truck fare + loading/unloading + commission.
+
+Column 10: ইট প্রতি দাম (net base rate without fare) -> rate_without_fare (number)
+- Typical range: 9.50 to 12.50 (e.g. 10.00, 10.50, 10.70, 10.80, 11.00, 11.50, 12.00, 12.70).
+
+Column 11: ট্রাক ভাড়া/ইট (truck fare per brick) -> truck_fare (number)
+- Rate per brick: typically 0.50, 0.75, 1.00, 1.20, 1.50, 2.00, or 0 (if own/customer vehicle).
+- If total fare (e.g. 3000, 4500) is written, rate per brick = total fare / quantity, or rate_with_fare - rate_without_fare.
+
+Column 12: লোড, আনলোড/ইট (loading & unloading charge) -> loading_unloading (number)
+- Per-brick rate: typically 0.15, 0.20, 0.25 (or 0 if blank/dash).
+- If written as lump-sum for the truck (e.g. 750 or 600) for a 3000-brick load, rate per brick is 750 / 3000 = 0.25. Output the per-brick rate (e.g. 0.25).
+
+Column 13: কমিশন/হার (sales commission rate per brick) -> sales_commission (number)
+- Typical values: 0.10, 0.20, 0.50 (or 0 if blank/dash).
+- NEVER large numbers like 10 or 20 (it is always a fractional rate in Taka per brick: 0.10, 0.20, 0.50).
+
+Column 14: মোট দাম (total amount in BDT) -> total_amount (number)
+- Must equal quantity × rate_with_fare (e.g. 3000 × 12.00 = 36000, 5000 × 12.30 = 61500).
+
+Column 15: নগদ/বাকি/অগ্রিম (payment type) -> payment_type (string)
+- "নগদ" / cash / paid amount -> "CASH"
+- "অগ্রিম" / advance -> "ADVANCE"
+- "বাকি" / blank / due -> "DUE"
+- "চেক" / cheque -> "CHEQUE"
+
+Remarks / Notation -> remarks (string)
+- Note: "K-1" / "কে-১" (Kiln-1) is an operational notation, NOT a payment type. Put it into remarks.
 
 CRITICAL COLUMN ALIGNMENT:
-- Column 2 is ALWAYS the Customer Name (নাম).
-- Column 3 is ALWAYS the Address (ঠিকানা).
-- Column 4 is ALWAYS the Ledger Page (লেজার পাতা, often written as "M"). Do NOT put "M" into address!
-- Column 5 is ALWAYS the Vehicle Number (গাড়ির নম্বর, e.g. "11-0313").
-- Column 6 is ALWAYS the Gate Pass / Challan Number (গেট পাস নম্বর, e.g. "30626").
-- Column 7 is ALWAYS the Brick Type (ইটের ধরন).
+- Column 2 is ALWAYS Customer Name (নাম).
+- Column 3 is ALWAYS Destination Address (ঠিকানা).
+- Column 4 is ALWAYS Ledger Page (লেজার পাতা, "M", "R", "own", "won"). Never put "M" into address!
+- Column 5 is ALWAYS Vehicle Number (গাড়ির নম্বর).
+- Column 6 is ALWAYS Gate Pass / Challan Number (গেট পাস নম্বর, sequential serial numbers).
+- Column 7 is ALWAYS Brick Type (ইটের ধরন).
 
 CRITICAL EMPTY ROWS RULE:
 - The printed paper form has 20 blank numbered rows printed.
 - ONLY extract rows that actually have handwriting on them.
 - If rows at the bottom (e.g. rows 18, 19, 20) are empty/blank with NO handwriting, DO NOT EXTRACT THEM.
 - DO NOT invent, hallucinate, or repeat previous rows into blank table lines.
-- DO NOT generate fake sequential challan numbers.
-
-CRITICAL READ ACTUAL NUMBERS:
-- Carefully transcribe the actual handwritten numbers for quantity, rates, and amounts from each row.
-- DO NOT copy the same rates or quantities across all rows.
-- Each row has distinct, unique values written by the clerk.
-
-CRITICAL RULES:
-- "K-1" / "K1" / "কে-১" IS NOT A PAYMENT TYPE. It is an operational kiln notation (Kiln-1). Put "K-1" into `remarks`.
-- Formula consistency:
-    Gross Rate (`rate_with_fare`) = Base Rate (`rate_without_fare`) + `truck_fare` + `loading_unloading` + `sales_commission`
-    `total_amount` = `quantity` × `rate_with_fare`
-- Look for dispatch point. Default to "FACTORY" unless "Head Office" is indicated.
-
-CRITICAL DATE EXTRACTION (তারিখ):
-- First inspect the upper-right header area for the printed Bengali label "তারিখ :" (Date).
-- Handwritten dates next to "তারিখ :" follow Bangladeshi DD/MM/YY or DD/MM/YYYY format (Day/Month/Year).
-  * Example: "20/08/26" -> Day 20, Month 08, Year 2026.
-  * Example: "19/08/26" -> Day 19, Month 08, Year 2026.
-- Two-digit years like "26" represent 2026, "25" represent 2025, "24" represent 2024. Do NOT hallucinate past years like 2023.
-- If Bengali numerals are written (e.g. "২০/০৮/২৬"), convert them to standard numbers ("20/08/26").
-- Output the date in "DD/MM/YY" format (e.g. "20/08/26") or "YYYY-MM-DD".
-- If no date is written next to "তারিখ" or if it is unreadable, output null.
-
-For brick_type, determine the unit:
-- 1st Class, Picket, 2nd Class = unit "PIS" (pieces)
-- Macadam, Siptin, Rabish, Adhla = unit "CFT" (cubic feet)
-
-If abbreviations are used:
-- "1st" = 1st Class, "2nd" = 2nd Class, "adhla" / "আধলা" = Adhla, "pic" / "pie" / "পিস" = PIS (Picket).
+- DO NOT generate fake sequential challan numbers for blank rows.
 
 CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
 - In handwritten Bengali sales memos, clerks use "||", '"', ",,", or "//" to mean "SAME AS UPPER CELL" (ditto mark).
@@ -87,7 +107,35 @@ CRITICAL DITTO / "||" SAME AS UPPER CELL RULE:
   Copy and output the exact value from the cell directly above it in that column.
   NEVER return literal "||" or ditto marks in the output JSON.
 - A dash ("-") or empty cell means Nil / None / Blank (e.g. no truck fare or no commission). A DASH IS NOT A DITTO MARK. Do NOT copy the upper cell on dashes.
-- Almost every row has a DIFFERENT customer name (e.g., Kazim Monzil, Akij Jute Mills, Rim Green Flare, Sheikh Imran, Rim Politech, Dr. Parvez Sazzat, Professon Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass). NEVER blindly repeat customer names across rows unless an explicit ditto mark is written in that customer cell.
+- Almost every row has a DIFFERENT customer name. NEVER blindly repeat customer names across rows unless an explicit ditto mark is written in that customer cell.
+
+CRITICAL DATE EXTRACTION (তারিখ):
+- First inspect the upper-right header area for the printed Bengali label "তারিখ :" (Date).
+- Handwritten dates next to "তারিখ :" follow Bangladeshi DD/MM/YY or DD/MM/YYYY format (Day/Month/Year).
+  * Example: "20/08/26" -> Day 20, Month 08, Year 2026.
+  * Example: "19/08/26" -> Day 19, Month 08, Year 2026.
+- Two-digit years like "26" represent 2026, "25" represent 2025, "24" represent 2024.
+- If Bengali numerals are written (e.g. "২০/০৮/২৬"), convert them to standard numbers ("20/08/26").
+- Output the date in "DD/MM/YY" format (e.g. "20/08/26") or "YYYY-MM-DD".
+- If no date is written next to "তারিখ" or if it is unreadable, output null.
+
+MANDATORY PRE-OUTPUT SELF-VERIFICATION & RECHECK (Perform these checks before generating final JSON):
+1. COLUMN ALIGNMENT AUDIT:
+   Confirm that each cell value matches its exact column definition. Check that Column 4 (M / R / own) is NEVER placed in address, and Column 6 (challan) is NEVER placed in vehicle number.
+2. MATHEMATICAL CONSISTENCY AUDIT:
+   For EVERY extracted row, calculate: `quantity × rate_with_fare`. Does it match `total_amount`?
+   Also check: Does `rate_without_fare + truck_fare` approximately equal `rate_with_fare`?
+   If there is a calculation discrepancy, re-examine the handwritten digits of quantity, rates, and amounts to resolve the misread number.
+3. DOMAIN VALUE AUDIT:
+   - Is sales_commission a fractional rate (0.10, 0.20, 0.50, or 0)?
+   - Is loading_unloading a per-brick rate (0.25, 0.20, 0.15, or 0)?
+   - Is rate_without_fare in expected range (around 10.00, 11.50, 12.70)?
+   - Is ledger_page M, R, own, or a folio number?
+   - Do challan numbers progress serially across the memo?
+4. DITTO MARK AUDIT:
+   Confirm all ditto marks ("||", '"', ",,", "//") are fully expanded using the cell directly above.
+5. BLANK ROW EXCLUSION AUDIT:
+   Stop at the last row that has actual handwriting. Ignore all empty printed rows at the bottom.
 
 Return ONLY valid JSON in this exact structure (no markdown, no code fences, no explanations):
 {
@@ -171,21 +219,26 @@ def optimize_image_for_ocr(image_input: Union[str, bytes, io.BytesIO], rotation:
         return base64.b64encode(image_bytes).decode("utf-8"), mime_map.get(ext, "image/jpeg")
 
 
-async def extract_memo_data(image_input: Union[str, bytes, io.BytesIO], rotation: int = 0, known_customers: list = None) -> dict:
+async def extract_memo_data(
+    image_input: Union[str, bytes, io.BytesIO],
+    rotation: int = 0,
+    known_customers: list = None,
+    known_addresses: list = None,
+) -> dict:
     """
     Send a memo image to OpenRouter API for OCR extraction.
     Accepts in-memory bytes or image path.
     Returns structured JSON with date and entries.
     If known_customers is provided, injects known customer directory for phonetic/spelling alignment.
+    If known_addresses is provided, injects known destination directory for location alignment.
     """
     base64_image, mime_type = optimize_image_for_ocr(image_input, rotation=rotation)
-
 
     prompt_text = OCR_PROMPT
     if known_customers and len(known_customers) > 0:
         clean_list = [c for c in known_customers if c and c.strip()]
         if clean_list:
-            formatted_list = ", ".join(sorted(clean_list[:150]))
+            formatted_list = ", ".join(sorted(list(dict.fromkeys(clean_list))[:150]))
             prompt_text += f"""
 
 KNOWN MASTER CUSTOMER DIRECTORY:
@@ -196,6 +249,21 @@ CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
 - When transcribing the customer name (ক্রেতার নাম), carefully compare the handwritten text against the Known Master Customer Directory.
 - If the handwritten name is a phonetic match, slight spelling variant, abbreviation, or visually close to a name in this directory (e.g., "Boromolla-12" for "Boromola-12", "Ralim" for "Rahim", "C.R. E.E." for "C.K. E.E."), normalize the extracted customer_name to the EXACT master spelling from the directory.
 - Only output an unlisted customer name if it clearly represents a genuinely new or distinct party.
+"""
+
+    if known_addresses and len(known_addresses) > 0:
+        clean_addrs = [a for a in known_addresses if a and a.strip()]
+        if clean_addrs:
+            formatted_addrs = ", ".join(sorted(list(dict.fromkeys(clean_addrs))[:100]))
+            prompt_text += f"""
+
+KNOWN MASTER ADDRESS / DESTINATION DIRECTORY:
+The following are verified destination delivery locations in the plant's operational region:
+[{formatted_addrs}]
+
+ADDRESS MATCHING & NORMALIZATION INSTRUCTIONS:
+- Most delivery destinations are recurring regional hubs and towns.
+- Compare handwritten destination text against this Known Master Address Directory and normalize close spelling variants (e.g. "Fardipur" -> "Faridpur", "Bhanga" / "Vanga", "Maksudpur" -> "Mukshedpur").
 """
 
     # Build the API request
@@ -249,6 +317,7 @@ CUSTOMER MATCHING & NORMALIZATION INSTRUCTIONS:
     data = json.loads(content)
     if "entries" in data and isinstance(data["entries"], list):
         data["entries"] = resolve_ditto_values(data["entries"])
+        data["entries"] = sanitize_and_reconcile_entries(data["entries"])
     if "date" in data:
         parsed_d = parse_memo_date(data["date"])
     else:
@@ -376,5 +445,105 @@ def resolve_ditto_values(entries: list) -> list:
                     curr["total_amount"] = round(qty * effective_rate)
         except (ValueError, TypeError):
             pass
+
+    return entries
+
+
+def sanitize_and_reconcile_entries(entries: list) -> list:
+    """
+    Apply domain rules and mathematical self-healing across extracted sales entries:
+    - Normalizes ledger_page ('m' -> 'M', 'r' -> 'R', 'won'/'uom'/'nij' -> 'own')
+    - Cleans commission (fractional rate: 0.10, 0.20, 0.50; converts 10/20 to 0.10/0.20 if recorded as paisa)
+    - Reconciles loading_unloading (if lump-sum like 750 or 600, converts to per-brick rate 0.25/0.20)
+    - Reconciles total_amount = quantity * rate_with_fare
+    - Reconciles rate_with_fare if missing or 0 but total_amount and quantity exist
+    - Cleans challan_no into clean string without decimal
+    """
+    if not entries:
+        return entries
+
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+
+        # 1. Normalize ledger_page (M, R, own, won)
+        lp = entry.get("ledger_page")
+        if lp is not None:
+            cleaned_lp = str(lp).strip()
+            lower_lp = cleaned_lp.lower()
+            if lower_lp in ["m", "এম", "mannan"]:
+                entry["ledger_page"] = "M"
+            elif lower_lp in ["r", "আর", "rajib"]:
+                entry["ledger_page"] = "R"
+            elif lower_lp in ["own", "won", "uom", "nij", "নিজ", "self", "none"]:
+                entry["ledger_page"] = "own"
+            else:
+                entry["ledger_page"] = cleaned_lp
+
+        # 2. Reconcile quantity
+        try:
+            qty = float(entry.get("quantity") or 0)
+        except (ValueError, TypeError):
+            qty = 0
+        entry["quantity"] = qty
+
+        # 3. Reconcile sales_commission (typically 0.10, 0.20, 0.50)
+        try:
+            comm = float(entry.get("sales_commission") or 0)
+            if 5 <= comm <= 99:
+                # User/clerk wrote 10, 20, 50 meaning 10/20/50 paisa
+                entry["sales_commission"] = round(comm / 100.0, 2)
+            else:
+                entry["sales_commission"] = round(comm, 2)
+        except (ValueError, TypeError):
+            entry["sales_commission"] = 0
+
+        # 4. Reconcile loading_unloading (per brick rate 0.25, or lump-sum 750 for truck)
+        try:
+            load = float(entry.get("loading_unloading") or 0)
+            if load >= 100 and qty >= 500:
+                # Lump sum total truck fee written (e.g. 750 / 3000 = 0.25)
+                entry["loading_unloading"] = round(load / qty, 2)
+            else:
+                entry["loading_unloading"] = round(load, 2)
+        except (ValueError, TypeError):
+            entry["loading_unloading"] = 0
+
+        # 5. Reconcile rates and total_amount
+        try:
+            rate_with = float(entry.get("rate_with_fare") or 0)
+        except (ValueError, TypeError):
+            rate_with = 0
+        try:
+            rate_without = float(entry.get("rate_without_fare") or 0)
+        except (ValueError, TypeError):
+            rate_without = 0
+        try:
+            tot = float(entry.get("total_amount") or 0)
+        except (ValueError, TypeError):
+            tot = 0
+
+        # If rate_with_fare is missing or 0 but total_amount and qty exist
+        if rate_with == 0 and tot > 0 and qty > 0:
+            rate_with = round(tot / qty, 2)
+            entry["rate_with_fare"] = rate_with
+        elif rate_with == 0 and rate_without > 0:
+            truck_f = float(entry.get("truck_fare") or 0)
+            rate_with = round(rate_without + truck_f + entry["loading_unloading"] + entry["sales_commission"], 2)
+            entry["rate_with_fare"] = rate_with
+
+        # If total_amount is 0 or diverged significantly from qty * rate_with
+        if rate_with > 0 and qty > 0:
+            calc_tot = round(qty * rate_with)
+            if tot == 0 or abs(tot - calc_tot) > (calc_tot * 0.15):
+                entry["total_amount"] = calc_tot
+
+        # 6. Sanitize challan_no to clean string without trailing .0
+        raw_ch = entry.get("challan_no")
+        if raw_ch is not None:
+            ch_str = str(raw_ch).strip()
+            if ch_str.endswith(".0"):
+                ch_str = ch_str[:-2]
+            entry["challan_no"] = ch_str
 
     return entries

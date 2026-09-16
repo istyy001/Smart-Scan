@@ -179,3 +179,78 @@ def test_format_ddmmyy():
     assert format_ddmmyy("২০/০৮/২৬") == "20/08/26"
     assert format_ddmmyy("") == ""
     assert format_ddmmyy(None) == ""
+
+
+def test_sanitize_and_reconcile_entries():
+    from app.services.ocr import sanitize_and_reconcile_entries
+
+    entries = [
+        {
+            "serial_no": 1,
+            "customer_name": "Kazim Monzil",
+            "address": "Faridpur",
+            "ledger_page": "m",
+            "vehicle_no": "11-0313",
+            "challan_no": "30626.0",
+            "brick_type": "1st Class",
+            "quantity": 3000,
+            "rate_with_fare": 12.00,
+            "rate_without_fare": 11.00,
+            "truck_fare": 1.00,
+            "loading_unloading": 750,  # Lump-sum truck fee
+            "sales_commission": 20,    # Written as 20 paisa
+            "total_amount": 0,         # Missing total
+        },
+        {
+            "serial_no": 2,
+            "customer_name": "Akij Mills",
+            "address": "Mills",
+            "ledger_page": "won",      # own variant
+            "vehicle_no": "Votvoti",
+            "challan_no": "30627",
+            "brick_type": "Picket",
+            "quantity": 2000,
+            "rate_with_fare": 0,       # Missing rate_with_fare
+            "rate_without_fare": 11.50,
+            "truck_fare": 0,
+            "loading_unloading": 0.25,
+            "sales_commission": 0.50,
+            "total_amount": 0,
+        },
+        {
+            "serial_no": 3,
+            "customer_name": "Sheikh Imran",
+            "address": "Vanga",
+            "ledger_page": "r",        # R variant
+            "vehicle_no": "4063",
+            "challan_no": 30628,
+            "brick_type": "1st Class",
+            "quantity": 4000,
+            "rate_with_fare": 12.50,
+            "rate_without_fare": 11.00,
+            "truck_fare": 1.50,
+            "loading_unloading": 0.25,
+            "sales_commission": 0.20,
+            "total_amount": 10000,     # Obvious miscalculation (4000 * 12.50 = 50000)
+        }
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Row 1 checks
+    assert reconciled[0]["ledger_page"] == "M"
+    assert reconciled[0]["challan_no"] == "30626"
+    assert reconciled[0]["loading_unloading"] == 0.25  # 750 / 3000
+    assert reconciled[0]["sales_commission"] == 0.20   # 20 / 100
+    assert reconciled[0]["total_amount"] == 36000      # 3000 * 12.00
+
+    # Row 2 checks
+    assert reconciled[1]["ledger_page"] == "own"
+    assert reconciled[1]["rate_with_fare"] == 12.25    # 11.50 + 0 + 0.25 + 0.50
+    assert reconciled[1]["total_amount"] == 24500      # 2000 * 12.25
+
+    # Row 3 checks
+    assert reconciled[2]["ledger_page"] == "R"
+    assert reconciled[2]["challan_no"] == "30628"
+    assert reconciled[2]["total_amount"] == 50000      # 4000 * 12.50
+
