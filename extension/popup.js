@@ -390,7 +390,7 @@ async function fillForm(entryId) {
         data: payload
     }, (response) => {
         if (chrome.runtime.lastError) {
-            alert('Could not fill the form. Please ensure you are currently on the AutoBiz ERP Sales Memo page or the AutoBiz Simulator.');
+            alert('Could not connect to the AutoBiz ERP page. Please ensure you are on the Sales Memo page, and refresh (F5) the AutoBiz ERP tab if you recently loaded/updated the extension.');
             return;
         }
         if (response && response.success) {

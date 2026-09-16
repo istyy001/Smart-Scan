@@ -24,8 +24,31 @@
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'FILL_FORM') {
         try {
-            fillAutoBizForm(message.data);
-            sendResponse({ success: true });
+            // Check if this frame has any AutoBiz ERP sales memo inputs
+            const hasForm = document.querySelector('#txtDate, #txtReference, input[name*="Reference" i], #txtCustomer, #txtRemarks, #txtQuantity, #txtUnitPrice, #txtProductCode');
+            if (hasForm) {
+                fillAutoBizForm(message.data, document);
+                sendResponse({ success: true, frame: 'direct' });
+            } else {
+                // If not in top frame, search inside any same-origin child frames
+                let filled = false;
+                const frames = document.querySelectorAll('iframe, frame');
+                for (const frame of frames) {
+                    try {
+                        const frameDoc = frame.contentDocument || frame.contentWindow?.document;
+                        if (frameDoc && frameDoc.querySelector('#txtDate, #txtReference, #txtCustomer, #txtRemarks')) {
+                            fillAutoBizForm(message.data, frameDoc);
+                            filled = true;
+                            break;
+                        }
+                    } catch (e) {}
+                }
+                if (filled) {
+                    sendResponse({ success: true, frame: 'child_frame' });
+                } else {
+                    sendResponse({ success: false, reason: 'form_not_found_in_frame' });
+                }
+            }
         } catch (e) {
             console.error('SetuSync fill error:', e);
             sendResponse({ success: false, error: e.message });
@@ -106,11 +129,11 @@ function getTransportPayableAccount(ledgerPage) {
 /**
  * Fill the AutoBiz ERP Sales Memo form with entry data.
  */
-function fillAutoBizForm(entry) {
+function fillAutoBizForm(entry, targetDoc = document) {
     console.log('[SetuSync] Filling form with:', entry);
 
     // 0. Ensure Sales radio option is selected
-    const salesRadio = document.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
+    const salesRadio = targetDoc.querySelector('input[type="radio"][value="Sales" i], input[type="radio"][id*="Sales" i]');
     if (salesRadio && !salesRadio.checked) {
         salesRadio.checked = true;
         salesRadio.dispatchEvent(new Event('input', { bubbles: true }));
@@ -120,7 +143,7 @@ function fillAutoBizForm(entry) {
 
     // Helper: set value and trigger events
     function setField(elOrSelector, value) {
-        const el = typeof elOrSelector === 'string' ? document.querySelector(elOrSelector) : elOrSelector;
+        const el = typeof elOrSelector === 'string' ? targetDoc.querySelector(elOrSelector) : elOrSelector;
         if (!el) return false;
         
         if (el.tagName === 'SELECT') {
@@ -169,7 +192,7 @@ function fillAutoBizForm(entry) {
     function findField(selectors, labelText) {
         for (const sel of selectors) {
             try {
-                const el = document.querySelector(sel);
+                const el = targetDoc.querySelector(sel);
                 if (el) return el;
             } catch (e) {}
         }
@@ -178,7 +201,7 @@ function fillAutoBizForm(entry) {
 
     // Helper: find input by nearby label text
     function findFieldByLabel(labelText) {
-        const labels = document.querySelectorAll('td, label, span');
+        const labels = targetDoc.querySelectorAll('td, label, span');
         for (const label of labels) {
             if (label.textContent.trim().toLowerCase().includes(labelText.toLowerCase())) {
                 const row = label.closest('tr');
