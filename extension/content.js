@@ -20,54 +20,66 @@
  * - Sales / Return radio
  */
 
+// Helper: Detect if a document contains the AutoBiz ERP Sales Memo form
+function hasSalesForm(doc) {
+    if (!doc || !doc.body) return false;
+    const text = (doc.body.innerText || doc.body.textContent || '').toLowerCase();
+    if (text.includes('sales memo') || text.includes('invoice summary') || text.includes('gross sales')) {
+        return true;
+    }
+    if (doc.querySelector('textarea') && doc.querySelector('input[type="text"], input:not([type])')) {
+        return true;
+    }
+    if (doc.querySelector('#txtDate, #txtReference, #txtCustomer, #txtRemarks, #txtQuantity, #txtUnitPrice, .input-ref')) {
+        return true;
+    }
+    return false;
+}
+
 // Listen for messages from the popup
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'FILL_FORM') {
         try {
-            console.log('[SetuSync] Received FILL_FORM message for entry:', message.data);
+            console.log('[SetuSync] Received FILL_FORM message in frame:', window.location.href);
 
-            // 1. Try filling current document
-            const directCount = fillAutoBizForm(message.data, document);
-            if (directCount > 0) {
-                console.log(`[SetuSync] Successfully filled ${directCount} fields in direct document`);
-                sendResponse({ success: true, frame: 'direct', count: directCount });
-                return true;
+            // 1. Check if THIS frame's document has the sales form
+            if (hasSalesForm(document)) {
+                console.log('[SetuSync] Active sales form detected in frame:', window.location.href);
+                const count = fillAutoBizForm(message.data, document);
+                if (count > 0) {
+                    console.log(`[SetuSync] Successfully filled ${count} fields in direct document`);
+                    sendResponse({ success: true, frame: 'direct', count });
+                    return true;
+                }
             }
 
-            // 2. If nothing filled in top frame, search inside child frames/iframes
-            let childFilled = false;
-            let childCount = 0;
+            // 2. Check if any same-origin child frames have the sales form
             const frames = document.querySelectorAll('iframe, frame');
             for (const frame of frames) {
                 try {
                     const frameDoc = frame.contentDocument || frame.contentWindow?.document;
-                    if (frameDoc) {
+                    if (frameDoc && hasSalesForm(frameDoc)) {
+                        console.log('[SetuSync] Active sales form detected in child frame:', frame.src || frame.name);
                         const count = fillAutoBizForm(message.data, frameDoc);
                         if (count > 0) {
-                            childFilled = true;
-                            childCount = count;
-                            break;
+                            console.log(`[SetuSync] Successfully filled ${count} fields in child frame`);
+                            sendResponse({ success: true, frame: 'child_frame', count });
+                            return true;
                         }
                     }
                 } catch (e) {}
             }
 
-            if (childFilled) {
-                console.log(`[SetuSync] Successfully filled ${childCount} fields in child frame`);
-                sendResponse({ success: true, frame: 'child_frame', count: childCount });
-            } else {
-                console.warn('[SetuSync] No matching sales memo form fields found in this page or frames.');
-                sendResponse({
-                    success: false,
-                    reason: 'No editable AutoBiz ERP Sales Memo form fields were found in the active tab. Please verify you are on the Sales Memo invoice page and press F5 to reload.'
-                });
-            }
+            // CRITICAL: If THIS frame does not contain the sales form,
+            // DO NOT call sendResponse!
+            // Another frame in this tab (e.g. mainFrame / invoice.jsp) contains the form
+            // and must be allowed to respond without being blocked by this empty frame.
+            console.log('[SetuSync] No sales form in this frame, yielding:', window.location.href);
         } catch (e) {
-            console.error('[SetuSync] Fill error:', e);
-            sendResponse({ success: false, error: e.message });
+            console.error('[SetuSync] Fill error in frame:', e);
         }
     }
-    return true; // Keep message channel open for async response
+    return false;
 });
 
 /**

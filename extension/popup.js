@@ -392,30 +392,55 @@ async function fillForm(entryId) {
         return;
     }
 
+    // Ensure content script is fresh and active in all frames of the tab
+    if (chrome.scripting) {
+        try {
+            await chrome.scripting.executeScript({
+                target: { tabId: tab.id, allFrames: true },
+                files: ['content.js']
+            });
+        } catch (e) {
+            // Ignore if already active or restricted
+        }
+    }
+
+    let responded = false;
+    const timeoutId = setTimeout(() => {
+        if (!responded) {
+            responded = true;
+            if (btn) { btn.innerHTML = originalHtml; btn.style.pointerEvents = 'auto'; }
+            alert('SetuSync Autofill Notice: Could not locate the AutoBiz ERP Sales Memo form.\n\nPlease verify:\n1. You are viewing the AutoBiz ERP Sales Memo (Invoice) page.\n2. Refresh (F5) the AutoBiz ERP tab and click Autofill again.');
+        }
+    }, 3500);
+
     chrome.tabs.sendMessage(tab.id, {
         action: 'FILL_FORM',
         data: payload
     }, (response) => {
+        if (responded) return;
+        clearTimeout(timeoutId);
+        responded = true;
+
         if (btn) {
             btn.style.pointerEvents = 'auto';
         }
+
         if (chrome.runtime.lastError) {
             if (btn) btn.innerHTML = originalHtml;
-            alert('Could not connect to the AutoBiz ERP page.\n\nPlease ensure:\n1. You are viewing the AutoBiz ERP tab in Chrome.\n2. You refreshed (F5) the AutoBiz ERP tab after updating the extension.');
+            alert('Could not connect to the AutoBiz ERP page.\n\nPlease refresh (F5) the AutoBiz ERP tab and try again.');
             return;
         }
+
         if (response && response.success) {
-            // Mark entry as synced in SetuSync database
             markAsSynced(entryId);
-            // Update button visual state
             if (btn) {
                 btn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" style="width:12px;height:12px;"><polyline points="20 6 9 17 4 12"></polyline></svg><span style="color: #059669; font-weight: 600;">Autofilled</span>';
                 btn.className = 'btn btn-sm btn-outline fill-btn';
             }
         } else {
             if (btn) btn.innerHTML = originalHtml;
-            const msg = response ? (response.error || response.reason || 'Unknown error') : 'No response from page';
-            alert(`SetuSync Autofill Notice: ${msg}\n\nPlease check that you are on the AutoBiz ERP Sales Memo tab and refresh the page (F5).`);
+            const msg = response ? (response.error || response.reason || 'Sales form not found') : 'No response from page';
+            alert(`SetuSync Autofill Notice: ${msg}\n\nPlease verify that the AutoBiz ERP Sales Memo page is open and refreshed (F5).`);
         }
     });
 }
