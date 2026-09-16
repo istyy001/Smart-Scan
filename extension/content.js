@@ -369,6 +369,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     }
 
     // 2. Reference (AutoBiz ERP exact JSF ID: fm:memoref)
+    // Left blank per business requirement
     const refField = findTarget([
         '#fm\\:memoref',
         '[id$=":memoref"]',
@@ -376,12 +377,9 @@ function fillAutoBizForm(entry, targetDoc = document) {
         '#txtReference',
         '.input-ref'
     ], 'Reference');
-    const refValue = entry.common_reference || entry.reference_no || entry.challan_no;
-    if (refField && refValue) {
-        if (setField(refField, refValue, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Reference:', refValue, refField);
-    } else {
-        console.warn('[SetuSync] Reference field or value not found. Field:', refField, 'Value:', refValue);
+    if (refField) {
+        setField(refField, '', targetDoc);
+        console.log('[SetuSync] Reference left blank per requirement');
     }
 
     // 1. Date (Row 1 in AutoBiz ERP: Sep 16, 2026, text input above Reference)
@@ -414,14 +412,17 @@ function fillAutoBizForm(entry, targetDoc = document) {
         '[name$=":custname"]',
         '#txtCustomer'
     ], 'Customer');
-    if (customerField && entry.customer_name) {
-        if (setField(customerField, entry.customer_name, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Customer:', entry.customer_name, customerField);
+    const isCash = (entry.payment_type || '').toUpperCase() === 'CASH' ||
+                   (entry.customer_name || '').toLowerCase().includes('cash sale');
+    const customerNameToFill = isCash ? 'Cash Sale (Factory)' : (entry.customer_name || '');
+    if (customerField && customerNameToFill) {
+        if (setField(customerField, customerNameToFill, targetDoc)) filledCount++;
+        console.log('[SetuSync] Filled Customer:', customerNameToFill, customerField);
     } else {
-        console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', entry.customer_name);
+        console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', customerNameToFill);
     }
 
-    // 4. Remarks: name-place-gatepass (AutoBiz ERP exact JSF ID: fm:memonote)
+    // 4. Remarks (AutoBiz ERP exact JSF ID: fm:memonote)
     const remarksField = findTarget([
         '#fm\\:memonote',
         '[id$=":memonote"]',
@@ -431,10 +432,15 @@ function fillAutoBizForm(entry, targetDoc = document) {
         'textarea'
     ], 'Remarks');
     if (remarksField) {
-        const name = (entry.customer_name || '').trim();
-        const place = (entry.address || '').trim();
-        const gatepass = (entry.challan_no || entry.gate_pass || entry.gatepass || '').toString().trim();
-        const remarksText = [name, place, gatepass].filter(Boolean).join('-');
+        let remarksText = '';
+        if (entry.remarks && String(entry.remarks).trim()) {
+            remarksText = String(entry.remarks).trim();
+        } else {
+            const name = (entry.customer_name || '').trim();
+            const place = (entry.address || '').trim();
+            const gatepass = (entry.challan_no || entry.gate_pass || entry.gatepass || '').toString().trim();
+            remarksText = [name, place, gatepass].filter(Boolean).join('-');
+        }
         if (setField(remarksField, remarksText, targetDoc)) filledCount++;
         console.log('[SetuSync] Filled Remarks:', remarksText, remarksField);
     }

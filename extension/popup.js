@@ -74,23 +74,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     const settings = await getSettings();
     if (settings.serverUrl) document.getElementById('serverUrl').value = settings.serverUrl;
     if (settings.apiKey) document.getElementById('apiKey').value = settings.apiKey;
-    if (settings.commonReference) document.getElementById('commonReference').value = settings.commonReference;
-
-    // Common reference input listeners
-    const refInput = document.getElementById('commonReference');
-    if (refInput) {
-        refInput.addEventListener('input', async (e) => {
-            const commonReference = e.target.value.trim();
-            await chrome.storage.local.set({ commonReference });
-        });
-    }
-    const clearRefBtn = document.getElementById('clearReferenceBtn');
-    if (clearRefBtn) {
-        clearRefBtn.addEventListener('click', async () => {
-            if (refInput) refInput.value = '';
-            await chrome.storage.local.set({ commonReference: '' });
-        });
-    }
 
     // Setup shortcuts
     setupShortcuts();
@@ -126,15 +109,6 @@ function setupShortcuts() {
         });
     }
 
-    // Open AutoBiz Simulator in browser
-    const openSimBtn = document.getElementById('openSimulatorBtn');
-    if (openSimBtn) {
-        openSimBtn.addEventListener('click', async () => {
-            const s = await getSettings();
-            const baseUrl = (s.serverUrl || 'http://127.0.0.1:8000').replace(/\/$/, '');
-            chrome.tabs.create({ url: `${baseUrl}/test-autobiz` });
-        });
-    }
 }
 
 // ==================== Filter Segments ====================
@@ -170,7 +144,7 @@ function toggleSettings() {
 
 async function getSettings() {
     return new Promise((resolve) => {
-        chrome.storage.local.get(['serverUrl', 'apiKey', 'commonReference'], (data) => {
+        chrome.storage.local.get(['serverUrl', 'apiKey'], (data) => {
             resolve(data || {});
         });
     });
@@ -361,19 +335,15 @@ async function renderEntries(entries) {
 // ==================== Autofill Form on AutoBiz ERP ====================
 
 async function fillForm(entryId) {
-    const { currentEntries, commonReference } = await chrome.storage.local.get(['currentEntries', 'commonReference']);
+    const { currentEntries } = await chrome.storage.local.get(['currentEntries']);
     const entry = (currentEntries || []).find(e => e.id === entryId);
     if (!entry) {
         alert('Entry not found. Please click Refresh in the extension.');
         return;
     }
 
-    const refInput = document.getElementById('commonReference');
-    const activeRef = refInput ? refInput.value.trim() : (commonReference || '');
-
     const payload = {
-        ...entry,
-        common_reference: activeRef
+        ...entry
     };
 
     // Visual button feedback

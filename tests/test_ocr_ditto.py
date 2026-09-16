@@ -408,10 +408,194 @@ def test_long_distance_truck_fare_and_address_normalization():
     assert reconciled[3]["address"] == "Royenbazar"
     assert reconciled[3]["truck_fare"] == 4.00
 
+
     # Row 17 checks
     assert reconciled[4]["customer_name"] == "Unimass / Mannan & Co"
     assert reconciled[4]["address"] == "Khilgaon"
     assert reconciled[4]["truck_fare"] == 4.00
+
+
+def test_column_shift_repair_and_sequential_gatepass():
+    # Test column shift where vehicle was placed into ledger_page and gatepass into vehicle_no
+    entries = [
+        {
+            "serial_no": 1,
+            "customer_name": "Kabir Hossain",
+            "address": "Kashiani",
+            "ledger_page": "Votvoti",
+            "vehicle_no": "30663",
+            "challan_no": "192",
+            "brick_type": "Adhla",
+            "quantity": 192,
+            "rate_with_fare": 55,
+            "total_amount": 10560,
+        },
+        {
+            "serial_no": 2,
+            "customer_name": "Kabir Hossain",
+            "address": "Kashiani",
+            "ledger_page": "Votvoti",
+            "vehicle_no": "30664",
+            "challan_no": "192",
+            "brick_type": "Adhla",
+            "quantity": 192,
+            "rate_with_fare": 55,
+            "total_amount": 10560,
+        },
+        {
+            "serial_no": 3,
+            "customer_name": "Kabir Hossain",
+            "address": "Kashiani",
+            "ledger_page": "Votvoti",
+            "vehicle_no": "30665",
+            "challan_no": "201",
+            "brick_type": "Adhla",
+            "quantity": 201,
+            "rate_with_fare": 55,
+            "total_amount": 11055,
+        },
+        {
+            "serial_no": 4,
+            "customer_name": "Ab. Mannan",
+            "address": "Faridpur",
+            "ledger_page": "18-8078",
+            "vehicle_no": "30666",
+            "challan_no": "450",
+            "brick_type": "Adhla",
+            "quantity": 450,
+            "rate_with_fare": 54,
+            "total_amount": 24300,
+        },
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Column shift repaired
+    assert reconciled[0]["ledger_page"] == ""
+    assert reconciled[0]["vehicle_no"] == "Votvoti"
+    assert reconciled[0]["challan_no"] == "30663"
+
+    assert reconciled[1]["ledger_page"] == ""
+    assert reconciled[1]["vehicle_no"] == "Votvoti"
+    assert reconciled[1]["challan_no"] == "30664"
+
+    assert reconciled[2]["ledger_page"] == ""
+    assert reconciled[2]["vehicle_no"] == "Votvoti"
+    assert reconciled[2]["challan_no"] == "30665"
+
+    assert reconciled[3]["ledger_page"] == ""
+    assert reconciled[3]["vehicle_no"] == "18-8078"
+    assert reconciled[3]["challan_no"] == "30666"
+
+
+def test_sequential_gatepass_reconciliation_gap_fill():
+    # Test sequential healing where earlier rows had a misread digit (e.g. 30616 instead of 30612)
+    entries = [
+        {"serial_no": 1, "challan_no": "30616", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 2, "challan_no": "30617", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 3, "challan_no": "30618", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 4, "challan_no": "30615", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 5, "challan_no": "30616", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 6, "challan_no": "30617", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 7, "challan_no": "30618", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 8, "challan_no": "30619", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 9, "challan_no": "30620", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+        {"serial_no": 10, "challan_no": "30621", "quantity": 3000, "rate_with_fare": 12, "total_amount": 36000},
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Progression from row 7 (30618) establishes base 30612
+    assert reconciled[0]["challan_no"] == "30612"
+    assert reconciled[1]["challan_no"] == "30613"
+    assert reconciled[2]["challan_no"] == "30614"
+    assert reconciled[3]["challan_no"] == "30615"
+    assert reconciled[4]["challan_no"] == "30616"
+    assert reconciled[5]["challan_no"] == "30617"
+    assert reconciled[6]["challan_no"] == "30618"
+    assert reconciled[7]["challan_no"] == "30619"
+    assert reconciled[8]["challan_no"] == "30620"
+    assert reconciled[9]["challan_no"] == "30621"
+
+
+def test_cash_sale_factory_customer_rule():
+    # Enforces:
+    # 1. Cash paid rows get customer_name = "Cash Sale (Factory)", remarks preserved.
+    # 2. Advance / Due rows retain customer_name.
+    # 3. K-1 payment_type converts to DUE with remarks="K-1".
+    entries = [
+        {
+            "serial_no": 1,
+            "customer_name": "Rahim Store",
+            "payment_type": "CASH",
+            "remarks": "K-1 delivery",
+            "quantity": 3000,
+            "rate_with_fare": 12.0,
+            "total_amount": 36000
+        },
+        {
+            "serial_no": 2,
+            "customer_name": "",
+            "payment_type": "নগদ",
+            "remarks": "",
+            "quantity": 2000,
+            "rate_with_fare": 12.0,
+            "total_amount": 24000
+        },
+        {
+            "serial_no": 3,
+            "customer_name": "Akij Jute Mills",
+            "payment_type": "ADVANCE",
+            "remarks": "",
+            "quantity": 5000,
+            "rate_with_fare": 12.0,
+            "total_amount": 60000
+        },
+        {
+            "serial_no": 4,
+            "customer_name": "Sheikh Imran",
+            "payment_type": "DUE",
+            "remarks": "Urgent",
+            "quantity": 4000,
+            "rate_with_fare": 12.0,
+            "total_amount": 48000
+        },
+        {
+            "serial_no": 5,
+            "customer_name": "Rim Politech",
+            "payment_type": "K-1",
+            "remarks": "",
+            "quantity": 3000,
+            "rate_with_fare": 12.0,
+            "total_amount": 36000
+        }
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Row 1: CASH -> customer_name replaced with "Cash Sale (Factory)", remarks preserved
+    assert reconciled[0]["customer_name"] == "Cash Sale (Factory)"
+    assert reconciled[0]["payment_type"] == "CASH"
+    assert reconciled[0]["remarks"] == "K-1 delivery"
+
+    # Row 2: Bengali নগদ -> CASH and customer_name is "Cash Sale (Factory)"
+    assert reconciled[1]["customer_name"] == "Cash Sale (Factory)"
+    assert reconciled[1]["payment_type"] == "CASH"
+
+    # Row 3: ADVANCE -> customer_name retained
+    assert reconciled[2]["customer_name"] == "Akij Jute Mills"
+    assert reconciled[2]["payment_type"] == "ADVANCE"
+
+    # Row 4: DUE -> customer_name and remarks retained
+    assert reconciled[3]["customer_name"] == "Sheikh Imran"
+    assert reconciled[3]["payment_type"] == "DUE"
+    assert reconciled[3]["remarks"] == "Urgent"
+
+    # Row 5: K-1 -> payment_type DUE, remarks "K-1", customer Rim -> R.M Politech
+    assert reconciled[4]["customer_name"] == "R.M Politech"
+    assert reconciled[4]["payment_type"] == "DUE"
+    assert reconciled[4]["remarks"] == "K-1"
+
 
 
 

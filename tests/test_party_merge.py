@@ -214,3 +214,40 @@ def test_upload_commit_normalizes_aliases(db_session: Session):
     db_session.query(Customer).filter(Customer.name == canonical).delete(synchronize_session=False)
     db_session.commit()
 
+
+def test_delete_customer_api(db_session: Session):
+    # Create a temporary customer with an alias
+    temp_cust = Customer(name="Temporary Dummy Customer", address="Old Warehouse", ledger_page="M")
+    db_session.add(temp_cust)
+    db_session.flush()
+
+    temp_alias = CustomerAlias(alias_name="temp dummy", canonical_name=temp_cust.name, customer_id=temp_cust.id)
+    db_session.add(temp_alias)
+    db_session.commit()
+
+    cust_id = temp_cust.id
+
+    # Delete via API
+    res = client.delete(f"/api/customers/{cust_id}")
+    assert res.status_code == 200
+    assert res.json()["success"] is True
+
+    # Confirm deleted
+    db_session.expire_all()
+    assert db_session.query(Customer).filter(Customer.id == cust_id).first() is None
+    assert db_session.query(CustomerAlias).filter(CustomerAlias.alias_name == "temp dummy").first() is None
+
+
+def test_seed_canonical_parties(db_session):
+    from app.services.party_service import seed_canonical_parties
+    # Seed without overwrite
+    seed_canonical_parties(db_session, overwrite=False)
+
+    # Verify Cash Sale (Factory) and R.M Green Flare exist
+    cash_sale = db_session.query(Customer).filter(Customer.name == "Cash Sale (Factory)").first()
+    assert cash_sale is not None
+
+    rm_green = db_session.query(Customer).filter(Customer.name == "R.M Green Flare").first()
+    assert rm_green is not None
+
+

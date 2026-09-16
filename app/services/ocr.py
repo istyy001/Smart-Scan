@@ -24,6 +24,7 @@ Column 2: নাম (customer / buyer name) -> customer_name (string)
 - Returning buyers, contractors, and local merchants (e.g. Kazim Monzil, Akij Jute Mills, R.M Green Flare, Sheikh Imran, R.M Politech, Dr. Parvez Sazzat, Professor Babul, Rahim, Morshed, Ab. Mannan, M.R.A, Unimass, Boromolla-12, Desco).
 - CRITICAL NAME RULE: Handwriting that visually looks like "Rim" is ALWAYS "R.M" (e.g. "R.M Politech", "R.M Green Flare" / "R.M Green Flexe"). There is NO party named "Rim" -- always output "R.M".
 - New customer names are rare. Almost every row has a DIFFERENT customer name unless an explicit ditto mark ("||") is written.
+- CRITICAL CASH SALE CUSTOMER RULE: If payment is cash (নগদ / CASH in Column 15), set customer_name to "Cash Sale (Factory)". Remarks must remain as it is. If payment is advance (অগ্রিম) or due (বাকি), extract the customer name normally.
 
 Column 3: ঠিকানা (destination / address) -> address (string)
 - Almost all addresses are common regional towns, hubs, and brick delivery points in Faridpur and nearby districts:
@@ -95,22 +96,33 @@ Column 15: নগদ/বাকি/অগ্রিম (payment type) -> payment_t
 - "অগ্রিম" / advance -> "ADVANCE"
 - "বাকি" / blank / due -> "DUE"
 - "চেক" / cheque -> "CHEQUE"
+- IMPORTANT CASH RULE: If payment_type is CASH ("নগদ"), customer_name MUST be set to "Cash Sale (Factory)". Remarks remain as they are. If payment_type is ADVANCE or DUE, retain the customer name as written.
 
 Remarks / Notation -> remarks (string)
 - Note: "K-1" / "কে-১" (Kiln-1) is an operational notation, NOT a payment type. Put it into remarks.
+- Remarks must remain intact as written on the memo.
 
-CRITICAL COLUMN ALIGNMENT:
+CRITICAL COLUMN ALIGNMENT (NEVER SHIFT COLUMNS):
 - Column 2 is ALWAYS Customer Name (নাম).
 - Column 3 is ALWAYS Destination Address (ঠিকানা).
-- Column 4 is ALWAYS Ledger Page (লেজার পাতা, "M", "R", "own", "won"). Never put "M" into address!
+- Column 4 is ALWAYS Ledger Page (লেজার পাতা, "M", "R", "own", "won", or numeric page like "20").
+  * CAUTION: Column 4 is FREQUENTLY COMPLETELY EMPTY/BLANK for cash sales, local deliveries, or CFT sales (Adhla/Siptin/Macadam).
+  * If Column 4 is empty, output "" or null for ledger_page. DO NOT shift Column 5 (vehicle) into Column 4!
 - Column 5 is ALWAYS Vehicle Number (গাড়ির নম্বর).
-- Column 6 is ALWAYS Gate Pass / Challan Number (গেট পাস নম্বর, sequential serial numbers).
+  * Transport vehicles like "Votvoti", "ভটভটি", "Van", "ভ্যান", "Tractor", "ট্রাক্টর" ALWAYS belong to Column 5 (গাড়ির নম্বর)! They are NEVER ledger pages.
+  * License plates with hyphens (e.g. "18-8078", "11-0313", "15-5358", "22-6246", "11-0290") ALWAYS belong to Column 5 (গাড়ির নম্বর)!
+- Column 6 is ALWAYS Gate Pass / Challan Number (গেট পাস নম্বর).
+  * ALWAYS 5-digit sequential integers (e.g. 30612, 30613, ..., 30663, 30664). They increment sequentially by +1 per row across the daily memo!
+  * Gate passes NEVER belong to vehicle_no!
 - Column 7 is ALWAYS Brick Type (ইটের ধরন).
+- Column 8 is ALWAYS Quantity (ইটের পরিমাণ).
+  * Quantities like 186, 192, 201, 203, 450, 3000, 5000 ALWAYS belong to Column 8 (পরিমাণ), NEVER to gate pass!
 
-CRITICAL EMPTY ROWS RULE:
+CRITICAL EMPTY ROWS VS DITTO ROWS RULE:
 - The printed paper form has 20 blank numbered rows printed.
-- ONLY extract rows that actually have handwriting on them.
-- If rows at the bottom (e.g. rows 18, 19, 20) are empty/blank with NO handwriting, DO NOT EXTRACT THEM.
+- Stop extracting ONLY when rows are completely blank with no handwriting.
+- If a row has ditto marks ("//", "||", '"') in the customer or vehicle columns, but has handwritten numbers in Gate Pass, Quantity, Rate, and Total (e.g. row 14 with ditto marks, gate pass 30656, 186 adla, 55 tk, 10340 cash), IT IS AN ACTIVE ROW AND MUST BE EXTRACTED! DO NOT STOP EARLY BEFORE SUCH ROWS!
+- Expand all ditto marks using the exact value from the cell directly above.
 - DO NOT invent, hallucinate, or repeat previous rows into blank table lines.
 - DO NOT generate fake sequential challan numbers for blank rows.
 
@@ -500,21 +512,43 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
         if not isinstance(entry, dict):
             continue
 
-        # 0. Normalize customer_name (there is no party called Rim, it is R.M)
-        cn = entry.get("customer_name")
-        if cn and isinstance(cn, str):
-            cleaned_cn = cn.strip()
-            lower_cn = cleaned_cn.lower()
-            if lower_cn in ["rim", "rm"]:
-                entry["customer_name"] = "R.M"
-            elif lower_cn.startswith("rim "):
-                entry["customer_name"] = "R.M " + cleaned_cn[4:].strip()
-            elif lower_cn.startswith("rm "):
-                entry["customer_name"] = "R.M " + cleaned_cn[3:].strip()
-            elif "unimass" in lower_cn and "seraj" in lower_cn:
-                entry["customer_name"] = "Unimass / Seraj"
-            elif "unimass" in lower_cn and "mannan" in lower_cn:
-                entry["customer_name"] = "Unimass / Mannan & Co"
+        # Normalize payment_type
+        pt_raw = str(entry.get("payment_type") or "").strip().upper()
+        if any(c in pt_raw for c in ["CASH", "নগদ"]):
+            entry["payment_type"] = "CASH"
+        elif any(a in pt_raw for a in ["ADVANCE", "অগ্রিম"]):
+            entry["payment_type"] = "ADVANCE"
+        elif any(d in pt_raw for d in ["DUE", "বাকি"]):
+            entry["payment_type"] = "DUE"
+        elif any(ch in pt_raw for ch in ["CHEQUE", "চেক"]):
+            entry["payment_type"] = "CHEQUE"
+        elif pt_raw in ["K1", "K-1"]:
+            entry["payment_type"] = "DUE"
+            if not entry.get("remarks"):
+                entry["remarks"] = "K-1"
+
+        # 0. Customer & Cash Sale (Factory) Rule:
+        # If payment_type is CASH, customer_name MUST be "Cash Sale (Factory)".
+        # Remarks remain as they are (preserving operational notes).
+        # If ADVANCE or DUE, retain customer_name as written.
+        if entry.get("payment_type") == "CASH":
+            entry["customer_name"] = "Cash Sale (Factory)"
+        else:
+            # Normalize customer_name (there is no party called Rim, it is R.M)
+            cn = entry.get("customer_name")
+            if cn and isinstance(cn, str):
+                cleaned_cn = cn.strip()
+                lower_cn = cleaned_cn.lower()
+                if lower_cn in ["rim", "rm"]:
+                    entry["customer_name"] = "R.M"
+                elif lower_cn.startswith("rim "):
+                    entry["customer_name"] = "R.M " + cleaned_cn[4:].strip()
+                elif lower_cn.startswith("rm "):
+                    entry["customer_name"] = "R.M " + cleaned_cn[3:].strip()
+                elif "unimass" in lower_cn and "seraj" in lower_cn:
+                    entry["customer_name"] = "Unimass / Seraj"
+                elif "unimass" in lower_cn and "mannan" in lower_cn:
+                    entry["customer_name"] = "Unimass / Mannan & Co"
 
         # 1. Normalize destination address
         addr = entry.get("address")
@@ -562,6 +596,28 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             elif any(k in bt_str for k in ["rabish", "রাবিশ"]):
                 entry["brick_type"] = "Rabish"
                 entry["unit"] = "CFT"
+
+        # 2.5. Disambiguate Column Shift: When Column 4 (ledger_page) was blank on paper,
+        # the model frequently places vehicle into ledger_page and gatepass into vehicle_no.
+        lp_raw = str(entry.get("ledger_page") or "").strip()
+        veh_raw = str(entry.get("vehicle_no") or "").strip()
+
+        is_lp_vehicle = (
+            lp_raw.lower() in ["votvoti", "votvoty", "ভটভটি", "van", "yain", "yan", "ভ্যান", "tractor", "trolley"]
+            or bool(re.match(r'^\d{2}[-\s]\d{4}$', lp_raw))
+        )
+        is_veh_gatepass = bool(re.match(r'^\d{5}$', veh_raw))
+
+        if is_lp_vehicle and is_veh_gatepass:
+            entry["ledger_page"] = ""
+            entry["vehicle_no"] = "Van" if lp_raw.lower() in ["van", "yain", "yan", "ভ্যান"] else lp_raw
+            entry["challan_no"] = veh_raw
+        elif lp_raw.lower() in ["votvoti", "votvoty", "ভটভটি", "van", "yain", "yan", "ভ্যান", "tractor", "trolley"]:
+            entry["ledger_page"] = ""
+            if not veh_raw or bool(re.match(r'^\d{5}$', veh_raw)):
+                if bool(re.match(r'^\d{5}$', veh_raw)):
+                    entry["challan_no"] = veh_raw
+                entry["vehicle_no"] = "Van" if lp_raw.lower() in ["van", "yain", "yan", "ভ্যান"] else lp_raw
 
         # 3. Normalize ledger_page (M, R, own, won, or numeric folio)
         lp = entry.get("ledger_page")
@@ -697,5 +753,23 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             if ch_str.endswith(".0"):
                 ch_str = ch_str[:-2]
             entry["challan_no"] = ch_str
+
+    # 10. Reconcile sequential Gate Pass / Challan numbers
+    # Brick plant daily gate passes are strictly consecutive serial integers (+1 per row).
+    base_votes = {}
+    for idx, entry in enumerate(entries):
+        ch = str(entry.get("challan_no") or "").strip()
+        if re.match(r'^\d{5}$', ch):
+            cand = int(ch) - idx
+            base_votes[cand] = base_votes.get(cand, 0) + 1
+
+    if base_votes:
+        best_base, count = max(base_votes.items(), key=lambda x: x[1])
+        if count >= 3 or (len(entries) > 0 and count >= len(entries) * 0.3):
+            for idx, entry in enumerate(entries):
+                expected_ch = str(best_base + idx)
+                current_ch = str(entry.get("challan_no") or "").strip()
+                if not re.match(r'^\d{5}$', current_ch) or abs(int(current_ch) - (best_base + idx)) in [1, 2, 3, 4, 5, 6]:
+                    entry["challan_no"] = expected_ch
 
     return entries

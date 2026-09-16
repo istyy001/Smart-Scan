@@ -159,3 +159,193 @@ def merge_customers(db: Session, source_name: str, target_name: str) -> dict:
         "target_name": target_customer.name,
         "message": f"Successfully consolidated '{src}' into '{target_customer.name}'. Re-linked {updated_count} sales entries."
     }
+
+
+CANONICAL_PARTIES = [
+    {
+        "name": "Cash Sale (Factory)",
+        "address": "Factory",
+        "ledger_page": "own",
+        "aliases": ["cash", "cash sale", "নগদ", "factory sale"]
+    },
+    {
+        "name": "R.M Green Flare",
+        "address": "Shibrampur",
+        "ledger_page": "R",
+        "aliases": ["rm green flare", "rim green flare", "r.m green flexe", "green flare"]
+    },
+    {
+        "name": "R.M Politech",
+        "address": "Shibchar / Shibrampur",
+        "ledger_page": "M",
+        "aliases": ["rm politech", "rim politech", "r.m polytech", "rm polytech", "rim polytech", "politech", "kim politics"]
+    },
+    {
+        "name": "Akij Jute Mills",
+        "address": "Mukshedpur",
+        "ledger_page": "own",
+        "aliases": ["akij mills", "akij jute", "akij"]
+    },
+    {
+        "name": "Sheikh Imran",
+        "address": "Bhanga",
+        "ledger_page": "R",
+        "aliases": ["sk imran", "imran", "sheik imran"]
+    },
+    {
+        "name": "Kashem Manzil",
+        "address": "Faridpur",
+        "ledger_page": "M",
+        "aliases": ["kazim monzil", "kasem manzil", "kashem monzil", "kazem manzil"]
+    },
+    {
+        "name": "C.K. E.E",
+        "address": "Magura",
+        "ledger_page": "M",
+        "aliases": ["c.r. e.e", "cr ee", "ck ee", "c.k.ee", "c.r.ee"]
+    },
+    {
+        "name": "Professor Babul",
+        "address": "Faridpur",
+        "ledger_page": "M",
+        "aliases": ["prof babul", "babul"]
+    },
+    {
+        "name": "Dr. Parvez Sazzat",
+        "address": "Faridpur",
+        "ledger_page": "R",
+        "aliases": ["parvez sazzat", "dr parvez", "dr. parvez"]
+    },
+    {
+        "name": "Unimass / Seraj",
+        "address": "Gulshan, Dhaka",
+        "ledger_page": "M",
+        "aliases": ["unimass seraj", "seraj"]
+    },
+    {
+        "name": "Unimass / Mannan & Co",
+        "address": "Gulshan, Dhaka",
+        "ledger_page": "M",
+        "aliases": ["unimass mannan", "mannan & co"]
+    },
+    {
+        "name": "Kabir Hossain",
+        "address": "Kashiani",
+        "ledger_page": "M",
+        "aliases": ["kabir"]
+    },
+    {
+        "name": "Ziya Haider",
+        "address": "Faridpur",
+        "ledger_page": "M",
+        "aliases": ["ziya", "zia haider"]
+    },
+    {
+        "name": "Salim",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": ["md salim", "md. salim"]
+    },
+    {
+        "name": "Rahim",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": ["rahim store", "abdur rahim"]
+    },
+    {
+        "name": "Morshed",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": []
+    },
+    {
+        "name": "Ab. Mannan",
+        "address": "Faridpur",
+        "ledger_page": "M",
+        "aliases": ["abdul mannan"]
+    },
+    {
+        "name": "M.R.A",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": ["mra"]
+    },
+    {
+        "name": "Boromolla-12",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": ["boromolla", "doronmola-12"]
+    },
+    {
+        "name": "Desco",
+        "address": "Faridpur",
+        "ledger_page": "own",
+        "aliases": []
+    }
+]
+
+
+def seed_canonical_parties(db: Session, overwrite: bool = False):
+    """
+    Seed canonical customers and alias mappings into the database.
+    If overwrite is True, clears existing customer/alias data first.
+    """
+    if overwrite:
+        db.query(CustomerAlias).delete()
+        db.query(Customer).delete()
+        db.commit()
+
+    for p in CANONICAL_PARTIES:
+        existing = db.query(Customer).filter(func.lower(Customer.name) == p["name"].lower()).first()
+        if not existing:
+            cust = Customer(
+                name=p["name"],
+                address=p.get("address", ""),
+                ledger_page=p.get("ledger_page", "")
+            )
+            db.add(cust)
+            db.flush()
+        else:
+            cust = existing
+            if not cust.address and p.get("address"):
+                cust.address = p["address"]
+            if not cust.ledger_page and p.get("ledger_page"):
+                cust.ledger_page = p["ledger_page"]
+
+        for alias_str in p.get("aliases", []):
+            existing_alias = db.query(CustomerAlias).filter(
+                func.lower(CustomerAlias.alias_name) == alias_str.lower()
+            ).first()
+            if not existing_alias:
+                alias_obj = CustomerAlias(
+                    alias_name=alias_str,
+                    canonical_name=cust.name,
+                    customer_id=cust.id
+                )
+                db.add(alias_obj)
+
+    db.commit()
+
+
+def delete_customer(db: Session, customer_id: int) -> dict:
+    """
+    Delete a customer entity and its aliases. Unlinks linked sales entries.
+    """
+    cust = db.query(Customer).filter(Customer.id == customer_id).first()
+    if not cust:
+        raise ValueError(f"Customer ID {customer_id} not found.")
+
+    name = cust.name
+    # Unlink any existing sales entries
+    db.query(SalesEntry).filter(SalesEntry.customer_id == customer_id).update(
+        {"customer_id": None},
+        synchronize_session=False
+    )
+    # Delete aliases
+    db.query(CustomerAlias).filter(CustomerAlias.customer_id == customer_id).delete(
+        synchronize_session=False
+    )
+    db.delete(cust)
+    db.commit()
+    return {"success": True, "message": f"Customer '{name}' deleted successfully."}
+

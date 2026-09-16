@@ -630,3 +630,26 @@ async def api_merge_customers(
         db.rollback()
         return JSONResponse({"error": f"Merge failed: {str(e)}"}, status_code=500)
 
+
+@router.delete("/api/customers/{customer_id}")
+async def api_delete_customer(
+    customer_id: int,
+    request: Request,
+    db: Session = Depends(get_db)
+):
+    """Delete an individual customer and their aliases from the directory."""
+    user = get_current_user(request, db)
+    if not user:
+        return JSONResponse({"error": "Unauthorized"}, status_code=401)
+
+    from app.services.party_service import delete_customer
+    try:
+        result = delete_customer(db, customer_id=customer_id)
+        return JSONResponse(result)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    except Exception as e:
+        db.rollback()
+        return JSONResponse({"error": f"Delete failed: {str(e)}"}, status_code=500)
+
+
