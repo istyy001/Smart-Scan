@@ -50,7 +50,11 @@ Column 6: গেট পাস নম্বর (challan / gate pass number) -> ch
 
 Column 7: ইটের ধরন (brick type) -> brick_type (string)
 - One of: "1st Class", "Picket", "2nd Class", "Adhla", "Macadam", "Siptin", "Rabish".
-- Abbreviations: "1st" = 1st Class, "2nd" = 2nd Class, "adhla" = Adhla, "pic" / "pie" = Picket.
+- STRICT HANDWRITING RULES FOR BRICK TYPE:
+  * "1st" or "১ম" -> "1st Class" (NEVER classify "1st" as Picket or 2nd Class!).
+  * "pie" or "pic" or "পিকেট" -> "Picket" (NEVER classify "pie"/"pic" as 2nd Class or 1st Class!).
+  * "2nd" or "২য়" -> "2nd Class".
+  * "adhla" or "adla" or "আধলা" -> "Adhla".
 - Unit: "PIS" for 1st Class, Picket, 2nd Class; "CFT" for Macadam, Siptin, Rabish, Adhla.
 
 Column 8: ইটের পরিমাণ (brick quantity) -> quantity (number)
@@ -66,18 +70,24 @@ Column 10: ইট প্রতি দাম (net base rate without fare) -> rate
 - CFT products: Typically 50.00 to 85.00 BDT/CFT.
 
 Column 11: ট্রাক ভাড়া/ইট (truck fare) -> truck_fare (number)
-- The clerk often writes the TOTAL truck fare in BDT (e.g. 1350, 2250, 3000, 3855, 4000, 5000, 9000, 18000) or per-brick fare (e.g. 0.75, 1.00, 1.50, 4.00), or 0 if own vehicle / dash.
+- The clerk often writes the TOTAL truck fare in BDT (e.g. 1350, 2250, 3000, 3855, 4000, 5000, 9000, 18000) or per-brick fare (e.g. 0.75, 1.00, 1.50, 1.80, 4.00), or 0 if own vehicle / dash.
 - You may output the rate per brick (total truck fare / quantity) or the total fare written; our backend auto-handles both.
 
 Column 12: লোড, আনলোড/ইট (loading & unloading charge) -> loading_unloading (number)
 - Typically written as lump-sum truck loading (e.g. 750, 945) or per-brick rate (0.20, 0.25, 0.315), or 0 if blank/dash.
 
 Column 13: কমিশন/হার (sales commission rate per brick) -> sales_commission (number)
-- When present, written with a leading dot: e.g. .20, .50 (representing 0.20, 0.50 BDT/brick).
+- When present, written with a leading dot: e.g. .10, .20, .50 (representing 0.10, 0.20, 0.50 BDT/brick).
 - Output as fractional number (e.g. 0.20, 0.50) or 0 if blank/dash.
 
+CRITICAL DISAMBIGUATION FOR COLUMNS 11, 12, AND 13:
+- Column 11 is Truck Fare.
+- Column 12 is Loading/Unloading.
+- Column 13 is Sales Commission.
+- CAUTION: Do NOT shift commission into loading! When ".20" or ".10" is written under কমিশন/হার (Col 13), it is sales_commission, NOT loading_unloading.
+
 Column 14: মোট দাম (total amount in BDT) -> total_amount (number)
-- Must equal quantity × rate_with_fare (e.g. 3000 × 12.00 = 36000, 5000 × 12.30 = 61500).
+- Must equal quantity * rate_with_fare (e.g. 3000 * 12.00 = 36000, 5000 * 12.30 = 61500, 5000 * 11.70 = 58500).
 
 Column 15: নগদ/বাকি/অগ্রিম (payment type) -> payment_type (string)
 - "নগদ" / cash / paid amount -> "CASH"
@@ -125,9 +135,11 @@ MANDATORY PRE-OUTPUT SELF-VERIFICATION & RECHECK (Perform these checks before ge
 1. COLUMN ALIGNMENT AUDIT:
    Confirm that each cell value matches its exact column definition. Check that Column 4 (M / R / own) is NEVER placed in address, and Column 6 (challan) is NEVER placed in vehicle number.
 2. MATHEMATICAL CONSISTENCY AUDIT:
-   For EVERY extracted row, calculate: `quantity × rate_with_fare`. Does it match `total_amount`?
-   Also check: Does `rate_without_fare + truck_fare` approximately equal `rate_with_fare`?
-   If there is a calculation discrepancy, re-examine the handwritten digits of quantity, rates, and amounts to resolve the misread number.
+   - Total Amount Check: `quantity * rate_with_fare` MUST equal `total_amount`.
+     * Example: If total_amount is 61500 and rate_with_fare is 12.30, quantity MUST be 5000 (61500 / 12.30 = 5000). Never output 4500!
+     * Example: If total_amount is 58500 and quantity is 5000, rate_with_fare MUST be 11.70 (58500 / 5000 = 11.70). Never output 12.60!
+   - Rate Breakdown Check: `rate_without_fare + (truck_fare + loading_unloading)/quantity + sales_commission` MUST equal `rate_with_fare`.
+   - If there is a calculation discrepancy, re-examine the handwritten digits of quantity, rates, and amounts to resolve the misread number.
 3. DOMAIN VALUE AUDIT:
    - Is sales_commission a fractional rate (0.10, 0.20, 0.50, or 0)?
    - Is loading_unloading a per-brick rate (0.25, 0.20, 0.15, or 0)?
@@ -226,6 +238,7 @@ async def extract_memo_data(
     rotation: int = 0,
     known_customers: list = None,
     known_addresses: list = None,
+    known_vehicles: list = None,
 ) -> dict:
     """
     Send a memo image to OpenRouter API for OCR extraction.
@@ -233,6 +246,7 @@ async def extract_memo_data(
     Returns structured JSON with date and entries.
     If known_customers is provided, injects known customer directory for phonetic/spelling alignment.
     If known_addresses is provided, injects known destination directory for location alignment.
+    If known_vehicles is provided, injects known vehicle plate directory for fleet number alignment.
     """
     base64_image, mime_type = optimize_image_for_ocr(image_input, rotation=rotation)
 
@@ -265,7 +279,23 @@ The following are verified destination delivery locations in the plant's operati
 
 ADDRESS MATCHING & NORMALIZATION INSTRUCTIONS:
 - Most delivery destinations are recurring regional hubs and towns.
-- Compare handwritten destination text against this Known Master Address Directory and normalize close spelling variants (e.g. "Fardipur" -> "Faridpur", "Bhanga" / "Vanga", "Maksudpur" -> "Mukshedpur").
+- Compare handwritten destination text against this Known Master Address Directory and normalize close spelling variants (e.g. "Fardipur" -> "Faridpur", "Bhanga" / "Vanga", "Maksudpur" -> "Mukshedpur", "Chattagonj Road", "Jolshiri").
+"""
+
+    if known_vehicles and len(known_vehicles) > 0:
+        clean_vehicles = [v for v in known_vehicles if v and str(v).strip()]
+        if clean_vehicles:
+            formatted_vehicles = ", ".join(sorted(list(dict.fromkeys(clean_vehicles))[:100]))
+            prompt_text += f"""
+
+KNOWN VEHICLE FLEET & TRUCK NUMBER DIRECTORY:
+The following are verified truck plate numbers and transport vehicles serving this brick kiln:
+[{formatted_vehicles}]
+
+VEHICLE MATCHING INSTRUCTIONS:
+- Column 5 (গাড়ির নম্বর) contains the transport vehicle number or plate code.
+- Compare handwritten vehicle digits against this directory to avoid digit misreads (e.g. distinguishing 15-5358 from 15-5398, 20-4669, 16-6052, 24-6293, 22-5383, 18-8341).
+- Only output an unlisted plate if the handwritten number is distinct.
 """
 
     # Build the API request
@@ -454,11 +484,12 @@ def resolve_ditto_values(entries: list) -> list:
 def sanitize_and_reconcile_entries(entries: list) -> list:
     """
     Apply domain rules and mathematical self-healing across extracted sales entries:
+    - Normalizes customer_name ('Rim' / 'RM' -> 'R.M')
+    - Normalizes brick_type ('1st' -> '1st Class', 'pic'/'pie' -> 'Picket', '2nd' -> '2nd Class', 'adhla' -> 'Adhla')
     - Normalizes ledger_page ('m' -> 'M', 'r' -> 'R', 'won'/'uom'/'nij' -> 'own')
-    - Cleans commission (fractional rate: 0.10, 0.20, 0.50; converts 10/20 to 0.10/0.20 if recorded as paisa)
-    - Reconciles loading_unloading (if lump-sum like 750 or 600, converts to per-brick rate 0.25/0.20)
-    - Reconciles total_amount = quantity * rate_with_fare
-    - Reconciles rate_with_fare if missing or 0 but total_amount and quantity exist
+    - Reconciles quantity, rate_with_fare, and total_amount using bidirectional math
+    - Converts lump-sum truck fare and loading/unloading (e.g. 18000, 9000, 750) to per-brick rates
+    - Disambiguates commission vs loading when columns are shifted
     - Cleans challan_no into clean string without decimal
     """
     if not entries:
@@ -480,7 +511,33 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             elif lower_cn.startswith("rm "):
                 entry["customer_name"] = "R.M " + cleaned_cn[3:].strip()
 
-        # 1. Normalize ledger_page (M, R, own, won)
+        # 1. Normalize brick_type & unit
+        bt = entry.get("brick_type")
+        if bt is not None:
+            bt_str = str(bt).strip().lower()
+            if any(k in bt_str for k in ["1st", "১ম", "first"]):
+                entry["brick_type"] = "1st Class"
+                entry["unit"] = "PIS"
+            elif any(k in bt_str for k in ["pic", "pie", "পিকেট", "picket"]):
+                entry["brick_type"] = "Picket"
+                entry["unit"] = "PIS"
+            elif any(k in bt_str for k in ["2nd", "২য়", "second"]):
+                entry["brick_type"] = "2nd Class"
+                entry["unit"] = "PIS"
+            elif any(k in bt_str for k in ["adhla", "adla", "আধলা"]):
+                entry["brick_type"] = "Adhla"
+                entry["unit"] = "CFT"
+            elif any(k in bt_str for k in ["macadam", "ম্যাকডাম"]):
+                entry["brick_type"] = "Macadam"
+                entry["unit"] = "CFT"
+            elif any(k in bt_str for k in ["siptin", "সিপটিন"]):
+                entry["brick_type"] = "Siptin"
+                entry["unit"] = "CFT"
+            elif any(k in bt_str for k in ["rabish", "রাবিশ"]):
+                entry["brick_type"] = "Rabish"
+                entry["unit"] = "CFT"
+
+        # 2. Normalize ledger_page (M, R, own, won)
         lp = entry.get("ledger_page")
         if lp is not None:
             cleaned_lp = str(lp).strip()
@@ -494,36 +551,11 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
             else:
                 entry["ledger_page"] = cleaned_lp
 
-        # 2. Reconcile quantity
+        # 3. Parse initial numeric fields
         try:
             qty = float(entry.get("quantity") or 0)
         except (ValueError, TypeError):
             qty = 0
-        entry["quantity"] = qty
-
-        # 3. Reconcile sales_commission (typically 0.10, 0.20, 0.50)
-        try:
-            comm = float(entry.get("sales_commission") or 0)
-            if 5 <= comm <= 99:
-                # User/clerk wrote 10, 20, 50 meaning 10/20/50 paisa
-                entry["sales_commission"] = round(comm / 100.0, 2)
-            else:
-                entry["sales_commission"] = round(comm, 2)
-        except (ValueError, TypeError):
-            entry["sales_commission"] = 0
-
-        # 4. Reconcile loading_unloading (per brick rate 0.25, or lump-sum 750 for truck)
-        try:
-            load = float(entry.get("loading_unloading") or 0)
-            if load >= 100 and qty >= 500:
-                # Lump sum total truck fee written (e.g. 750 / 3000 = 0.25)
-                entry["loading_unloading"] = round(load / qty, 2)
-            else:
-                entry["loading_unloading"] = round(load, 2)
-        except (ValueError, TypeError):
-            entry["loading_unloading"] = 0
-
-        # 5. Reconcile rates and total_amount
         try:
             rate_with = float(entry.get("rate_with_fare") or 0)
         except (ValueError, TypeError):
@@ -537,26 +569,88 @@ def sanitize_and_reconcile_entries(entries: list) -> list:
         except (ValueError, TypeError):
             tot = 0
 
-        # If rate_with_fare is missing or 0 but total_amount and qty exist
-        if rate_with == 0 and tot > 0 and qty > 0:
-            rate_with = round(tot / qty, 2)
-            entry["rate_with_fare"] = rate_with
-        elif rate_with == 0 and rate_without > 0:
+        # 4. Bidirectional Quantity & Rate Reconciliation (before per-brick transport calculation)
+        # Case A: Quantity self-correction via total_amount / rate_with_fare
+        # If total is 61500 and rate_with is 12.30, total / rate = 5000 exactly!
+        if tot > 0 and rate_with > 0 and abs(qty * rate_with - tot) > 100:
+            calc_q = tot / rate_with
+            if abs(calc_q - round(calc_q)) < 0.01:
+                rounded_q = round(calc_q)
+                if rounded_q >= 500 and rounded_q % 500 == 0:
+                    qty = float(rounded_q)
+                    entry["quantity"] = qty
+
+        # Case B: Rate with fare self-correction via total_amount / quantity
+        # If total is 58500 and qty is 5000, 58500 / 5000 = 11.70!
+        if tot > 0 and qty > 0:
+            calc_r = round(tot / qty, 2)
+            is_cft = (entry.get("unit") == "CFT") or (entry.get("brick_type") in ["Adhla", "Macadam", "Siptin", "Rabish"])
+            valid_range = (30.0 <= calc_r <= 120.0) if is_cft else (8.0 <= calc_r <= 25.0)
+            if valid_range:
+                if rate_with == 0 or abs(qty * rate_with - tot) > 100:
+                    rate_with = calc_r
+                    entry["rate_with_fare"] = rate_with
+            else:
+                # If calc_r is unreasonable (e.g. 2.50 tk/brick), the total_amount was miscalculated
+                if rate_with > 0:
+                    tot = round(qty * rate_with)
+                    entry["total_amount"] = tot
+
+        # 5. Reconcile per-brick transport rates with accurate quantity
+        try:
+            comm = float(entry.get("sales_commission") or 0)
+            if 5 <= comm <= 99:
+                entry["sales_commission"] = round(comm / 100.0, 2)
+            else:
+                entry["sales_commission"] = round(comm, 2)
+        except (ValueError, TypeError):
+            entry["sales_commission"] = 0
+
+        try:
+            load = float(entry.get("loading_unloading") or 0)
+            if load >= 100 and qty >= 500:
+                entry["loading_unloading"] = round(load / qty, 3)
+            else:
+                entry["loading_unloading"] = round(load, 2)
+        except (ValueError, TypeError):
+            entry["loading_unloading"] = 0
+
+        try:
             truck_f = float(entry.get("truck_fare") or 0)
             if truck_f >= 100 and qty >= 500:
-                fare_per_brick = round(truck_f / qty, 2)
+                entry["truck_fare"] = round(truck_f / qty, 2)
             else:
-                fare_per_brick = truck_f
-            rate_with = round(rate_without + fare_per_brick + entry["loading_unloading"] + entry["sales_commission"], 2)
-            entry["rate_with_fare"] = rate_with
+                entry["truck_fare"] = round(truck_f, 2)
+        except (ValueError, TypeError):
+            entry["truck_fare"] = 0
 
-        # If total_amount is 0 or diverged significantly from qty * rate_with
+        # Disambiguate column shift: .10, .20, .50 placed in loading instead of commission
+        if entry["sales_commission"] == 0 and entry["loading_unloading"] in [0.10, 0.20, 0.50]:
+            entry["sales_commission"] = entry["loading_unloading"]
+            entry["loading_unloading"] = 0
+
+        # 6. Reconcile base rate (rate_without_fare)
+        if rate_with == 0 and rate_without > 0:
+            rate_with = round(rate_without + entry["truck_fare"] + entry["loading_unloading"] + entry["sales_commission"], 2)
+            entry["rate_with_fare"] = rate_with
+        elif rate_with > 0:
+            calc_without = round(rate_with - entry["truck_fare"] - entry["loading_unloading"] - entry["sales_commission"], 2)
+            if rate_without == 0 or (abs(rate_without - calc_without) > 0.05 and calc_without > 0):
+                if entry["truck_fare"] == 0 and entry["loading_unloading"] == 0 and entry["sales_commission"] == 0:
+                    entry["rate_without_fare"] = rate_with
+                else:
+                    entry["rate_without_fare"] = calc_without
+
+        # 7. Final total_amount verification
         if rate_with > 0 and qty > 0:
             calc_tot = round(qty * rate_with)
-            if tot == 0 or abs(tot - calc_tot) > (calc_tot * 0.15):
+            if tot == 0 or abs(tot - calc_tot) > (calc_tot * 0.10):
                 entry["total_amount"] = calc_tot
+            else:
+                entry["total_amount"] = round(tot)
+        entry["quantity"] = qty
 
-        # 6. Sanitize challan_no to clean string without trailing .0
+        # 8. Sanitize challan_no to clean string without trailing .0
         raw_ch = entry.get("challan_no")
         if raw_ch is not None:
             ch_str = str(raw_ch).strip()

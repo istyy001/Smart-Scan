@@ -274,3 +274,57 @@ def test_rm_customer_name_normalization():
     assert reconciled[5]["customer_name"] == "Sheikh Imran"
 
 
+def test_bidirectional_math_reconciliation():
+    # Scenario 1: Qty misread as 4500, but Total is 61500 and Rate is 12.30
+    # 61500 / 12.30 = 5000 exactly -> self-heals quantity to 5000!
+    # Lump sum truck fare 9000 -> 9000 / 5000 = 1.80 per brick
+    entries = [
+        {
+            "customer_name": "Akij Jute Mills",
+            "quantity": 4500,
+            "rate_with_fare": 12.30,
+            "rate_without_fare": 10.50,
+            "truck_fare": 9000,
+            "total_amount": 61500,
+            "brick_type": "1st"
+        },
+        # Scenario 2: Rate misread as 12.60, but Total is 58500 and Qty is 5000
+        # 58500 / 5000 = 11.70 -> self-heals rate_with_fare to 11.70!
+        # Column shift: .20 placed in loading_unloading instead of commission -> self-heals!
+        {
+            "customer_name": "R.M Green Flare",
+            "quantity": 5000,
+            "rate_with_fare": 12.60,
+            "rate_without_fare": 10.50,
+            "truck_fare": 5000,
+            "loading_unloading": 0.20,
+            "sales_commission": 0,
+            "total_amount": 58500,
+            "brick_type": "pie"
+        }
+    ]
+
+    reconciled = sanitize_and_reconcile_entries(entries)
+
+    # Row 1 (Akij Jute Mills) checks
+    assert reconciled[0]["quantity"] == 5000
+    assert reconciled[0]["rate_with_fare"] == 12.30
+    assert reconciled[0]["total_amount"] == 61500
+    assert reconciled[0]["truck_fare"] == 1.80
+    assert reconciled[0]["rate_without_fare"] == 10.50
+    assert reconciled[0]["brick_type"] == "1st Class"
+    assert reconciled[0]["unit"] == "PIS"
+
+    # Row 2 (R.M Green Flare) checks
+    assert reconciled[1]["quantity"] == 5000
+    assert reconciled[1]["rate_with_fare"] == 11.70
+    assert reconciled[1]["total_amount"] == 58500
+    assert reconciled[1]["truck_fare"] == 1.00
+    assert reconciled[1]["sales_commission"] == 0.20
+    assert reconciled[1]["loading_unloading"] == 0
+    assert reconciled[1]["rate_without_fare"] == 10.50
+    assert reconciled[1]["brick_type"] == "Picket"
+    assert reconciled[1]["unit"] == "PIS"
+
+
+

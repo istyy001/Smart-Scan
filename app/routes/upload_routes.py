@@ -75,15 +75,26 @@ async def process_upload(
             "Magura", "Nayanhat", "Noyerhat", "Boalmari", "Modhukhali", "Talma Bazar",
             "Karonnopur", "Karimpur", "Vabukdia", "Lalmatia", "Indira Road", "Khilgaon",
             "Jolshiri", "Tolshiri", "Boshundhara", "Dhaka", "Narayangonj", "Bogura",
-            "Borishal", "Salta", "Kalinagor", "Royenbazar", "Ibrahimpur", "Mollikpur", "Mills"
+            "Borishal", "Salta", "Kalinagor", "Royenbazar", "Ibrahimpur", "Mollikpur", "Mills",
+            "Chattagonj Road", "Chattagram Road"
         ]
         active_addresses = list(dict.fromkeys(cust_addrs + entry_addrs + default_addrs))
+
+        # Collect verified vehicle numbers
+        entry_vehicles = [v[0] for v in db.query(SalesEntry.vehicle_no).distinct().all() if v[0] and v[0].strip()]
+        default_vehicles = [
+            "11-0313", "11-0398", "15-5358", "11-0290", "18-8341", "22-6246",
+            "20-4669", "18-8384", "22-5383", "16-6052", "24-6293", "11-0066",
+            "1039", "9290", "4063", "4069", "1028", "1013", "8078", "Votvoti", "Tractor"
+        ]
+        active_vehicles = list(dict.fromkeys(entry_vehicles + default_vehicles))
 
         ocr_result = await extract_memo_data(
             contents,
             rotation=rotation,
             known_customers=active_customers,
             known_addresses=active_addresses,
+            known_vehicles=active_vehicles,
         )
     except Exception as e:
         return JSONResponse({
