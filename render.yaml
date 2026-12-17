@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: setusync
+    name: smart-scanner
     runtime: python
     region: singapore # or oregon / frankfurt
     plan: free
@@ -18,4 +18,4 @@ services:
       - key: OPENROUTER_API_KEY
         sync: false
       - key: APP_NAME
-        value: SetuSync
+        value: Smart Scan

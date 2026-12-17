@@ -306,7 +306,7 @@
         }
 
         /* Highlight animation for filled fields */
-        .setusync-highlight {
+        .smart-scanner-highlight {
             animation: pulseSuccess 1.5s ease;
         }
 
@@ -325,7 +325,7 @@
             <strong>AutoBiz ERP Test Environment</strong> &bull; Recreated from client interface (<code>resources/image.png</code>)
         </div>
         <div class="test-steps">
-            <span class="test-step-badge">1. Open SetuSync Extension</span>
+            <span class="test-step-badge">1. Open Smart Scan Extension</span>
             <span class="test-step-badge">2. Click "Fill ERP Form"</span>
             <a href="/settings" class="btn-test-action" target="_blank">View API Key</a>
             <a href="/upload" class="btn-test-action" target="_blank">Upload New Memo</a>
@@ -341,7 +341,7 @@
     <!-- Sub bar -->
     <div class="autobiz-sub-bar">
         <svg style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-        <span>AutoBiz ERP :: Sales Memo &gt;&gt; User :: Md. Noor Murshedul Alam &lt;&lt; H. Auto Bricks Limited</span>
+        <span>AutoBiz ERP :: Sales Memo &gt;&gt; User :: Admin &lt;&lt; Smart Scan</span>
     </div>
 
     <!-- Tabs -->
@@ -620,9 +620,9 @@
             const input = document.getElementById(id);
             if (input) {
                 input.addEventListener('change', () => {
-                    input.classList.remove('setusync-highlight');
+                    input.classList.remove('smart-scanner-highlight');
                     void input.offsetWidth;
-                    input.classList.add('setusync-highlight');
+                    input.classList.add('smart-scanner-highlight');
                     recalculate();
                 });
             }

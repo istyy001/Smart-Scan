@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smart Scan</string>
+    <string name="setup_title">Connect Smart Scan</string>
+    <string name="setup_subtitle">Enter your live Smart Scan server URL (Railway, Render, VPS, or local network) to launch the dispatch portal.</string>
+    <string name="server_url_hint">https://your-app.up.railway.app</string>
+    <string name="connect_btn">Connect</string>
+    <string name="retry_btn">Retry</string>
+    <string name="change_server_btn">Change Server</string>
+</resources>

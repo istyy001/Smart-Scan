@@ -41,42 +41,97 @@
     <div class="card-header">
         <h2>
             <i data-lucide="file-spreadsheet" class="icon text-primary"></i>
-            <span>H. Auto Bricks Limited - Official Daily Sales Sheet</span>
+            <span>Smart Scan - Official Daily Sales Sheet</span>
         </h2>
         <span class="text-muted text-sm font-mono">{{ report_date.strftime('%d/%m/%y') }}</span>
     </div>
     <div class="card-body" style="padding: 0;">
         {% if entries %}
-        <div class="table-wrapper" style="border: none; border-radius: 0;">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 35px;">#</th>
-                        <th>Date</th>
-                        <th>Party Name</th>
-                        <th>Address</th>
-                        <th>Challan No</th>
-                        <th>Brick Type</th>
-                        <th class="text-right">Quantity</th>
-                        <th class="text-right">Rate</th>
-                        <th class="text-right">Amount (৳)</th>
-                        <th>Payment</th>
-                        <th>ERP Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for entry in entries %}
-                    <tr>
-                        <td class="text-muted text-sm">{{ loop.index }}</td>
-                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
-                        <td><strong>{{ entry.customer_name }}</strong></td>
-                        <td>{{ entry.address or '-' }}</td>
-                        <td class="font-mono text-sm">{{ entry.challan_no or '-' }}</td>
-                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
-                        <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
-                        <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
-                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
-                        <td>
+        <div class="desktop-only">
+            <div class="table-wrapper" style="border: none; border-radius: 0;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">#</th>
+                            <th>Date</th>
+                            <th>Party Name</th>
+                            <th>Address</th>
+                            <th>Challan No</th>
+                            <th>Brick Type</th>
+                            <th class="text-right">Quantity</th>
+                            <th class="text-right">Rate</th>
+                            <th class="text-right">Amount (৳)</th>
+                            <th>Payment</th>
+                            <th>ERP Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                        <tr>
+                            <td class="text-muted text-sm">{{ loop.index }}</td>
+                            <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
+                            <td><strong>{{ entry.customer_name }}</strong></td>
+                            <td>{{ entry.address or '-' }}</td>
+                            <td class="font-mono text-sm">{{ entry.challan_no or '-' }}</td>
+                            <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
+                            <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                            <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
+                            <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry.total_amount) }}</strong></td>
+                            <td>
+                                {% if entry.payment_type == 'CASH' %}
+                                    <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                                {% elif entry.payment_type == 'ADVANCE' %}
+                                    <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                {% elif entry.payment_type == 'CHEQUE' %}
+                                    <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
+                                {% else %}
+                                    <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if entry.synced_to_erp %}
+                                    <span class="badge badge-synced">Synced</span>
+                                {% else %}
+                                    <span class="badge badge-pending">Pending</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="6" class="text-right"><strong>TOTAL DISPATCH</strong></td>
+                            <td class="text-right num"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
+                            <td></td>
+                            <td class="text-right num"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="mobile-only">
+            <div class="app-list">
+                {% for entry in entries %}
+                <div class="app-list-item">
+                    <div class="app-list-top">
+                        <div>
+                            <div class="app-list-title">{{ entry.customer_name }}</div>
+                            <div class="app-list-sub">
+                                <span class="font-mono">{{ entry.date.strftime('%d/%m/%y') }}</span>
+                                {% if entry.challan_no %}<span class="font-mono">#{{ entry.challan_no }}</span>{% endif %}
+                                {% if entry.address %}<span>{{ entry.address }}</span>{% endif %}
+                            </div>
+                        </div>
+                        <div class="app-list-amount">
+                            <div>৳{{ "{:,.0f}".format(entry.total_amount) }}</div>
+                            <div class="text-xs text-muted font-mono" style="font-weight: 400;">{{ "{:,.0f}".format(entry.quantity) }} @ {{ "%.2f"|format(entry.rate_without_fare) }}</div>
+                        </div>
+                    </div>
+                    <div class="app-list-meta">
+                        <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                            <span class="badge badge-blue">{{ entry.brick_type }}</span>
                             {% if entry.payment_type == 'CASH' %}
                                 <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
                             {% elif entry.payment_type == 'ADVANCE' %}
@@ -86,27 +141,20 @@
                             {% else %}
                                 <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
                             {% endif %}
-                        </td>
-                        <td>
-                            {% if entry.synced_to_erp %}
-                                <span class="badge badge-synced"><i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i><span>Synced</span></span>
-                            {% else %}
-                                <span class="badge badge-pending"><i data-lucide="clock" style="width: 12px; height: 12px;"></i><span>Pending</span></span>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr class="total-row">
-                        <td colspan="6" class="text-right"><strong>TOTAL DISPATCH</strong></td>
-                        <td class="text-right num"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
-                        <td></td>
-                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-            </table>
+                        </div>
+                        {% if entry.synced_to_erp %}
+                            <span class="badge badge-synced">Synced</span>
+                        {% else %}
+                            <span class="badge badge-pending">Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="app-list-footer">
+                <span>Total ({{ "{:,.0f}".format(total_quantity) }} units)</span>
+                <span class="font-mono">৳{{ "{:,.0f}".format(total_amount) }}</span>
+            </div>
         </div>
         {% else %}
         <div class="empty-state">

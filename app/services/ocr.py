@@ -11,7 +11,7 @@ from PIL import Image, ImageOps
 from app.config import settings
 
 
-OCR_PROMPT = """You are an expert data extraction assistant for H. Auto Bricks Limited, an automated brick manufacturing plant in Bangladesh.
+OCR_PROMPT = """You are an expert data extraction assistant for an automated brick manufacturing plant in Bangladesh.
 
 This image is a handwritten daily sales memo table. Extract ONLY rows with actual handwritten sales entries into structured JSON.
 
@@ -316,7 +316,7 @@ VEHICLE MATCHING INSTRUCTIONS:
         "Authorization": f"Bearer {settings.OPENROUTER_API_KEY}",
         "Content-Type": "application/json",
         "HTTP-Referer": settings.APP_URL,
-        "X-Title": "SetuSync",
+        "X-Title": "Smart Scan",
     }
 
     payload = {

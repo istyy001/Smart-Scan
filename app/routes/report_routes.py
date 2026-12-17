@@ -225,7 +225,7 @@ async def export_daily_excel(
 
     # Header block
     ws.merge_cells('A1:H1')
-    ws['A1'] = 'H.Auto Bricks Limited'
+    ws['A1'] = 'Smart Scan'
     ws['A1'].font = Font(name='Calibri', bold=True, size=16)
     ws['A1'].alignment = Alignment(horizontal='center', vertical='center')
 
@@ -350,7 +350,7 @@ async def export_monthly_excel(
 
     wb = Workbook()
 
-    # Sheet 1: Matches HAB Sales Report.xlsx
+    # Sheet 1: Daily Sales Report
     ws1 = wb.active
     ws1.title = f"{first_day.strftime('%b-%y')}"
 
@@ -363,7 +363,7 @@ async def export_monthly_excel(
 
     # Title block
     ws1.merge_cells('A1:H1')
-    ws1['A1'] = 'H.Auto Bricks Limited'
+    ws1['A1'] = 'Smart Scan'
     ws1['A1'].font = Font(name='Calibri', bold=True, size=16)
     ws1['A1'].alignment = Alignment(horizontal='center', vertical='center')
 

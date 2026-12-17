@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "SetuSync - AutoBiz ERP Bridge",
+  "name": "Smart Scan - AutoBiz ERP Bridge",
   "version": "1.4.4",
-  "description": "Auto-fill AutoBiz ERP Sales Memo vouchers with live data from SetuSync (Supports Load/Unload, Sales Commission & Due status)",
+  "description": "Auto-fill AutoBiz ERP Sales Memo vouchers with live data from Smart Scan (Supports Load/Unload, Sales Commission & Due status)",
   "permissions": ["storage", "activeTab", "scripting"],
   "action": {
     "default_popup": "popup.html",

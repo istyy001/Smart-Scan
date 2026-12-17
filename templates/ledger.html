@@ -77,31 +77,22 @@
 <!-- Summary Stats -->
 <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 20px;">
     <div class="stat-card">
-        <div class="stat-icon blue">
-            <i data-lucide="receipt" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Total Transactions</div>
+            <div class="stat-label">Total transactions</div>
             <div class="stat-value">{{ entries|length }}</div>
             <div class="stat-sub">Vouchers recorded</div>
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon amber">
-            <i data-lucide="boxes" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Total Quantity</div>
+            <div class="stat-label">Total quantity</div>
             <div class="stat-value">{{ "{:,.0f}".format(total_quantity) }}</div>
             <div class="stat-sub">Units delivered</div>
         </div>
     </div>
     <div class="stat-card">
-        <div class="stat-icon green">
-            <i data-lucide="circle-dollar-sign" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Total Value</div>
+            <div class="stat-label">Total value</div>
             <div class="stat-value">৳{{ "{:,.0f}".format(total_amount) }}</div>
             <div class="stat-sub">Cumulative balance</div>
         </div>
@@ -119,54 +110,94 @@
     </div>
     <div class="card-body" style="padding: 0;">
         {% if entries %}
-        <div class="table-wrapper" style="border: none; border-radius: 0;">
-            <table>
-                <thead>
-                    <tr>
-                        <th style="width: 35px;">#</th>
-                        <th>Date</th>
-                        <th>Brick Type</th>
-                        <th class="text-right">Quantity</th>
-                        <th class="text-right">Unit Rate</th>
-                        <th class="text-right">Amount (৳)</th>
-                        <th>Payment Mode</th>
-                        <th class="text-right">Running Balance (৳)</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for entry in entries %}
-                    <tr>
-                        <td class="text-muted text-sm">{{ loop.index }}</td>
-                        <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
-                        <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
-                        <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
-                        <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
-                        <td class="text-right num">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
-                        <td>
-                            {% if entry.payment_type == 'CASH' %}
-                                <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
-                            {% elif entry.payment_type == 'ADVANCE' %}
-                                <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
-                            {% elif entry.payment_type == 'CHEQUE' %}
-                                <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
-                            {% else %}
-                                <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
-                            {% endif %}
-                        </td>
-                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry._running_balance) }}</strong></td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr class="total-row">
-                        <td colspan="3" class="text-right"><strong>TOTAL DISPATCH</strong></td>
-                        <td class="text-right num"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
-                        <td></td>
-                        <td class="text-right num"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tfoot>
-            </table>
+        <div class="desktop-only">
+            <div class="table-wrapper" style="border: none; border-radius: 0;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width: 35px;">#</th>
+                            <th>Date</th>
+                            <th>Brick Type</th>
+                            <th class="text-right">Quantity</th>
+                            <th class="text-right">Unit Rate</th>
+                            <th class="text-right">Amount (৳)</th>
+                            <th>Payment Mode</th>
+                            <th class="text-right">Running Balance (৳)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for entry in entries %}
+                        <tr>
+                            <td class="text-muted text-sm">{{ loop.index }}</td>
+                            <td class="font-mono text-sm">{{ entry.date.strftime('%d/%m/%y') }}</td>
+                            <td><span class="badge badge-blue">{{ entry.brick_type }}</span></td>
+                            <td class="text-right num">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                            <td class="text-right num">{{ "%.2f"|format(entry.rate_without_fare) }}</td>
+                            <td class="text-right num">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                            <td>
+                                {% if entry.payment_type == 'CASH' %}
+                                    <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                                {% elif entry.payment_type == 'ADVANCE' %}
+                                    <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                {% elif entry.payment_type == 'CHEQUE' %}
+                                    <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
+                                {% else %}
+                                    <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right num"><strong>৳{{ "{:,.0f}".format(entry._running_balance) }}</strong></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td colspan="3" class="text-right"><strong>TOTAL DISPATCH</strong></td>
+                            <td class="text-right num"><strong>{{ "{:,.0f}".format(total_quantity) }}</strong></td>
+                            <td></td>
+                            <td class="text-right num"><strong>৳{{ "{:,.0f}".format(total_amount) }}</strong></td>
+                            <td colspan="2"></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="mobile-only">
+            <div class="app-list">
+                {% for entry in entries %}
+                <div class="app-list-item">
+                    <div class="app-list-top">
+                        <div>
+                            <div class="app-list-title">{{ entry.brick_type }}</div>
+                            <div class="app-list-sub">
+                                <span class="font-mono">{{ entry.date.strftime('%d/%m/%y') }}</span>
+                                <span class="font-mono">{{ "{:,.0f}".format(entry.quantity) }} @ {{ "%.2f"|format(entry.rate_without_fare) }}</span>
+                            </div>
+                        </div>
+                        <div class="app-list-amount">
+                            <div>৳{{ "{:,.0f}".format(entry.total_amount) }}</div>
+                            <div class="text-xs text-muted font-mono" style="font-weight: 400;">Bal ৳{{ "{:,.0f}".format(entry._running_balance) }}</div>
+                        </div>
+                    </div>
+                    <div class="app-list-meta">
+                        {% if entry.payment_type == 'CASH' %}
+                            <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                        {% elif entry.payment_type == 'ADVANCE' %}
+                            <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                        {% elif entry.payment_type == 'CHEQUE' %}
+                            <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
+                        {% else %}
+                            <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+                        {% endif %}
+                        <span class="text-xs text-muted font-mono">#{{ loop.index }}</span>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="app-list-footer">
+                <span>Total ({{ "{:,.0f}".format(total_quantity) }} units)</span>
+                <span class="font-mono">৳{{ "{:,.0f}".format(total_amount) }}</span>
+            </div>
         </div>
         {% else %}
         <div class="empty-state">
@@ -194,8 +225,23 @@
 {% endif %}
 
 <!-- Merge Party Modal -->
-<div class="modal-overlay" id="mergeModalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 9999; align-items: center; justify-content: center; padding: 20px;">
-    <div class="modal-card" style="background: #ffffff; border-radius: var(--radius-lg); width: 100%; max-width: 520px; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2); overflow: hidden;">
+<style>
+    @media (max-width: 768px) {
+        #mergeModalOverlay {
+            padding: 0 !important;
+            align-items: flex-end !important;
+        }
+        #mergeModalOverlay .modal-card {
+            border-radius: 16px 16px 0 0 !important;
+            max-width: 100% !important;
+            max-height: 92dvh;
+            overflow-y: auto;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+    }
+</style>
+<div class="modal-overlay" id="mergeModalOverlay" style="display: none; position: fixed; inset: 0; background: rgba(15, 15, 16, 0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+    <div class="modal-card" style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); width: 100%; max-width: 520px; box-shadow: var(--shadow-lg); overflow: hidden;">
         <div style="padding: 20px 24px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 10px;">
                 <div style="width: 36px; height: 36px; border-radius: 8px; background: rgba(37, 99, 235, 0.1); color: var(--primary); display: flex; align-items: center; justify-content: center;">
@@ -242,7 +288,7 @@
                 </select>
             </div>
 
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 20px; font-size: 12px; color: #1e40af; line-height: 1.5;">
+            <div style="background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: var(--radius-sm); padding: 12px 14px; margin-bottom: 20px; font-size: 12px; color: var(--primary-active); line-height: 1.5;">
                 <strong>What will happen:</strong>
                 <ul style="margin: 6px 0 0 16px; padding: 0;">
                     <li>All past sales transactions will be transferred to the Master Party.</li>

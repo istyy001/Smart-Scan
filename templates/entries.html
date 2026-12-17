@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}All Sales Data Explorer - SetuSync{% endblock %}
+{% block title %}All Sales Data Explorer - Smart Scan{% endblock %}
 {% block page_title %}All Sales Data Explorer{% endblock %}
 
 {% block header_actions %}
@@ -22,90 +22,88 @@
 <style>
     /* Data Explorer Enhancements */
     .explorer-toolbar {
-        background: #ffffff;
+        background: var(--bg-surface);
         border: 1px solid var(--border);
         border-radius: var(--radius-md);
         padding: 16px 20px;
         margin-bottom: 20px;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+        box-shadow: var(--shadow-xs);
     }
     .search-wrapper-saas {
         display: flex;
         align-items: center;
-        background: #ffffff;
-        border: 1px solid #cbd5e1;
-        border-radius: var(--radius-md);
-        height: 38px;
+        background: var(--bg-surface);
+        border: 1px solid var(--border-dark);
+        border-radius: var(--radius);
+        height: 36px;
         padding: 0 12px;
         flex: 1;
         min-width: 260px;
-        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        transition: border-color 150ms var(--ease-snappy), box-shadow 150ms var(--ease-snappy);
     }
     .search-wrapper-saas:focus-within {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        border-color: var(--primary);
+        box-shadow: var(--shadow-glow);
     }
     .search-input-inner {
         border: none !important;
         background: transparent !important;
         outline: none !important;
-        font-size: 13.5px;
+        font-size: 14px;
         width: 100%;
         color: var(--text);
         padding: 0 8px;
     }
     .search-input-inner::placeholder {
-        color: #94a3b8;
+        color: var(--text-muted);
     }
     .search-kbd-hint {
-        background: #f1f5f9;
-        border: 1px solid #cbd5e1;
-        border-radius: 4px;
+        background: var(--bg-raised);
+        border: 1px solid var(--border-dark);
+        border-radius: var(--radius-sm);
         padding: 2px 6px;
         font-size: 11px;
-        font-weight: 600;
-        color: #64748b;
-        font-family: inherit;
-        line-height: 1;
+        font-weight: 500;
+        color: var(--text-secondary);
+        font-family: 'IBM Plex Mono', monospace;
+        line-height: 1.2;
         flex-shrink: 0;
     }
     .segmented-range-bar {
         display: inline-flex;
         align-items: center;
-        background: #f1f5f9;
-        padding: 3px;
-        border-radius: 8px;
-        border: 1px solid #e2e8f0;
-        gap: 2px;
+        background: var(--bg-raised);
+        padding: 4px;
+        border-radius: var(--radius);
+        border: 1px solid var(--border);
+        gap: 4px;
         flex-shrink: 0;
     }
     .segmented-range-label {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: #64748b;
-        padding: 0 6px 0 8px;
-        letter-spacing: 0.5px;
-    }
-    .range-pill-seg {
-        padding: 5px 12px;
         font-size: 12px;
         font-weight: 500;
-        border-radius: 6px;
-        color: #64748b;
+        color: var(--text-muted);
+        padding: 0 8px;
+    }
+    .range-pill-seg {
+        padding: 4px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border-radius: var(--radius-sm);
+        color: var(--text-secondary);
         text-decoration: none;
-        transition: all 0.15s ease;
+        transition: var(--transition);
         white-space: nowrap;
     }
     .range-pill-seg:hover {
-        color: #0f172a;
-        background: rgba(255, 255, 255, 0.6);
+        color: var(--text);
+        background: rgba(255, 255, 255, 0.7);
     }
     .range-pill-seg.active {
-        background: #ffffff;
-        color: #2563eb;
-        font-weight: 600;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        background: var(--bg-surface);
+        color: var(--primary);
+        font-weight: 500;
+        box-shadow: var(--shadow-xs);
     }
     .preset-scroll-container {
         display: flex;
@@ -150,21 +148,21 @@
         border-radius: var(--radius-sm);
         border: 1px solid #cbd5e1;
         background-color: #ffffff;
-        color: #0f172a;
+        color: var(--text);
         padding: 0 10px;
         width: 100%;
         transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
     }
     .filter-input-enhanced:focus {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        border-color: var(--primary);
+        box-shadow: var(--shadow-glow);
         outline: none;
     }
     .filter-control-active {
-        border-color: #3b82f6 !important;
-        background-color: #eff6ff !important;
+        border-color: var(--primary) !important;
+        background-color: var(--primary-light) !important;
         font-weight: 600 !important;
-        color: #1e40af !important;
+        color: var(--primary-active) !important;
     }
     .sort-link {
         color: inherit;
@@ -232,8 +230,8 @@
     }
     .card-challan-badge {
         color: var(--primary);
-        font-weight: 700;
-        background: #eff6ff;
+        font-weight: 600;
+        background: var(--primary-light);
         padding: 2px 6px;
         border-radius: 4px;
     }
@@ -273,12 +271,10 @@
         margin-bottom: 12px;
     }
     .card-metric-col .metric-label {
-        font-size: 10.5px;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: #64748b;
-        letter-spacing: 0.5px;
-        margin-bottom: 2px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-muted);
+        margin-bottom: 4px;
     }
     .card-metric-col .metric-val {
         font-size: 15px;
@@ -312,32 +308,31 @@
         transform: scale(1.1);
     }
     tr.tr-selected {
-        background-color: #eff6ff !important;
+        background-color: var(--primary-light) !important;
     }
     .entry-card.card-selected {
-        border-color: #3b82f6 !important;
-        background-color: #f8faff !important;
-        box-shadow: 0 0 0 1px #3b82f6 !important;
+        border-color: var(--primary) !important;
+        background-color: var(--primary-light) !important;
+        box-shadow: 0 0 0 1px var(--primary) !important;
     }
     .bulk-action-bar {
         position: fixed;
         bottom: 24px;
         left: 50%;
         transform: translateX(-50%) translateY(120%);
-        background: #0f172a;
+        background: #171717;
         color: #ffffff;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        border-radius: 9999px;
-        padding: 8px 18px;
-        box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.35), 0 8px 10px -6px rgba(0, 0, 0, 0.2);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: var(--radius-md);
+        padding: 8px 16px;
+        box-shadow: var(--shadow-lg);
         display: flex;
         align-items: center;
         gap: 12px;
         z-index: 1050;
         opacity: 0;
         pointer-events: none;
-        transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
-        backdrop-filter: blur(12px);
+        transition: transform 220ms var(--ease-snappy), opacity 180ms var(--ease-snappy);
         max-width: calc(100vw - 32px);
     }
     .bulk-action-bar.visible {
@@ -346,13 +341,13 @@
         pointer-events: auto;
     }
     .bulk-count-badge {
-        background: rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.14);
         color: #ffffff;
-        padding: 3px 9px;
-        border-radius: 9999px;
-        font-size: 11.5px;
-        font-weight: 600;
-        letter-spacing: 0.2px;
+        padding: 2px 8px;
+        border-radius: var(--radius-sm);
+        font-size: 12px;
+        font-weight: 500;
+        font-family: 'IBM Plex Mono', monospace;
     }
     .bulk-divider {
         width: 1px;
@@ -367,8 +362,7 @@
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(15, 23, 42, 0.6);
-        backdrop-filter: blur(4px);
+        background: rgba(15, 15, 16, 0.55);
         display: none;
         align-items: center;
         justify-content: center;
@@ -384,7 +378,7 @@
         overflow-y: auto;
         box-shadow: var(--shadow-lg);
         border: 1px solid var(--border);
-        animation: modalPop 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        animation: modalPop 180ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes modalPop {
         from { transform: scale(0.95); opacity: 0; }
@@ -471,15 +465,41 @@
         .edit-modal-grid-2 {
             grid-template-columns: 1fr !important;
         }
+        .explorer-toolbar {
+            padding: 12px 16px !important;
+        }
+        .search-wrapper-saas {
+            height: 44px !important;
+            min-width: 0 !important;
+            width: 100% !important;
+        }
+        .search-input-inner {
+            font-size: 16px !important;
+        }
+        .filter-input-enhanced {
+            height: 44px !important;
+            font-size: 16px !important;
+        }
+        .bulk-action-bar {
+            bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom) + 12px);
+            width: calc(100vw - 32px);
+            justify-content: space-between;
+        }
+        .edit-modal-backdrop {
+            padding: 0 !important;
+            align-items: flex-end !important;
+        }
+        .edit-modal-content {
+            border-radius: 16px 16px 0 0 !important;
+            max-height: 92dvh !important;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
     }
 </style>
 
-<!-- KPI Top Summary Grid (Fast SQL Computed) -->
+<!-- KPI Top Summary Grid -->
 <div class="stats-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin-bottom: 20px;">
     <div class="stat-card">
-        <div class="stat-icon blue">
-            <i data-lucide="layers" class="icon-md"></i>
-        </div>
         <div class="stat-info">
             <div class="stat-label">Matching Entries</div>
             <div class="stat-value" id="kpiCount">{{ "{:,}".format(total_count) }}</div>
@@ -488,33 +508,24 @@
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon amber">
-            <i data-lucide="boxes" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Total Volume</div>
+            <div class="stat-label">Total volume</div>
             <div class="stat-value" id="kpiQuantity">{{ "{:,.0f}".format(total_quantity) }}</div>
             <div class="stat-sub">PIS / CFT units sold</div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon green">
-            <i data-lucide="circle-dollar-sign" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Total Revenue</div>
+            <div class="stat-label">Total revenue</div>
             <div class="stat-value" id="kpiAmount">৳{{ "{:,.0f}".format(total_amount) }}</div>
             <div class="stat-sub">Gross billing amount</div>
         </div>
     </div>
 
     <div class="stat-card">
-        <div class="stat-icon purple" style="background: #faf5ff; color: #9333ea;">
-            <i data-lucide="check-check" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">ERP Sync Status</div>
+            <div class="stat-label">ERP sync status</div>
             <div class="stat-value" id="kpiSynced">{{ total_synced }} / {{ total_count }}</div>
             <div class="stat-sub">
                 {% if total_count > 0 %}
@@ -549,7 +560,7 @@
                     name="search" 
                     id="tableLiveSearch"
                     class="search-input-inner" 
-                    placeholder="Search party, challan, vehicle, address... (Press '/' to focus)" 
+                    placeholder="Search party, challan, vehicle, address" 
                     value="{{ search }}"
                     autocomplete="off"
                 >
@@ -1008,11 +1019,11 @@
         <span class="bulk-count-badge"><span id="selectedCountBadge">0</span> Selected</span>
     </div>
     <div class="bulk-divider"></div>
-    <button type="button" onclick="clearAllSelections()" class="btn btn-ghost btn-xs" style="color: #cbd5e1; font-size: 12px; padding: 4px 8px; border-radius: 9999px;">
+    <button type="button" onclick="clearAllSelections()" class="btn btn-ghost btn-xs" style="color: #d4d4d8; font-size: 12px; padding: 4px 8px;">
         <span>Deselect</span>
     </button>
-    <button type="button" id="bulkDeleteBtn" onclick="bulkDeleteSelected()" class="btn btn-danger btn-sm" style="display: inline-flex; align-items: center; gap: 6px; font-weight: 600; padding: 5px 14px; border-radius: 9999px; background: #ef4444; border: 1px solid #dc2626;">
-        <i data-lucide="trash-2" style="width: 13px; height: 13px;"></i>
+    <button type="button" id="bulkDeleteBtn" onclick="bulkDeleteSelected()" class="btn btn-danger btn-sm">
+        <i data-lucide="trash-2" class="icon-sm"></i>
         <span id="bulkDeleteBtnText">Delete Selected</span>
     </button>
 </div>

@@ -1,0 +1,24 @@
+{
+  "name": "Smart Scan",
+  "short_name": "Smart Scan",
+  "description": "Handwritten memo OCR, daily sales ledger, and AutoBiz ERP sync",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f8f9f5",
+  "theme_color": "#181c12",
+  "icons": [
+    {
+      "src": "/static/img/favicon-64.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "/static/img/logo-badge.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

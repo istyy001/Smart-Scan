@@ -318,7 +318,7 @@ async def export_filtered_entries(
 
     # Title & Metadata
     ws.merge_cells('A1:L1')
-    ws['A1'] = 'H. Auto Bricks Limited'
+    ws['A1'] = 'Smart Scan'
     ws['A1'].font = Font(name='Calibri', size=16, bold=True, color='0F172A')
     ws['A1'].alignment = Alignment(horizontal='center', vertical='center')
 

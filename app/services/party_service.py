@@ -1,5 +1,5 @@
 """
-SetuSync Party & Customer Management Service
+Smart Scan Party & Customer Management Service
 Handles customer alias normalization, phonetic/spelling deduplication, and party merging.
 """
 from typing import Optional, List, Dict

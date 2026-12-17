@@ -58,5 +58,5 @@ def init_db():
                 conn.execute(text("UPDATE sales_entries SET payment_type = 'DUE' WHERE payment_type IN ('K1', 'K-1')"))
                 conn.commit()
     except Exception as e:
-        print(f"[SetuSync Migration Note] {e}")
+        print(f"[Smart Scan Migration Note] {e}")
 

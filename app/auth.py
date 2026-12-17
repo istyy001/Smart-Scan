@@ -13,7 +13,7 @@ from app.models import User
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 serializer = URLSafeTimedSerializer(settings.SECRET_KEY)
 
-SESSION_COOKIE_NAME = "setusync_session"
+SESSION_COOKIE_NAME = "smart_scanner_session"
 SESSION_MAX_AGE = 60 * 60 * 24 * 7  # 7 days
 
 
@@ -91,7 +91,7 @@ def ensure_admin_exists(db: Session):
         )
         db.add(admin)
         db.commit()
-        print(f"[SetuSync] Admin user created: {settings.ADMIN_USERNAME}")
+        print(f"[Smart Scan] Admin user created: {settings.ADMIN_USERNAME}")
     else:
         if existing.role != "admin" or existing.credits < 1000:
             existing.role = "admin"
@@ -112,5 +112,5 @@ def ensure_client_exists(db: Session):
         )
         db.add(client)
         db.commit()
-        print("[SetuSync] Client user created: client")
+        print("[Smart Scan] Client user created: client")
 

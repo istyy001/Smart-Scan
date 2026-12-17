@@ -11,7 +11,7 @@ client.cookies.set(SESSION_COOKIE_NAME, token)
 def test_dashboard_authenticated_render():
     response = client.get("/")
     assert response.status_code == 200
-    assert "Executive Command Center" in response.text or "HAB Auto Bricks" in response.text
+    assert "Executive Command Center" in response.text
     assert "workflow-grid" in response.text
     assert "Recent Dispatches" in response.text
 

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Executive Command Center - SetuSync{% endblock %}
+{% block title %}Executive Command Center - Smart Scan{% endblock %}
 {% block page_title %}Executive Command Center{% endblock %}
 
 {% block header_actions %}
 <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-    <span class="badge badge-green" style="display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 10px;">
-        <span class="pulse-dot"></span>
-        <span>AutoBiz ERP Active</span>
+    <span class="badge badge-green">
+        <span class="badge-dot"></span>
+        <span>AutoBiz ERP active</span>
     </span>
     <a href="/entries" class="btn btn-outline btn-sm">
         <i data-lucide="compass" class="icon-sm"></i>
@@ -22,93 +22,62 @@
 
 {% block content %}
 <style>
-    .pulse-dot {
-        width: 8px;
-        height: 8px;
-        background: #10b981;
-        border-radius: 50%;
-        display: inline-block;
-        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
-        animation: pulseGreen 1.8s infinite;
-    }
-    @keyframes pulseGreen {
-        0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
-        70% { transform: scale(1); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
-        100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
-    }
-
-    /* Enhanced KPI Progress Track */
     .kpi-progress-track {
         width: 100%;
-        height: 5px;
-        background: #f1f5f9;
-        border-radius: 999px;
+        height: 4px;
+        background: var(--bg-raised);
+        border-radius: 4px;
         overflow: hidden;
-        margin-top: 8px;
+        margin-top: 12px;
     }
     .kpi-progress-fill {
         height: 100%;
-        border-radius: 999px;
-        transition: width 0.6s ease;
+        border-radius: 4px;
+        background: var(--primary);
+        transition: width 300ms var(--ease-snappy);
     }
 
-    /* Workflow Launchpad Grid */
     .workflow-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
-        gap: 14px;
-        margin-bottom: 22px;
+        grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+        gap: 12px;
+        margin-bottom: 24px;
     }
     .workflow-tile {
-        background: #ffffff;
+        background: var(--bg-surface);
         border: 1px solid var(--border);
-        border-radius: var(--radius-md);
-        padding: 16px 18px;
+        border-radius: var(--radius);
+        padding: 12px 16px;
         text-decoration: none;
         color: var(--text);
         display: flex;
-        flex-direction: column;
-        gap: 10px;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        box-shadow: var(--shadow-xs);
-        position: relative;
-    }
-    .workflow-tile:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
-        border-color: #93c5fd;
-    }
-    .workflow-tile-header {
-        display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 12px;
+        transition: var(--transition);
     }
-    .workflow-tile-icon {
-        width: 38px;
-        height: 38px;
-        border-radius: 10px;
-        display: inline-flex;
+    .workflow-tile:hover {
+        background: var(--bg-raised);
+        border-color: var(--border-dark);
+    }
+    .workflow-tile-left {
+        display: flex;
         align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
+        gap: 10px;
+        min-width: 0;
     }
     .workflow-tile-title {
-        font-size: 14px;
-        font-weight: 700;
-        color: #0f172a;
-        margin: 0;
-    }
-    .workflow-tile-desc {
-        font-size: 12px;
-        color: #64748b;
-        line-height: 1.4;
-        margin: 0;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
 
-    /* 2-Column Operations Split Grid */
     .dashboard-split-grid {
         display: grid;
-        grid-template-columns: 1.8fr 1.2fr;
+        grid-template-columns: 2fr 1fr;
         gap: 20px;
         margin-bottom: 24px;
     }
@@ -117,267 +86,261 @@
             grid-template-columns: 1fr;
         }
     }
+    @media (max-width: 768px) {
+        .workflow-grid {
+            display: flex;
+            overflow-x: auto;
+            gap: 8px;
+            margin-bottom: 16px;
+            padding-bottom: 2px;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .workflow-grid::-webkit-scrollbar {
+            display: none;
+        }
+        .workflow-tile {
+            flex: 0 0 auto;
+            scroll-snap-align: start;
+            padding: 10px 14px;
+            min-height: 44px;
+        }
+        .dashboard-split-grid {
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+    }
 
-    /* Distribution Progress Bars */
     .distribution-item {
-        margin-bottom: 12px;
+        margin-bottom: 16px;
+    }
+    .distribution-item:last-child {
+        margin-bottom: 0;
     }
     .distribution-meta {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 12.5px;
-        font-weight: 600;
-        margin-bottom: 4px;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 8px;
+        gap: 8px;
     }
     .distribution-track {
-        height: 7px;
-        background: #f1f5f9;
-        border-radius: 999px;
+        height: 4px;
+        background: var(--bg-raised);
+        border-radius: 4px;
         overflow: hidden;
     }
     .distribution-fill {
         height: 100%;
-        border-radius: 999px;
-    }
-    .party-avatar {
-        width: 26px;
-        height: 26px;
-        border-radius: 6px;
-        background: #eff6ff;
-        color: #2563eb;
-        font-size: 11px;
-        font-weight: 700;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        margin-right: 8px;
-        flex-shrink: 0;
+        border-radius: 4px;
     }
 </style>
 
+<!-- Pending OCR Batches Notice (if any) -->
+{% if pending_batches and pending_batches > 0 %}
+<div class="alert alert-warning" style="justify-content: space-between; margin-bottom: 20px;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+        <i data-lucide="alert-circle" class="icon"></i>
+        <span><strong>{{ pending_batches }} pending memo batch{{ 'es' if pending_batches > 1 else '' }}</strong> awaiting review</span>
+    </div>
+    <a href="/upload" class="btn btn-outline btn-xs">Review</a>
+</div>
+{% endif %}
 
-<!-- Executive Stats Grid -->
-<div class="stats-grid" style="margin-bottom: 22px;">
-    <!-- Today's Sales -->
+<!-- KPI Summary Row -->
+<div class="stats-grid">
     <div class="stat-card">
-        <div class="stat-icon green">
-            <i data-lucide="circle-dollar-sign" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Today's Sales Revenue</div>
+            <div class="stat-label">Today's sales revenue</div>
             <div class="stat-value">৳{{ "{:,.0f}".format(today_amount) }}</div>
-            <div class="stat-sub">
-                <i data-lucide="receipt" class="icon-sm"></i>
-                <span>{{ today_count }} memos billed today</span>
-            </div>
+            <div class="stat-sub">{{ today_count }} memos billed today</div>
         </div>
     </div>
 
-    <!-- Today's Volume -->
     <div class="stat-card">
-        <div class="stat-icon amber">
-            <i data-lucide="boxes" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">Dispatched Volume</div>
-            <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }} <span style="font-size: 13px; font-weight: normal; color: #64748b;">PIS</span></div>
-            <div class="stat-sub">
-                <i data-lucide="calculator" class="icon-sm"></i>
-                <span>Avg: ৳{{ "%.2f"|format(today_avg_rate) }} / unit</span>
-            </div>
+            <div class="stat-label">Dispatched volume</div>
+            <div class="stat-value">{{ "{:,.0f}".format(today_quantity) }} <span style="font-size: 13px; font-weight: 400; color: var(--text-muted);">PIS</span></div>
+            <div class="stat-sub">Avg ৳{{ "%.2f"|format(today_avg_rate) }} per unit</div>
         </div>
     </div>
 
-    <!-- ERP Sync Health -->
     <div class="stat-card">
-        <div class="stat-icon blue">
-            <i data-lucide="check-check" class="icon-md"></i>
-        </div>
-        <div class="stat-info" style="width: 100%;">
-            <div class="stat-label">AutoBiz ERP Sync Rate</div>
-            <div class="stat-value">{{ synced_count }} / {{ total_entries }} <span style="font-size: 13px; font-weight: 600; color: #2563eb;">({{ sync_percentage }}%)</span></div>
+        <div class="stat-info">
+            <div class="stat-label">AutoBiz ERP sync rate</div>
+            <div class="stat-value">{{ synced_count }} / {{ total_entries }} <span style="font-size: 14px; font-weight: 500; color: var(--primary);">({{ sync_percentage }}%)</span></div>
             <div class="kpi-progress-track">
-                <div class="kpi-progress-fill" style="width: {{ sync_percentage }}%; background: #2563eb;"></div>
+                <div class="kpi-progress-fill" style="width: {{ sync_percentage }}%;"></div>
             </div>
-            <div class="stat-sub" style="margin-top: 6px;">
-                <span>{{ total_entries - synced_count }} pending push</span>
-            </div>
+            <div class="stat-sub">{{ total_entries - synced_count }} pending push</div>
         </div>
     </div>
 
-    <!-- Total In Database -->
     <div class="stat-card">
-        <div class="stat-icon purple" style="background: #faf5ff; color: #9333ea;">
-            <i data-lucide="database" class="icon-md"></i>
-        </div>
         <div class="stat-info">
-            <div class="stat-label">All-Time Turnover</div>
+            <div class="stat-label">All-time turnover</div>
             <div class="stat-value">৳{{ "{:,.0f}".format(total_amount) }}</div>
-            <div class="stat-sub">
-                <i data-lucide="layers" class="icon-sm"></i>
-                <span>{{ "{:,}".format(total_entries) }} lifetime records</span>
-            </div>
+            <div class="stat-sub">{{ "{:,}".format(total_entries) }} lifetime records</div>
         </div>
     </div>
 </div>
 
-<!-- Workflow Launchpad Grid (5 Interactive Cards) -->
-<div style="margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;">
-    <h2 style="font-size: 14px; font-weight: 700; color: #334155; margin: 0; text-transform: uppercase; letter-spacing: 0.5px;">
-        Core Operations Launchpad
-    </h2>
-    <span class="text-xs text-muted">Direct Shortcuts</span>
-</div>
-
+<!-- Quick Operations Bar -->
 <div class="workflow-grid">
     <a href="/upload" class="workflow-tile">
-        <div class="workflow-tile-header">
-            <div class="workflow-tile-icon" style="background: #eff6ff; color: #2563eb;">
-                <i data-lucide="scan-line" style="width: 20px; height: 20px;"></i>
-            </div>
-            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
-        </div>
-        <div>
-            <div class="workflow-tile-title">Upload Memo</div>
-            <p class="workflow-tile-desc">AI OCR handwritten memo extraction & AutoBiz auto-format</p>
-        </div>
+        <span class="workflow-tile-left">
+            <i data-lucide="scan-line" class="icon text-muted"></i>
+            <span class="workflow-tile-title">Upload Memo</span>
+        </span>
+        <i data-lucide="arrow-up-right" class="icon-sm text-muted"></i>
     </a>
-
     <a href="/entries" class="workflow-tile">
-        <div class="workflow-tile-header">
-            <div class="workflow-tile-icon" style="background: #f0fdf4; color: #16a34a;">
-                <i data-lucide="compass" style="width: 20px; height: 20px;"></i>
-            </div>
-            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
-        </div>
-        <div>
-            <div class="workflow-tile-title">Sales Explorer</div>
-            <p class="workflow-tile-desc">Infinite scroll registry with 4x2 multi-filter & Excel export</p>
-        </div>
+        <span class="workflow-tile-left">
+            <i data-lucide="compass" class="icon text-muted"></i>
+            <span class="workflow-tile-title">Sales Explorer</span>
+        </span>
+        <i data-lucide="arrow-up-right" class="icon-sm text-muted"></i>
     </a>
-
     <a href="/reports/daily" class="workflow-tile">
-        <div class="workflow-tile-header">
-            <div class="workflow-tile-icon" style="background: #fefce8; color: #ca8a04;">
-                <i data-lucide="file-spreadsheet" style="width: 20px; height: 20px;"></i>
-            </div>
-            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
-        </div>
-        <div>
-            <div class="workflow-tile-title">Daily Report</div>
-            <p class="workflow-tile-desc">Official daily dispatch sheet, category sums & print view</p>
-        </div>
+        <span class="workflow-tile-left">
+            <i data-lucide="file-spreadsheet" class="icon text-muted"></i>
+            <span class="workflow-tile-title">Daily Report</span>
+        </span>
+        <i data-lucide="arrow-up-right" class="icon-sm text-muted"></i>
     </a>
-
     <a href="/reports/monthly" class="workflow-tile">
-        <div class="workflow-tile-header">
-            <div class="workflow-tile-icon" style="background: #f5f3ff; color: #7c3aed;">
-                <i data-lucide="bar-chart-3" style="width: 20px; height: 20px;"></i>
-            </div>
-            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
-        </div>
-        <div>
-            <div class="workflow-tile-title">Category Summary</div>
-            <p class="workflow-tile-desc">Monthly brick grades, production rates & billing trends</p>
-        </div>
+        <span class="workflow-tile-left">
+            <i data-lucide="bar-chart-3" class="icon text-muted"></i>
+            <span class="workflow-tile-title">Category Summary</span>
+        </span>
+        <i data-lucide="arrow-up-right" class="icon-sm text-muted"></i>
     </a>
-
     <a href="/reports/ledger" class="workflow-tile">
-        <div class="workflow-tile-header">
-            <div class="workflow-tile-icon" style="background: #fff1f2; color: #e11d48;">
-                <i data-lucide="book-open" style="width: 20px; height: 20px;"></i>
-            </div>
-            <i data-lucide="arrow-up-right" style="width: 14px; height: 14px; color: #94a3b8;"></i>
-        </div>
-        <div>
-            <div class="workflow-tile-title">Party Ledgers</div>
-            <p class="workflow-tile-desc">Party balances, payments, advances & challan histories</p>
-        </div>
+        <span class="workflow-tile-left">
+            <i data-lucide="book-open" class="icon text-muted"></i>
+            <span class="workflow-tile-title">Party Ledgers</span>
+        </span>
+        <i data-lucide="arrow-up-right" class="icon-sm text-muted"></i>
     </a>
 </div>
 
-<!-- 2-Column Split Operations Grid -->
+<!-- Operational Split Grid (2:1) -->
 <div class="dashboard-split-grid">
     <!-- Left Column: Recent Dispatches -->
     <div class="card" style="margin-bottom: 0;">
-        <div class="card-header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-                <i data-lucide="clock" class="icon text-primary"></i>
-                <h2 style="font-size: 15px; margin: 0;">Recent Dispatches</h2>
-                <span class="badge badge-blue">Last {{ recent_entries|length }} Records</span>
+        <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <h2>Recent Dispatches</h2>
+                <span class="font-mono text-xs text-muted">{{ recent_entries|length }} records</span>
             </div>
             <a href="/entries" class="btn btn-ghost btn-sm">
-                <span>View In Explorer</span>
+                <span>View all</span>
                 <i data-lucide="arrow-right" class="icon-sm"></i>
             </a>
         </div>
         <div class="card-body" style="padding: 0;">
             {% if recent_entries %}
-            <div class="table-wrapper" style="border: none; border-radius: 0;">
-                <table class="dense-table">
-                    <thead>
-                        <tr>
-                            <th>Date</th>
-                            <th>Customer</th>
-                            <th>Challan</th>
-                            <th>Brick Type</th>
-                            <th class="text-right">Qty</th>
-                            <th class="text-right">Total (৳)</th>
-                            <th>Payment</th>
-                            <th style="text-align: center;">AutoBiz ERP</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for entry in recent_entries %}
-                        <tr>
-                            <td class="font-mono text-xs" style="white-space: nowrap;">{{ entry.date.strftime('%d/%m/%y') }}</td>
-                            <td>
-                                <a href="/reports/ledger?customer={{ entry.customer_name }}" style="color: inherit; text-decoration: none; font-weight: 600; display: inline-flex; align-items: center;" title="View Ledger for {{ entry.customer_name }}">
-                                    <span class="party-avatar">{{ entry.customer_name[:2]|upper }}</span>
-                                    <span>{{ entry.customer_name }}</span>
-                                </a>
-                            </td>
-                            <td class="font-mono text-xs text-muted">{{ entry.challan_no or '-' }}</td>
-                            <td><span class="badge badge-blue" style="font-size: 11px;">{{ entry.brick_type }}</span></td>
-                            <td class="text-right num font-mono" style="font-weight: 600;">{{ "{:,.0f}".format(entry.quantity) }}</td>
-                            <td class="text-right num font-mono" style="font-weight: 700; color: var(--text);">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
-                            <td>
-                                {% if entry.payment_type == 'CASH' %}
-                                    <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
-                                {% elif entry.payment_type == 'ADVANCE' %}
-                                    <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
-                                {% elif entry.payment_type == 'CHEQUE' %}
-                                    <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
-                                {% else %}
-                                    <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+            <div class="desktop-only">
+                <div class="table-wrapper" style="border: none; border-radius: 0;">
+                    <table class="dense-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Customer</th>
+                                <th>Challan</th>
+                                <th>Brick type</th>
+                                <th class="text-right">Qty</th>
+                                <th class="text-right">Total (৳)</th>
+                                <th>Payment</th>
+                                <th class="text-center">AutoBiz ERP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for entry in recent_entries %}
+                            <tr>
+                                <td class="font-mono text-xs text-muted" style="white-space: nowrap;">{{ entry.date.strftime('%d/%m/%y') }}</td>
+                                <td>
+                                    <a href="/reports/ledger?customer={{ entry.customer_name }}" style="color: var(--text); text-decoration: none; font-weight: 500;" title="View ledger for {{ entry.customer_name }}">
+                                        {{ entry.customer_name }}
+                                    </a>
+                                </td>
+                                <td class="font-mono text-xs text-muted">{{ entry.challan_no or '-' }}</td>
+                                <td class="text-sm" style="color: var(--text-secondary);">{{ entry.brick_type }}</td>
+                                <td class="text-right num font-mono">{{ "{:,.0f}".format(entry.quantity) }}</td>
+                                <td class="text-right num font-mono" style="font-weight: 500; color: var(--text);">৳{{ "{:,.0f}".format(entry.total_amount) }}</td>
+                                <td>
+                                    {% if entry.payment_type == 'CASH' %}
+                                        <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                                    {% elif entry.payment_type == 'ADVANCE' %}
+                                        <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                                    {% elif entry.payment_type == 'CHEQUE' %}
+                                        <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
+                                    {% else %}
+                                        <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    {% if entry.synced_to_erp %}
+                                        <span class="badge badge-synced">Synced</span>
+                                    {% else %}
+                                        <span class="badge badge-pending">Pending</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="mobile-only app-list">
+                {% for entry in recent_entries %}
+                <div class="app-list-item">
+                    <div class="app-list-top">
+                        <div>
+                            <a href="/reports/ledger?customer={{ entry.customer_name }}" class="app-list-title" style="text-decoration: none;">{{ entry.customer_name }}</a>
+                            <div class="app-list-sub">
+                                <span class="font-mono">{{ entry.date.strftime('%d/%m/%y') }}</span>
+                                {% if entry.challan_no %}
+                                <span class="font-mono">#{{ entry.challan_no }}</span>
                                 {% endif %}
-                            </td>
-                            <td style="text-align: center;">
-                                {% if entry.synced_to_erp %}
-                                    <span class="badge badge-synced">
-                                        <i data-lucide="check-circle-2" style="width: 12px; height: 12px;"></i>
-                                        <span>Synced</span>
-                                    </span>
-                                {% else %}
-                                    <span class="badge badge-pending">
-                                        <i data-lucide="clock" style="width: 12px; height: 12px;"></i>
-                                        <span>Pending</span>
-                                    </span>
-                                {% endif %}
-                            </td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+                                <span>{{ entry.brick_type }}</span>
+                            </div>
+                        </div>
+                        <div class="app-list-amount">
+                            <div>৳{{ "{:,.0f}".format(entry.total_amount) }}</div>
+                            <div class="text-xs text-muted font-mono" style="font-weight: 400;">{{ "{:,.0f}".format(entry.quantity) }} PIS</div>
+                        </div>
+                    </div>
+                    <div class="app-list-meta">
+                        {% if entry.payment_type == 'CASH' %}
+                            <span class="badge badge-cash"><span class="badge-dot"></span>Cash</span>
+                        {% elif entry.payment_type == 'ADVANCE' %}
+                            <span class="badge badge-advance"><span class="badge-dot"></span>Advance</span>
+                        {% elif entry.payment_type == 'CHEQUE' %}
+                            <span class="badge badge-info"><span class="badge-dot"></span>Cheque</span>
+                        {% else %}
+                            <span class="badge badge-due"><span class="badge-dot"></span>Due</span>
+                        {% endif %}
+                        {% if entry.synced_to_erp %}
+                            <span class="badge badge-synced">Synced</span>
+                        {% else %}
+                            <span class="badge badge-pending">Pending</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
             </div>
             {% else %}
-            <div class="empty-state" style="padding: 48px 20px;">
+            <div class="empty-state">
                 <div class="empty-icon-box">
                     <i data-lucide="inbox" class="icon-lg"></i>
                 </div>
-                <h3>No Dispatches Recorded Yet</h3>
-                <p>Upload a handwritten memo or record a sale to see real-time transactions here.</p>
+                <h3>No dispatches recorded yet</h3>
+                <p>Upload a handwritten memo or record a sale to see transactions here</p>
                 <a href="/upload" class="btn btn-primary mt-4">
                     <i data-lucide="scan-line" class="icon"></i>
                     <span>Upload First Memo</span>
@@ -387,88 +350,65 @@
         </div>
     </div>
 
-    <!-- Right Column: Operational Distribution & Mix -->
+    <!-- Right Column: Brick Grade & Payment Breakdowns -->
     <div style="display: flex; flex-direction: column; gap: 20px;">
-        <!-- Brick Grade Mix -->
         <div class="card" style="margin-bottom: 0;">
-            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="layers" class="icon text-primary"></i>
-                    <h2 style="font-size: 15px; margin: 0;">Top Brick Grades</h2>
-                </div>
-                <a href="/reports/monthly" class="text-xs text-muted" style="text-decoration: none;">View All</a>
+            <div class="card-header">
+                <h2>Top brick grades</h2>
+                <a href="/reports/monthly" class="text-xs text-muted">View all</a>
             </div>
             <div class="card-body">
                 {% if brick_stats %}
                     {% for bs in brick_stats %}
                     <div class="distribution-item">
                         <div class="distribution-meta">
-                            <span style="color: #334155;">{{ bs.type }}</span>
-                            <span class="font-mono text-muted">{{ "{:,.0f}".format(bs.quantity) }} PIS ({{ bs.percentage }}%)</span>
+                            <span style="color: var(--text);">{{ bs.type }}</span>
+                            <span class="font-mono text-xs text-muted">{{ "{:,.0f}".format(bs.quantity) }} PIS ({{ bs.percentage }}%)</span>
                         </div>
                         <div class="distribution-track">
-                            <div class="distribution-fill" style="width: {{ bs.percentage }}%; background: {% if loop.index == 1 %}#2563eb{% elif loop.index == 2 %}#0284c7{% elif loop.index == 3 %}#d97706{% else %}#64748b{% endif %};"></div>
+                            <div class="distribution-fill" style="width: {{ bs.percentage }}%; background: {% if loop.index == 1 %}#4a5d23{% elif loop.index == 2 %}#4e5344{% elif loop.index == 3 %}#6d7262{% else %}#a3a899{% endif %};"></div>
                         </div>
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-xs text-muted">No category data recorded yet.</p>
+                    <p class="text-xs text-muted">No category data recorded yet</p>
                 {% endif %}
             </div>
         </div>
 
-        <!-- Payment Method Distribution -->
         <div class="card" style="margin-bottom: 0;">
-            <div class="card-header" style="display: flex; align-items: center; justify-content: space-between;">
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <i data-lucide="credit-card" class="icon text-primary"></i>
-                    <h2 style="font-size: 15px; margin: 0;">Payment Split</h2>
-                </div>
-                <span class="text-xs text-muted">All-Time</span>
+            <div class="card-header">
+                <h2>Payment split</h2>
+                <span class="text-xs text-muted">All-time</span>
             </div>
             <div class="card-body">
                 {% if payment_stats %}
                     {% for ps in payment_stats %}
                     <div class="distribution-item">
                         <div class="distribution-meta">
-                            <span style="display: flex; align-items: center; gap: 6px;">
+                            <span style="display: flex; align-items: center; gap: 8px; color: var(--text);">
                                 {% if ps.type == 'CASH' %}
-                                    <span class="badge-dot" style="background: #10b981;"></span> Cash
+                                    <span class="badge-dot" style="background: #16a34a;"></span> Cash
                                 {% elif ps.type == 'ADVANCE' %}
-                                    <span class="badge-dot" style="background: #f59e0b;"></span> Advance
+                                    <span class="badge-dot" style="background: #d97706;"></span> Advance
                                 {% elif ps.type == 'CHEQUE' %}
                                     <span class="badge-dot" style="background: #0284c7;"></span> Cheque
                                 {% else %}
-                                    <span class="badge-dot" style="background: #ef4444;"></span> Due / Credit
+                                    <span class="badge-dot" style="background: #dc2626;"></span> Due / Credit
                                 {% endif %}
                             </span>
-                            <span class="font-mono" style="font-weight: 700; color: var(--text);">৳{{ "{:,.0f}".format(ps.amount) }} ({{ ps.percentage }}%)</span>
+                            <span class="font-mono text-xs" style="font-weight: 500; color: var(--text);">৳{{ "{:,.0f}".format(ps.amount) }} ({{ ps.percentage }}%)</span>
                         </div>
                         <div class="distribution-track">
-                            <div class="distribution-fill" style="width: {{ ps.percentage }}%; background: {% if ps.type == 'CASH' %}#10b981{% elif ps.type == 'ADVANCE' %}#f59e0b{% elif ps.type == 'CHEQUE' %}#0284c7{% else %}#ef4444{% endif %};"></div>
+                            <div class="distribution-fill" style="width: {{ ps.percentage }}%; background: {% if ps.type == 'CASH' %}#16a34a{% elif ps.type == 'ADVANCE' %}#d97706{% elif ps.type == 'CHEQUE' %}#0284c7{% else %}#dc2626{% endif %};"></div>
                         </div>
                     </div>
                     {% endfor %}
                 {% else %}
-                    <p class="text-xs text-muted">No payment data recorded yet.</p>
+                    <p class="text-xs text-muted">No payment data recorded yet</p>
                 {% endif %}
             </div>
         </div>
-
-        <!-- Pending OCR Batches Alert (if any) -->
-        {% if pending_batches and pending_batches > 0 %}
-        <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: var(--radius-md); padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <i data-lucide="alert-circle" style="color: #d97706; width: 18px; height: 18px; flex-shrink: 0;"></i>
-                <div style="font-size: 13px; color: #92400e;">
-                    <strong>{{ pending_batches }} Pending Memo Batch{{ 'es' if pending_batches > 1 else '' }}</strong> waiting for review.
-                </div>
-            </div>
-            <a href="/upload" class="btn btn-outline btn-xs" style="background: #ffffff; border-color: #fcd34d; color: #b45309;">
-                Review
-            </a>
-        </div>
-        {% endif %}
     </div>
 </div>
 {% endblock %}

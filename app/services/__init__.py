@@ -1,1 +1,1 @@
-# SetuSync Services Package
+# Smart Scan Services Package

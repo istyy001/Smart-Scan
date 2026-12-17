@@ -64,38 +64,66 @@
     </div>
     <div class="card-body" style="padding: 0;">
         {% if summary %}
-        <div class="table-wrapper" style="border: none; border-radius: 0;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Type Of Bricks</th>
-                        <th class="text-right">Total Quantity</th>
-                        <th>Unit</th>
-                        <th class="text-right">Head Office Dispatch</th>
-                        <th class="text-right">Factory Dispatch</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in summary %}
-                    <tr>
-                        <td><strong>{{ item.brick_type }}</strong></td>
-                        <td class="text-right num">{{ "{:,.0f}".format(item.quantity) }}</td>
-                        <td><span class="badge badge-gray">{{ item.unit }}</span></td>
-                        <td class="text-right num">{{ "{:,.0f}".format(item.head_office) }}</td>
-                        <td class="text-right num">{{ "{:,.0f}".format(item.factory) }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-                <tfoot>
-                    <tr class="total-row">
-                        <td><strong>GRAND TOTAL</strong></td>
-                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_qty) }}</strong></td>
-                        <td></td>
-                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_ho) }}</strong></td>
-                        <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_factory) }}</strong></td>
-                    </tr>
-                </tfoot>
-            </table>
+        <div class="desktop-only">
+            <div class="table-wrapper" style="border: none; border-radius: 0;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Type Of Bricks</th>
+                            <th class="text-right">Total Quantity</th>
+                            <th>Unit</th>
+                            <th class="text-right">Head Office Dispatch</th>
+                            <th class="text-right">Factory Dispatch</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in summary %}
+                        <tr>
+                            <td><strong>{{ item.brick_type }}</strong></td>
+                            <td class="text-right num">{{ "{:,.0f}".format(item.quantity) }}</td>
+                            <td><span class="badge badge-gray">{{ item.unit }}</span></td>
+                            <td class="text-right num">{{ "{:,.0f}".format(item.head_office) }}</td>
+                            <td class="text-right num">{{ "{:,.0f}".format(item.factory) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="total-row">
+                            <td><strong>GRAND TOTAL</strong></td>
+                            <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_qty) }}</strong></td>
+                            <td></td>
+                            <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_ho) }}</strong></td>
+                            <td class="text-right num"><strong>{{ "{:,.0f}".format(grand_total_factory) }}</strong></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+        <div class="mobile-only">
+            <div class="app-list">
+                {% for item in summary %}
+                <div class="app-list-item">
+                    <div class="app-list-top">
+                        <div>
+                            <div class="app-list-title">{{ item.brick_type }}</div>
+                            <div class="app-list-sub">
+                                <span class="font-mono">HO: {{ "{:,.0f}".format(item.head_office) }}</span>
+                                <span class="font-mono">Factory: {{ "{:,.0f}".format(item.factory) }}</span>
+                            </div>
+                        </div>
+                        <div class="app-list-amount">
+                            <div>{{ "{:,.0f}".format(item.quantity) }}</div>
+                            <div class="text-xs text-muted" style="font-weight: 400;">{{ item.unit }}</div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="app-list-footer">
+                <span>Grand total</span>
+                <span class="font-mono">{{ "{:,.0f}".format(grand_total_qty) }}</span>
+            </div>
         </div>
         {% else %}
         <div class="empty-state">

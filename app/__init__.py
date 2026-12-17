@@ -1,1 +1,1 @@
-# SetuSync App Package
+# Smart Scan App Package

@@ -15,7 +15,7 @@ from app.models import SalesEntry, UploadBatch
 # Import route modules
 from app.routes import auth_routes, upload_routes, entry_routes, report_routes, api_routes, credit_routes
 
-app = FastAPI(title="SetuSync", docs_url="/docs", redoc_url=None)
+app = FastAPI(title="Smart Scan", docs_url="/docs", redoc_url=None)
 
 # Enable GZip Compression for payloads >= 500 bytes (reduces HTML/JSON/CSS transfer size by 75-80%)
 app.add_middleware(GZipMiddleware, minimum_size=500)
@@ -85,10 +85,15 @@ async def favicon():
     return FileResponse("static/favicon.ico")
 
 
+@app.get("/sw.js", include_in_schema=False)
+async def service_worker():
+    return FileResponse("static/sw.js", media_type="application/javascript")
+
+
 @app.get("/health")
 async def health_check():
     """Lightweight health check endpoint for cron jobs and uptime monitoring."""
-    return {"status": "ok", "app": "SetuSync"}
+    return {"status": "ok", "app": "Smart Scan"}
 
 
 @app.get("/", response_class=HTMLResponse)

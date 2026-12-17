@@ -1,114 +1,68 @@
-# SetuSync Enterprise
+# Smart Scan
 
-> **Sales Automation & Management Platform for H. Auto Bricks Limited**  
-> Designed and architected by [SetuOps](https://setuops.xyz)
+<p align="left">
+  <img src="static/img/logo.png" alt="Smart Scan Logo" width="72" height="72">
+</p>
 
-SetuSync automates the daily brick sales workflow - transforming physical handwritten daily memos into structured digital ledger entries, verified daily/monthly accounting reports, and instant one-click synchronization with AutoBiz ERP.
+**Smart Scan** is a responsive web app, PWA, Chrome extension, and Android app for handwritten dispatch memo OCR, daily/monthly sales ledgers, and one-click **AutoBiz ERP** synchronization.
 
-## Core Capabilities
+## Features
 
-1. **AI Vision Transcription**: Multimodal GPT-4o Vision extracts handwritten Bengali memos with party names, vehicle numbers, quantities, and rates.
-2. **Review & Verification Grid**: Real-time editable grid with keyboard navigation to review and edit extracted figures.
-3. **Automated Accounting Pipeline**: Auto-updates all-time sales records, daily reports, and party-wise running balance ledgers.
-4. **Excel Export**: Pixel-perfect `.xlsx` exports matching the company's official spreadsheets with auto-styled columns and formulas.
-5. **AutoBiz ERP Chrome Extension**: Manifest V3 browser extension to autofill ERP Sales Memo vouchers with zero manual typing.
+- **AI Vision Memo OCR**: Extracts handwritten memos (party names, vehicle numbers, challans, quantities, and rates) via OpenRouter Vision.
+- **Editable Review Grid**: Inline table editing with keyboard navigation before committing to the database.
+- **Accounting & Reports**: Executive dashboard, Sales Explorer with multi-filters & infinite scroll, Daily Sales Report, Monthly Category Summary, and Party Ledger with running balances.
+- **Excel Export**: Formatted `.xlsx` exports for sales registries, daily sheets, monthly summaries, and party ledgers.
+- **Mobile App & PWA**: Olive & white responsive UI with a 5-tab mobile bottom bar, installable PWA (`manifest.webmanifest` + `sw.js`), and a native Android WebView wrapper (`android-app/`).
+- **AutoBiz ERP Chrome Extension**: Manifest V3 extension (`extension/`) to autofill ERP Sales Memo vouchers.
 
-## Key Features
-
-- Multimodal handwritten memo OCR (OpenRouter API + GPT-4o Vision)
-- Daily sales report matching official HAB corporate template
-- Monthly brick category distribution with Head Office vs. Factory breakdown
-- Party-wise ledger with automatic running balance computation
-- Native Excel export (`openpyxl`) for all financial views
-- Chrome extension for AutoBiz ERP form automation
-- Single-user authenticated session security
-- Fully responsive, high-performance UI (zero emojis, crisp Lucide vector icons)
-- Print-optimized layouts for official records
-
-## Technology Stack
-
-- **Backend**: Python FastAPI with SQLAlchemy ORM
-- **Database**: SQLite (local development) / PostgreSQL (production)
-- **Frontend**: Responsive modern HTML/CSS/JS + Jinja2 + Lucide vector icons
-- **AI/OCR**: OpenRouter Vision API (GPT-4o Vision)
-- **Extension**: Chrome Manifest V3 (Content Script + Popup)
-- **Reporting**: openpyxl streaming binary generator
-
-## Quick Start
-
-### 1. Setup Environment
+## Quick Start (Local)
 
 ```bash
-git clone https://github.com/SETUOPS-HQ/SetuSync.git
-cd SetuSync
+python -m venv .venv
+.venv\Scripts\activate        # Windows (or: source .venv/bin/activate on macOS/Linux)
 pip install -r requirements.txt
-```
-
-### 2. Configure Environment
-
-```bash
-cp .env.example .env
-# Configure OPENROUTER_API_KEY in .env
-```
-
-### 3. Launch Application
-
-```bash
+cp .env.example .env          # Add your OPENROUTER_API_KEY
 python -m uvicorn main:app --reload
 ```
 
-Access `http://localhost:8000`:
-- **Admin Account**: `admin` / `admin123` (Unlimited credits, master OpenRouter key management, credit approvals)
-- **Client Account**: `client` / `client123` (Credit-based, 1 memo = 1 credit, bKash recharge)
+Open `http://127.0.0.1:8000`:
+- **Admin**: `admin` / `admin123`
+- **Client**: `client` / `client123`
 
-### 4. Install Chrome Extension
+## Android Release APK (`android-app/`)
 
-1. Navigate to `chrome://extensions/`
-2. Enable "Developer mode"
-3. Click "Load unpacked" and select the `extension/` directory
-4. Click the SetuSync icon, open Settings, and enter your server URL and API key
+1. Push this repository to GitHub.
+2. Open **Actions -> Build Smart Scanner Android Release APK -> Run workflow**.
+3. Download the `.apk` artifact and install it on your Android phone, then enter your live server URL on first launch.
+
+## Chrome Extension (`extension/`)
+
+1. Open `chrome://extensions/` and enable **Developer mode**.
+2. Click **Load unpacked** and select `extension/` (or use `extension.zip`).
+3. Open **Settings** in Smart Scan, copy your API key, and paste it into the extension popup.
 
 ## Project Structure
 
-```
-SetuSync/
-├── main.py                    # FastAPI application & entry point
-├── requirements.txt           # Python dependencies
-├── app/
-│   ├── config.py              # Application settings & dotenv
-│   ├── database.py            # SQLAlchemy database engine & migration logic
-│   ├── models.py              # User, Customer, UploadBatch, SalesEntry, CreditRequest
-│   ├── schemas.py             # Pydantic validation schemas
-│   ├── auth.py                # RBAC session auth & API key handling
-│   ├── services/
-│   │   └── ocr.py             # OpenRouter Vision OCR pipeline
-│   └── routes/
-│       ├── auth_routes.py     # Authentication endpoints
-│       ├── upload_routes.py   # Memo image processing & credit deduction
-│       ├── entry_routes.py    # Sales entry management
-│       ├── report_routes.py   # Reports & Excel generators
-│       ├── credit_routes.py   # bKash recharge & admin credit approvals
-│       └── api_routes.py      # Chrome extension REST endpoints & Settings
-├── templates/                 # Jinja2 templates (Lucide icons, modern theme)
-├── static/                    # CSS, JS, favicons & brand assets
-├── extension/                 # Chrome Manifest V3 extension
-├── resources/                 # Reference memos, branding source, Excel samples
-└── uploads/                   # Uploaded memo images & payment proofs
+```text
+Smart Scanner/
+├── main.py                  # FastAPI entry point
+├── app/                     # Config, auth, models, OCR & route handlers
+├── templates/               # Olive & white responsive Jinja2 UI
+├── static/                  # CSS, JS, PWA manifest, service worker & icons
+├── android-app/             # Native Android WebView app project
+├── extension/               # Chrome Manifest V3 extension
+├── tests/                   # Pytest suite
+├── render.yaml              # Render free-tier deployment blueprint
+├── railway.json             # Railway deployment config
+└── Procfile                 # Process start command
 ```
 
-## Production Deployment (Railway)
+## Free Deployment Options
 
-1. Connect the GitHub repository to [Railway](https://railway.app)
-2. Provision a PostgreSQL service
-3. Configure environment variables:
-   - `DATABASE_URL` (injected automatically by Railway PostgreSQL)
-   - `OPENROUTER_API_KEY`
-   - `SECRET_KEY`
-   - `ADMIN_USERNAME`
-   - `ADMIN_PASSWORD`
-   - `APP_URL`
+1. **Render (Recommended — Free Tier)**: `render.yaml` is already included. Push to GitHub, go to [render.com](https://render.com) -> **New + -> Blueprint**, connect your repo, and add `OPENROUTER_API_KEY` + `SECRET_KEY` in Environment Variables.
+2. **Koyeb (Free Web Service)**: Connect your GitHub repo on [koyeb.com](https://www.koyeb.com), set build command `pip install -r requirements.txt`, run command `uvicorn main:app --host 0.0.0.0 --port $PORT`, and add your `.env` variables.
+3. **Railway (Free Trial / Hobby)**: `railway.json` is included; connect your repo on [railway.app](https://railway.app) and attach a PostgreSQL database (`DATABASE_URL`).
 
 ## License
 
-Private Enterprise Application - H. Auto Bricks Limited / [SetuOps](https://setuops.xyz)
-
+MIT License — see [LICENSE](LICENSE).

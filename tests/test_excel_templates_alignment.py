@@ -122,7 +122,7 @@ def test_monthly_excel_template_alignment(client_with_data):
 
     ws = wb[sheet_title]
     # Header block checks
-    assert ws["A1"].value == "H.Auto Bricks Limited"
+    assert ws["A1"].value == "Smart Scan"
     assert ws["A2"].value == "Sales Report"
     assert "Date " in str(ws["A3"].value)
 

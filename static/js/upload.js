@@ -1,5 +1,5 @@
 /**
- * SetuSync Upload Page - JavaScript
+ * Smart Scan Upload Page - JavaScript
 
  * Handles image upload, OCR processing, inline table editing, and commit flow.
  */

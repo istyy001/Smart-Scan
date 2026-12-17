@@ -7,11 +7,11 @@ load_dotenv(override=True)
 class Settings:
     """Application settings loaded from environment variables."""
 
-    APP_NAME: str = os.getenv("APP_NAME", "SetuSync")
+    APP_NAME: str = os.getenv("APP_NAME", "Smart Scan")
     APP_URL: str = os.getenv("APP_URL", "http://localhost:8000")
     SECRET_KEY: str = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
     
-    _raw_db_url: str = os.getenv("DATABASE_URL", "sqlite:///./setusync.db")
+    _raw_db_url: str = os.getenv("DATABASE_URL", "sqlite:///./smart_scanner.db")
     if _raw_db_url.startswith("postgres://"):
         _raw_db_url = _raw_db_url.replace("postgres://", "postgresql://", 1)
     DATABASE_URL: str = _raw_db_url

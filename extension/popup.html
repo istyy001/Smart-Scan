@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SetuSync - AutoBiz ERP Bridge</title>
+    <title>Smart Scan - AutoBiz ERP Bridge</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -13,14 +13,14 @@
     <!-- Header -->
     <div class="popup-header">
         <div class="popup-brand">
-            <img src="icons/icon48.png" alt="SetuSync Logo" class="popup-logo-img">
+            <img src="icons/icon48.png" alt="Smart Scan Logo" class="popup-logo-img">
             <div>
-                <div class="popup-title">SetuSync</div>
+                <div class="popup-title">Smart Scan</div>
                 <div class="popup-subtitle">AutoBiz ERP Bridge</div>
             </div>
         </div>
         <div class="header-tools">
-            <button class="icon-btn" id="openDashboardBtn" title="Open SetuSync Portal" aria-label="Open Dashboard">
+            <button class="icon-btn" id="openDashboardBtn" title="Open Smart Scan Portal" aria-label="Open Dashboard">
                 <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
                     <polyline points="15 3 21 3 21 9"></polyline>
@@ -39,13 +39,13 @@
     <!-- Settings Panel (hidden by default) -->
     <div id="settingsPanel" class="settings-panel hidden">
         <div class="form-group">
-            <label>SetuSync Server URL</label>
+            <label>Smart Scan Server URL</label>
             <input type="text" id="serverUrl" placeholder="http://127.0.0.1:8000">
         </div>
         <div class="form-group">
             <label>Client API Key</label>
             <input type="password" id="apiKey" placeholder="Paste your API key from Settings">
-            <span class="field-hint">Find in SetuSync &rarr; Settings &rarr; Chrome Extension Key</span>
+            <span class="field-hint">Find in Smart Scan &rarr; Settings &rarr; Chrome Extension Key</span>
         </div>
         <button class="btn btn-primary btn-full" id="saveSettings">Save Settings</button>
         <div id="settingsMsg" class="msg hidden"></div>

@@ -1,5 +1,5 @@
 /**
- * SetuSync Chrome Extension - Popup Logic (v1.3.0)
+ * Smart Scan Chrome Extension - Popup Logic (v1.3.0)
  * Handles client settings, live credit tracking, voucher fetching, and AutoBiz ERP form filling.
  */
 
@@ -222,7 +222,7 @@ async function loadEntries() {
 
     const date = document.getElementById('entryDate').value;
     const list = document.getElementById('entriesList');
-    list.innerHTML = '<div class="empty-msg">Fetching vouchers from SetuSync...</div>';
+    list.innerHTML = '<div class="empty-msg">Fetching vouchers from Smart Scan...</div>';
 
     const includeSynced = filterMode === 'all';
 
@@ -379,7 +379,7 @@ async function fillForm(entryId) {
         if (!responded) {
             responded = true;
             if (btn) { btn.innerHTML = originalHtml; btn.style.pointerEvents = 'auto'; }
-            alert('SetuSync Autofill Notice: Could not locate the AutoBiz ERP Sales Memo form.\n\nPlease verify:\n1. You are viewing the AutoBiz ERP Sales Memo (Invoice) page.\n2. Refresh (F5) the AutoBiz ERP tab and click Autofill again.');
+            alert('Smart Scan Autofill Notice: Could not locate the AutoBiz ERP Sales Memo form.\n\nPlease verify:\n1. You are viewing the AutoBiz ERP Sales Memo (Invoice) page.\n2. Refresh (F5) the AutoBiz ERP tab and click Autofill again.');
         }
     }, 3500);
 
@@ -410,7 +410,7 @@ async function fillForm(entryId) {
         } else {
             if (btn) btn.innerHTML = originalHtml;
             const msg = response ? (response.error || response.reason || 'Sales form not found') : 'No response from page';
-            alert(`SetuSync Autofill Notice: ${msg}\n\nPlease verify that the AutoBiz ERP Sales Memo page is open and refreshed (F5).`);
+            alert(`Smart Scan Autofill Notice: ${msg}\n\nPlease verify that the AutoBiz ERP Sales Memo page is open and refreshed (F5).`);
         }
     });
 }

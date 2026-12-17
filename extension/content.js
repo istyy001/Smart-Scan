@@ -1,5 +1,5 @@
 /**
- * SetuSync Chrome Extension - Content Script
+ * Smart Scan Chrome Extension - Content Script
  * Runs on the AutoBiz ERP page and fills the Sales Memo form.
  * 
  * AutoBiz ERP form fields (from the screenshot):
@@ -43,14 +43,14 @@ function hasSalesForm(doc) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     if (message.action === 'FILL_FORM') {
         try {
-            console.log('[SetuSync] Received FILL_FORM message in frame:', window.location.href);
+            console.log('[Smart Scan] Received FILL_FORM message in frame:', window.location.href);
 
             // 1. Check if THIS frame's document has the sales form
             if (hasSalesForm(document)) {
-                console.log('[SetuSync] Active sales form detected in frame:', window.location.href);
+                console.log('[Smart Scan] Active sales form detected in frame:', window.location.href);
                 const count = fillAutoBizForm(message.data, document);
                 if (count > 0) {
-                    console.log(`[SetuSync] Successfully filled ${count} fields in direct document`);
+                    console.log(`[Smart Scan] Successfully filled ${count} fields in direct document`);
                     sendResponse({ success: true, frame: 'direct', count });
                     return true;
                 }
@@ -62,10 +62,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 try {
                     const frameDoc = frame.contentDocument || frame.contentWindow?.document;
                     if (frameDoc && hasSalesForm(frameDoc)) {
-                        console.log('[SetuSync] Active sales form detected in child frame:', frame.src || frame.name);
+                        console.log('[Smart Scan] Active sales form detected in child frame:', frame.src || frame.name);
                         const count = fillAutoBizForm(message.data, frameDoc);
                         if (count > 0) {
-                            console.log(`[SetuSync] Successfully filled ${count} fields in child frame`);
+                            console.log(`[Smart Scan] Successfully filled ${count} fields in child frame`);
                             sendResponse({ success: true, frame: 'child_frame', count });
                             return true;
                         }
@@ -77,9 +77,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
             // DO NOT call sendResponse!
             // Another frame in this tab (e.g. mainFrame / invoice.jsp) contains the form
             // and must be allowed to respond without being blocked by this empty frame.
-            console.log('[SetuSync] No sales form in this frame, yielding:', window.location.href);
+            console.log('[Smart Scan] No sales form in this frame, yielding:', window.location.href);
         } catch (e) {
-            console.error('[SetuSync] Fill error in frame:', e);
+            console.error('[Smart Scan] Fill error in frame:', e);
         }
     }
     return false;
@@ -330,9 +330,9 @@ function setField(elOrSelector, value, targetDoc = document) {
 
     // Visual flash highlight
     try {
-        el.classList.remove('setusync-highlight');
+        el.classList.remove('smart-scanner-highlight');
         void el.offsetWidth;
-        el.classList.add('setusync-highlight');
+        el.classList.add('smart-scanner-highlight');
     } catch (e) {}
 
     return true;
@@ -343,7 +343,7 @@ function setField(elOrSelector, value, targetDoc = document) {
  * Returns the count of successfully filled fields.
  */
 function fillAutoBizForm(entry, targetDoc = document) {
-    console.log('[SetuSync] Starting AutoBiz ERP form autofill with entry:', entry);
+    console.log('[Smart Scan] Starting AutoBiz ERP form autofill with entry:', entry);
     let filledCount = 0;
 
     // 0. Ensure Sales radio option is selected (AutoBiz ERP uses value="S")
@@ -353,7 +353,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         salesRadio.dispatchEvent(new Event('input', { bubbles: true }));
         salesRadio.dispatchEvent(new Event('change', { bubbles: true }));
         salesRadio.dispatchEvent(new Event('click', { bubbles: true }));
-        console.log('[SetuSync] Checked Sales radio');
+        console.log('[Smart Scan] Checked Sales radio');
         filledCount++;
     }
 
@@ -379,7 +379,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     ], 'Reference');
     if (refField) {
         setField(refField, '', targetDoc);
-        console.log('[SetuSync] Reference left blank per requirement');
+        console.log('[Smart Scan] Reference left blank per requirement');
     }
 
     // 1. Date (Row 1 in AutoBiz ERP: Sep 16, 2026, text input above Reference)
@@ -402,7 +402,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
             formatted = `${months[dt.getMonth()]} ${dt.getDate()}, ${dt.getFullYear()}`;
         }
         if (formatted && setField(dateField, formatted, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Date:', formatted, dateField);
+        console.log('[Smart Scan] Filled Date:', formatted, dateField);
     }
 
     // 3. Customer (AutoBiz ERP exact JSF ID: fm:custname)
@@ -417,9 +417,9 @@ function fillAutoBizForm(entry, targetDoc = document) {
     const customerNameToFill = isCash ? 'Cash Sale (Factory)' : (entry.customer_name || '');
     if (customerField && customerNameToFill) {
         if (setField(customerField, customerNameToFill, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Customer:', customerNameToFill, customerField);
+        console.log('[Smart Scan] Filled Customer:', customerNameToFill, customerField);
     } else {
-        console.warn('[SetuSync] Customer field or name not found. Field:', customerField, 'Name:', customerNameToFill);
+        console.warn('[Smart Scan] Customer field or name not found. Field:', customerField, 'Name:', customerNameToFill);
     }
 
     // 4. Remarks (AutoBiz ERP exact JSF ID: fm:memonote)
@@ -442,7 +442,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
             remarksText = [name, place, gatepass].filter(Boolean).join('-');
         }
         if (setField(remarksField, remarksText, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Remarks:', remarksText, remarksField);
+        console.log('[Smart Scan] Filled Remarks:', remarksText, remarksField);
     }
 
     // 5b. Transportation Payable A/C* (AutoBiz ERP exact JSF ID: fm:transport_cost_ac)
@@ -457,13 +457,13 @@ function fillAutoBizForm(entry, targetDoc = document) {
     if (transPayableField) {
         if (transAccount) {
             if (setField(transPayableField, transAccount, targetDoc)) filledCount++;
-            console.log('[SetuSync] Filled Transportation Payable A/C:', transAccount, transPayableField);
+            console.log('[Smart Scan] Filled Transportation Payable A/C:', transAccount, transPayableField);
         } else {
             setField(transPayableField, '', targetDoc);
-            console.log('[SetuSync] Cleared Transportation Payable A/C (Own vehicle/empty)', transPayableField);
+            console.log('[Smart Scan] Cleared Transportation Payable A/C (Own vehicle/empty)', transPayableField);
         }
     } else {
-        console.warn('[SetuSync] Transportation Payable field not found');
+        console.warn('[Smart Scan] Transportation Payable field not found');
     }
 
     // 5. Transportation (fare amount) - In AutoBiz ERP: row directly preceding fm:transport_cost_ac
@@ -484,7 +484,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
             totalTransport = fareNum >= 500 ? Math.round(fareNum) : Math.round(fareNum * Number(entry.quantity || 0));
         }
         if (setField(transportField, totalTransport, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Transportation:', totalTransport, transportField);
+        console.log('[Smart Scan] Filled Transportation:', totalTransport, transportField);
     }
 
     // 6. Loading & Un-Loading - In AutoBiz ERP: row directly following fm:transport_cost_ac
@@ -502,7 +502,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
         const loadVal = parseFloat(entry.loading_unloading);
         if (!isNaN(loadVal) && loadVal > 0) {
             if (setField(loadingField, loadVal, targetDoc)) filledCount++;
-            console.log('[SetuSync] Filled Loading & Un-Loading:', loadVal, loadingField);
+            console.log('[Smart Scan] Filled Loading & Un-Loading:', loadVal, loadingField);
         } else {
             setField(loadingField, '', targetDoc);
         }
@@ -517,7 +517,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     ], 'Sales Commission Payable');
     if (commPayableField && entry.sales_commission_payable) {
         if (setField(commPayableField, entry.sales_commission_payable, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Sales Commission Payable A/C:', entry.sales_commission_payable, commPayableField);
+        console.log('[Smart Scan] Filled Sales Commission Payable A/C:', entry.sales_commission_payable, commPayableField);
     }
 
     // 7. Sales Commission - In AutoBiz ERP: row directly preceding fm:reserve_commission_ac
@@ -533,7 +533,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     }
     if (commissionField) {
         if (setField(commissionField, entry.sales_commission !== undefined ? entry.sales_commission : 0, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Sales Commission:', entry.sales_commission, commissionField);
+        console.log('[Smart Scan] Filled Sales Commission:', entry.sales_commission, commissionField);
     }
 
     // 8. Product Code (AutoBiz ERP exact JSF ID: fm:productname)
@@ -548,9 +548,9 @@ function fillAutoBizForm(entry, targetDoc = document) {
     const prodCode = entry.product_code || getProductCode(entry.brick_type);
     if (productField && prodCode) {
         if (setField(productField, prodCode, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Product Code:', prodCode, productField);
+        console.log('[Smart Scan] Filled Product Code:', prodCode, productField);
     } else {
-        console.warn('[SetuSync] Product Code field or code not found. Field:', productField, 'Code:', prodCode);
+        console.warn('[Smart Scan] Product Code field or code not found. Field:', productField, 'Code:', prodCode);
     }
 
     // 9. Quantity (AutoBiz ERP exact JSF ID: fm:quantity)
@@ -563,7 +563,7 @@ function fillAutoBizForm(entry, targetDoc = document) {
     ], 'Quantity');
     if (qtyField && entry.quantity) {
         if (setField(qtyField, entry.quantity, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Quantity:', entry.quantity, qtyField);
+        console.log('[Smart Scan] Filled Quantity:', entry.quantity, qtyField);
     }
 
     // 10. Unit Price (In AutoBiz ERP: text input immediately preceding Free? checkbox or label Unit Price)
@@ -606,9 +606,9 @@ function fillAutoBizForm(entry, targetDoc = document) {
     if (priceField && unitPrice > 0) {
         formattedPrice = (unitPrice % 1 === 0) ? unitPrice.toString() : unitPrice.toFixed(2);
         if (setField(priceField, formattedPrice, targetDoc)) filledCount++;
-        console.log('[SetuSync] Filled Unit Price:', formattedPrice, priceField);
+        console.log('[Smart Scan] Filled Unit Price:', formattedPrice, priceField);
     } else {
-        console.warn('[SetuSync] Unit Price field or price not found. Field:', priceField, 'Price:', unitPrice);
+        console.warn('[Smart Scan] Unit Price field or price not found. Field:', priceField, 'Price:', unitPrice);
     }
 
     // 11. Discount (Text input in row after Free? checkbox or label Discount)
@@ -631,11 +631,11 @@ function fillAutoBizForm(entry, targetDoc = document) {
     const reapply = () => {
         if (priceField && formattedPrice && priceField.value !== formattedPrice) {
             setField(priceField, formattedPrice, targetDoc);
-            console.log('[SetuSync] Re-applied Unit Price guard:', formattedPrice);
+            console.log('[Smart Scan] Re-applied Unit Price guard:', formattedPrice);
         }
         if (qtyField && entry.quantity && String(qtyField.value) !== String(entry.quantity)) {
             setField(qtyField, entry.quantity, targetDoc);
-            console.log('[SetuSync] Re-applied Quantity guard:', entry.quantity);
+            console.log('[Smart Scan] Re-applied Quantity guard:', entry.quantity);
         }
     };
     setTimeout(reapply, 150);
@@ -654,11 +654,11 @@ function fillAutoBizForm(entry, targetDoc = document) {
  */
 function showFillNotification(entry) {
     // Remove any existing notification
-    const existing = document.getElementById('setusync-notify');
+    const existing = document.getElementById('smart-scanner-notify');
     if (existing) existing.remove();
 
     const div = document.createElement('div');
-    div.id = 'setusync-notify';
+    div.id = 'smart-scanner-notify';
     div.innerHTML = `
         <div style="
             position: fixed;
@@ -699,5 +699,5 @@ style.textContent = `
 `;
 document.head.appendChild(style);
 
-console.log('[SetuSync] Content script loaded - ready to fill AutoBiz ERP forms');
+console.log('[Smart Scan] Content script loaded - ready to fill AutoBiz ERP forms');
 

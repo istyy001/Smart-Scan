@@ -1,1 +1,1 @@
-# SetuSync Routes Package
+# Smart Scan Routes Package

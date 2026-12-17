@@ -2,20 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sign In - SetuSync Enterprise</title>
-    <meta name="description" content="SetuSync secure authentication portal for H. Auto Bricks Limited">
-    
-    <!-- Ultra-fast Google Fonts Preload -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#181c12">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Smart Scan">
+    <link rel="manifest" href="/static/manifest.webmanifest">
+    <title>Sign In - Smart Scan</title>
+    <meta name="description" content="Smart Scan dispatch memo OCR and ERP ledger portal">
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
-    
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+
     <link rel="icon" type="image/x-icon" href="/static/favicon.ico">
     <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png">
     <link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png">
     <link rel="apple-touch-icon" href="/static/img/logo-badge.png">
-    <link rel="stylesheet" href="/static/css/style.css?v=3.2">
+    <link rel="stylesheet" href="/static/css/style.css?v=4.1">
     <script src="/static/js/lucide.min.js" defer></script>
 
     <style>
@@ -30,11 +34,10 @@
             width: 100vw;
             overflow: hidden;
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #0b1120;
-            color: #0f172a;
+            background-color: #f8f9f5;
+            color: #171912;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
-            text-rendering: optimizeLegibility;
         }
 
         .login-split-container {
@@ -45,306 +48,287 @@
             overflow: hidden;
         }
 
-        /* ==================== LEFT SHOWCASE COLUMN ==================== */
+        /* ==================== LEFT OLIVE SHOWCASE ==================== */
         .showcase-pane {
             position: relative;
-            background: linear-gradient(145deg, #070d19 0%, #0f172a 45%, #1e293b 100%);
-            color: #ffffff;
+            background: #181c12;
+            color: #f3f5ee;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: clamp(24px, 4vh, 44px) clamp(28px, 4vw, 56px);
+            padding: 32px 48px;
             height: 100vh;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
             overflow: hidden;
         }
 
-        /* Ambient Geometric Grid Pattern */
-        .showcase-grid-bg {
+        .showcase-pane::before {
+            content: "";
             position: absolute;
             inset: 0;
-            background-image: 
-                linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-            background-size: 36px 36px;
+            background-image: url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1400&q=80");
+            background-size: cover;
+            background-position: center;
+            opacity: 0.16;
+            filter: grayscale(100%) contrast(1.05);
             pointer-events: none;
+            z-index: 0;
         }
 
-        /* Ambient Glow Circles */
-        .showcase-pane::before {
-            content: '';
-            position: absolute;
-            top: -100px;
-            left: -100px;
-            width: 420px;
-            height: 420px;
-            background: radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
-        }
-
-        .showcase-pane::after {
-            content: '';
-            position: absolute;
-            bottom: -80px;
-            right: -80px;
-            width: 440px;
-            height: 440px;
-            background: radial-gradient(circle, rgba(226, 19, 110, 0.18) 0%, transparent 70%);
-            border-radius: 50%;
-            pointer-events: none;
+        .showcase-header,
+        .showcase-main,
+        .showcase-footer {
+            position: relative;
+            z-index: 1;
         }
 
         .showcase-header {
-            position: relative;
-            z-index: 2;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            flex-shrink: 0;
-        }
-
-        .brand-logo-badge {
-            width: 42px;
-            height: 42px;
-            background: #ffffff;
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            flex-shrink: 0;
-            padding: 4px;
-        }
-
-        .brand-titles h2 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 20px;
-            font-weight: 700;
-            letter-spacing: -0.4px;
-            color: #ffffff;
-            line-height: 1.1;
-        }
-
-        .brand-titles span {
-            font-size: 11px;
-            color: #94a3b8;
-            font-weight: 500;
-            letter-spacing: 0.3px;
-        }
-
-        .showcase-main {
-            position: relative;
-            z-index: 2;
-            max-width: 540px;
-            margin: auto 0;
-            padding: 12px 0;
-        }
-
-        .pill-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 4px 12px;
-            border-radius: 30px;
-            font-size: 11px;
-            font-weight: 600;
-            color: #93c5fd;
-            margin-bottom: 14px;
-        }
-
-        .pill-badge-dot {
-            width: 6px;
-            height: 6px;
-            background: #10b981;
-            border-radius: 50%;
-            box-shadow: 0 0 8px #10b981;
-        }
-
-        .showcase-headline {
-            font-family: 'Outfit', sans-serif;
-            font-size: clamp(22px, 2.3vw, 30px);
-            font-weight: 800;
-            line-height: 1.22;
-            letter-spacing: -0.6px;
-            color: #ffffff;
-            margin-bottom: 12px;
-        }
-
-        .showcase-headline span {
-            background: linear-gradient(135deg, #60a5fa 0%, #38bdf8 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .showcase-desc {
-            font-size: 13px;
-            line-height: 1.55;
-            color: #cbd5e1;
-            margin-bottom: 22px;
-            font-weight: 400;
-        }
-
-        /* Compact Feature Cards Grid */
-        .showcase-features {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 10px;
-        }
-
-        .feature-glass-card {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 10px;
-            padding: 10px 14px;
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            transition: background 0.15s ease, border-color 0.15s ease;
-        }
-
-        .feature-glass-card:hover {
-            background: rgba(255, 255, 255, 0.07);
-            border-color: rgba(255, 255, 255, 0.16);
-        }
-
-        .feature-icon-box {
-            width: 34px;
-            height: 34px;
-            border-radius: 8px;
-            background: rgba(37, 99, 235, 0.2);
-            border: 1px solid rgba(59, 130, 246, 0.3);
-            color: #60a5fa;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-
-        .feature-icon-box.emerald {
-            background: rgba(16, 185, 129, 0.2);
-            border-color: rgba(16, 185, 129, 0.35);
-            color: #34d399;
-        }
-
-        .feature-title {
-            font-size: 13px;
-            font-weight: 600;
-            color: #f8fafc;
-            margin-bottom: 2px;
-        }
-
-        .feature-sub {
-            font-size: 11px;
-            color: #94a3b8;
-            line-height: 1.35;
-        }
-
-        .showcase-footer {
-            position: relative;
-            z-index: 2;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            padding-top: 16px;
-            font-size: 12px;
-            color: #94a3b8;
-            flex-shrink: 0;
+            gap: 12px;
         }
 
-        .showcase-footer strong {
-            color: #ffffff;
+        .showcase-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
         }
 
-        /* ==================== RIGHT FORM COLUMN ==================== */
-        .auth-pane {
+        .brand-logo-badge {
+            width: 36px;
+            height: 36px;
             background: #ffffff;
+            border-radius: 8px;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: clamp(20px, 4vh, 40px) clamp(24px, 4vw, 48px);
+            padding: 3px;
+            flex-shrink: 0;
+        }
+
+        .brand-titles h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: #f3f5ee;
+            line-height: 1.2;
+        }
+
+        .brand-titles span {
+            font-size: 12px;
+            color: #939a87;
+            font-weight: 400;
+        }
+
+        .version-tag {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: #b4baa8;
+            background: #222719;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 4px 8px;
+            border-radius: 4px;
+        }
+
+        .showcase-main {
+            max-width: 540px;
+            margin: auto 0;
+        }
+
+        .showcase-headline {
+            font-size: clamp(28px, 2.6vw, 36px);
+            font-weight: 500;
+            line-height: 1.14;
+            letter-spacing: -0.02em;
+            color: #f3f5ee;
+            margin-bottom: 12px;
+        }
+
+        .showcase-desc {
+            font-size: 14px;
+            line-height: 1.55;
+            color: #b4baa8;
+            margin-bottom: 24px;
+            max-width: 46ch;
+        }
+
+        /* 2-Step Workflow Strip */
+        .workflow-strip {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .workflow-step-card {
+            background: #222719;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .workflow-step-num {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            font-weight: 500;
+            color: #d1dbc0;
+            background: #2c3321;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .workflow-step-title {
+            font-size: 13px;
+            font-weight: 500;
+            color: #f3f5ee;
+            margin-bottom: 2px;
+        }
+
+        .workflow-step-sub {
+            font-size: 12px;
+            color: #939a87;
+            line-height: 1.35;
+        }
+
+        /* Product Preview: Sample Ledger Extraction Card */
+        .ledger-preview {
+            background: #222719;
+            border: 1px solid rgba(255, 255, 255, 0.09);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .ledger-preview-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: #b4baa8;
+        }
+
+        .ledger-preview-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #f3f5ee;
+            font-weight: 500;
+        }
+
+        .ledger-preview-meta {
+            font-family: 'IBM Plex Mono', monospace;
+            font-variant-numeric: tabular-nums;
+            color: #939a87;
+        }
+
+        .ledger-preview-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+        }
+
+        .ledger-preview-table th {
+            text-align: left;
+            padding: 8px 16px;
+            font-weight: 500;
+            color: #939a87;
+            background: #1c2015;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .ledger-preview-table td {
+            padding: 10px 16px;
+            color: #f3f5ee;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .ledger-preview-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .ledger-preview-table .num-col {
+            text-align: right;
+            font-family: 'IBM Plex Mono', monospace;
+        }
+
+        .preview-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: #a3c977;
+        }
+
+        .preview-status-pending {
+            color: #939a87;
+        }
+
+        .showcase-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 16px;
+            font-size: 12px;
+            color: #939a87;
+        }
+
+        /* ==================== RIGHT SIGN-IN COLUMN ==================== */
+        .auth-pane {
+            background: #f8f9f5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 48px;
             height: 100vh;
             overflow-y: auto;
-            position: relative;
-            border-left: 1px solid #f1f5f9;
         }
 
         .auth-card-inner {
             width: 100%;
             max-width: 400px;
+            background: #ffffff;
+            border: 1px solid rgba(23, 25, 18, 0.09);
+            border-radius: 16px;
+            padding: 32px 28px;
+            box-shadow: 0 8px 24px rgba(23, 25, 18, 0.05);
         }
 
         .auth-header {
-            margin-bottom: 20px;
+            margin-bottom: 24px;
+        }
+
+        .auth-brand-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 16px;
         }
 
         .auth-header h1 {
-            font-family: 'Outfit', sans-serif;
-            font-size: 26px;
-            font-weight: 700;
-            color: #0f172a;
-            letter-spacing: -0.5px;
+            font-size: 24px;
+            font-weight: 500;
+            color: #171912;
             margin-bottom: 4px;
         }
 
         .auth-header p {
             font-size: 14px;
-            color: #64748b;
+            color: #6d7262;
         }
 
-        /* Quick Roles Bar */
-        .quick-roles-bar {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            margin-bottom: 18px;
-            padding: 8px 12px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-        }
-
-        .quick-roles-title {
-            font-size: 11px;
-            font-weight: 600;
-            color: #64748b;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .role-pill-btn {
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            border-radius: 6px;
-            padding: 3px 9px;
-            font-size: 12px;
-            font-weight: 600;
-            color: #334155;
-            cursor: pointer;
-            transition: all 0.15s ease;
-        }
-
-        .role-pill-btn:hover {
-            border-color: #2563eb;
-            color: #2563eb;
-            background: #eff6ff;
-        }
-
-        .role-pill-dot {
-            width: 6px;
-            height: 6px;
-            border-radius: 50%;
-        }
-        .dot-admin { background: #2563eb; }
-        .dot-client { background: #10b981; }
-
-        /* Form Inputs with Icons */
         .form-field {
             margin-bottom: 16px;
         }
@@ -352,8 +336,8 @@
         .field-label {
             display: block;
             font-size: 13px;
-            font-weight: 600;
-            color: #334155;
+            font-weight: 500;
+            color: #4e5344;
             margin-bottom: 6px;
         }
 
@@ -363,60 +347,59 @@
             align-items: center;
         }
 
-        .input-icon-wrapper i.leading-icon {
+        .input-icon-wrapper i.leading-icon,
+        .input-icon-wrapper svg.leading-icon {
             position: absolute;
-            left: 13px;
+            left: 12px;
             width: 16px;
             height: 16px;
-            color: #94a3b8;
+            color: #6d7262;
             pointer-events: none;
-            transition: color 0.15s ease;
+            transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .form-input-styled {
             width: 100%;
-            height: 42px;
-            padding: 0 40px 0 38px;
+            height: 40px;
+            padding: 0 40px 0 36px;
             font-size: 14px;
             font-family: inherit;
-            border: 1px solid #cbd5e1;
+            border: 1px solid rgba(23, 25, 18, 0.16);
             border-radius: 8px;
             background: #ffffff;
-            color: #0f172a;
-            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            color: #171912;
+            transition: border-color 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .form-input-styled:focus {
             outline: none;
-            border-color: #2563eb;
-            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+            border-color: #4a5d23;
+            box-shadow: 0 0 0 3px rgba(74, 93, 35, 0.18);
         }
 
-        .input-icon-wrapper:focus-within i.leading-icon {
-            color: #2563eb;
+        .input-icon-wrapper:focus-within .leading-icon {
+            color: #4a5d23;
         }
 
-        /* Password Toggle */
         .pw-toggle-btn {
             position: absolute;
-            right: 8px;
+            right: 6px;
             background: transparent;
             border: none;
-            color: #94a3b8;
+            color: #6d7262;
             cursor: pointer;
             padding: 6px;
             display: flex;
             align-items: center;
             justify-content: center;
             border-radius: 4px;
-            transition: color 0.15s ease;
+            transition: color 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .pw-toggle-btn:hover {
-            color: #334155;
+            color: #171912;
         }
 
-        /* Extra Links Bar */
         .form-meta-row {
             display: flex;
             align-items: center;
@@ -428,43 +411,44 @@
         .remember-label {
             display: flex;
             align-items: center;
-            gap: 7px;
+            gap: 8px;
             cursor: pointer;
-            color: #64748b;
-            font-weight: 500;
+            color: #4e5344;
+            font-weight: 400;
             user-select: none;
         }
 
         .remember-label input[type="checkbox"] {
-            accent-color: #2563eb;
-            width: 15px;
-            height: 15px;
+            accent-color: #4a5d23;
+            width: 16px;
+            height: 16px;
             cursor: pointer;
         }
 
-        /* Submit Button with Smooth Spinner */
         .submit-btn {
             width: 100%;
-            height: 44px;
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            height: 40px;
+            background: #4a5d23;
             color: #ffffff;
-            border: none;
+            border: 1px solid #4a5d23;
             border-radius: 8px;
             font-family: inherit;
             font-size: 14px;
-            font-weight: 600;
+            font-weight: 500;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             cursor: pointer;
-            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
-            transition: background 0.15s ease, box-shadow 0.15s ease;
+            transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1), transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .submit-btn:hover {
-            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.35);
+            background: #3b4b1b;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.98);
         }
 
         .submit-spinner {
@@ -473,7 +457,7 @@
             border: 2px solid rgba(255, 255, 255, 0.3);
             border-top-color: #ffffff;
             border-radius: 50%;
-            animation: spin 0.6s linear infinite;
+            animation: spin 700ms linear infinite;
             display: inline-block;
         }
 
@@ -481,12 +465,11 @@
             to { transform: rotate(360deg); }
         }
 
-        /* Alert styling */
         .alert-error-box {
             background: #fef2f2;
             border: 1px solid #fecaca;
             color: #b91c1c;
-            padding: 10px 14px;
+            padding: 10px 12px;
             border-radius: 8px;
             font-size: 13px;
             display: flex;
@@ -499,132 +482,206 @@
             margin-top: 24px;
             text-align: center;
             font-size: 12px;
-            color: #94a3b8;
-            border-top: 1px solid #f1f5f9;
+            color: #6d7262;
+            border-top: 1px solid rgba(23, 25, 18, 0.06);
             padding-top: 16px;
         }
 
-        .auth-footer strong {
-            color: #475569;
+        .mobile-login-hero {
+            display: none;
         }
 
-        /* ==================== RESPONSIVE BREAKPOINTS ==================== */
         @media (max-width: 960px) {
             html, body {
                 height: auto;
                 overflow-y: auto;
+                background: #f8f9f5;
             }
             .login-split-container {
                 grid-template-columns: 1fr;
                 height: auto;
-                min-height: 100vh;
+                min-height: 100dvh;
             }
             .showcase-pane {
                 display: none;
             }
             .auth-pane {
                 height: auto;
-                min-height: 100vh;
-                padding: 40px 24px;
-                border-left: none;
+                min-height: 100dvh;
+                padding: max(20px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+                background: #f8f9f5;
+                flex-direction: column;
+                justify-content: center;
+                gap: 16px;
+            }
+            .mobile-login-hero {
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                width: 100%;
+                max-width: 400px;
+                position: relative;
+                overflow: hidden;
+                background: #181c12;
+                color: #f3f5ee;
+                border-radius: 16px;
+                padding: 16px 20px;
+            }
+            .mobile-login-hero::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                background-image: url("https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=900&q=80");
+                background-size: cover;
+                background-position: center;
+                opacity: 0.18;
+                filter: grayscale(100%) contrast(1.05);
+                pointer-events: none;
+            }
+            .mobile-login-hero > * {
+                position: relative;
+                z-index: 1;
+            }
+            .mobile-login-hero-title {
+                font-size: 15px;
+                font-weight: 600;
+                color: #f3f5ee;
+                line-height: 1.25;
+            }
+            .mobile-login-hero-sub {
+                font-size: 12px;
+                color: #b4baa8;
+                margin-top: 2px;
+            }
+            .auth-card-inner {
+                padding: 24px 20px;
+                max-width: 400px;
+            }
+            .form-input-styled {
+                height: 44px;
+                font-size: 16px;
+            }
+            .submit-btn {
+                height: 44px;
+                font-size: 15px;
             }
         }
     </style>
 </head>
 <body>
     <div class="login-split-container">
-        <!-- ==================== LEFT SHOWCASE COLUMN ==================== -->
+        <!-- Left Olive Showcase & Ledger Preview -->
         <aside class="showcase-pane">
-            <div class="showcase-grid-bg"></div>
-
-            <!-- Header Brand -->
             <div class="showcase-header">
-                <div class="brand-logo-badge">
-                    <img src="/static/img/logo.png" alt="SetuSync Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                <div class="showcase-brand">
+                    <div class="brand-logo-badge">
+                        <img src="/static/img/logo.png" alt="Smart Scan Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                    </div>
+                    <div class="brand-titles">
+                        <h2>Smart Scan</h2>
+                        <span>Dispatch &amp; ERP</span>
+                    </div>
                 </div>
-                <div class="brand-titles">
-                    <h2>SetuSync</h2>
-                    <span>H. Auto Bricks Limited &bull; Executive Automation</span>
-                </div>
+                <span class="version-tag">v1.2</span>
             </div>
 
-            <!-- Central Pitch -->
             <div class="showcase-main">
-                <div class="pill-badge">
-                    <span class="pill-badge-dot"></span>
-                    <span>AI Vision &bull; AutoBiz Sync Active</span>
-                </div>
                 <h1 class="showcase-headline">
-                    Intelligent Memo Digitization &amp; <span>ERP Automation</span>
+                    Handwritten memos to verified ERP ledgers
                 </h1>
                 <p class="showcase-desc">
-                    Empowering H. Auto Bricks Ltd with cutting-edge handwritten Bengali OCR, automated AutoBiz ERP ledger synchronization, and real-time bKash credit recharge pipeline.
+                    Extract handwritten delivery challans, reconcile party balances, and fill AutoBiz ERP vouchers.
                 </p>
 
-                <!-- Features -->
-                <div class="showcase-features">
-                    <div class="feature-glass-card">
-                        <div class="feature-icon-box">
-                            <i data-lucide="scan-text" style="width: 17px; height: 17px;"></i>
-                        </div>
+                <div class="workflow-strip">
+                    <div class="workflow-step-card">
+                        <span class="workflow-step-num">1</span>
                         <div>
-                            <div class="feature-title">Handwritten Memo OCR Vision</div>
-                            <div class="feature-sub">Instantly decode delivery challans, brick volumes, rates &amp; party names</div>
+                            <div class="workflow-step-title">Scan memo photo</div>
+                            <div class="workflow-step-sub">AI OCR reads party, grade, quantity, and rate</div>
                         </div>
                     </div>
+                    <div class="workflow-step-card">
+                        <span class="workflow-step-num">2</span>
+                        <div>
+                            <div class="workflow-step-title">Sync to AutoBiz</div>
+                            <div class="workflow-step-sub">Verify rows and push vouchers in one click</div>
+                        </div>
+                    </div>
+                </div>
 
-                    <div class="feature-glass-card">
-                        <div class="feature-icon-box emerald">
-                            <i data-lucide="refresh-cw" style="width: 17px; height: 17px;"></i>
-                        </div>
-                        <div>
-                            <div class="feature-title">AutoBiz ERP 1-Click Sync</div>
-                            <div class="feature-sub">Chrome Extension automatically fills dispatch forms with zero manual errors</div>
-                        </div>
+                <div class="ledger-preview">
+                    <div class="ledger-preview-header">
+                        <span class="ledger-preview-title">Daily dispatch ledger</span>
+                        <span class="ledger-preview-meta">Sample extraction</span>
                     </div>
-
-                    <div class="feature-glass-card">
-                        <div class="feature-icon-box" style="background: #ffffff; border: 1px solid #cbd5e1; box-shadow: 0 1px 4px rgba(0,0,0,0.06); padding: 4px;">
-                            <img src="/static/img/bkash-logo.png" alt="bKash" style="height: 18px; width: auto; object-fit: contain; display: block;">
-                        </div>
-                        <div>
-                            <div class="feature-title">Credit-Based bKash Pipeline</div>
-                            <div class="feature-sub">Fast bKash credit recharge pipeline with automated admin verification</div>
-                        </div>
-                    </div>
+                    <table class="ledger-preview-table">
+                        <thead>
+                            <tr>
+                                <th>Challan</th>
+                                <th>Party</th>
+                                <th>Grade</th>
+                                <th class="num-col">Qty</th>
+                                <th class="num-col">Amount</th>
+                                <th>ERP</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td style="font-family: 'IBM Plex Mono', monospace; color: #939a87;">4812</td>
+                                <td>M/S Rahman Traders</td>
+                                <td>1st Class</td>
+                                <td class="num-col">4,000</td>
+                                <td class="num-col">৳48,000</td>
+                                <td><span class="preview-status">Synced</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-family: 'IBM Plex Mono', monospace; color: #939a87;">4813</td>
+                                <td>Padma Builders</td>
+                                <td>Picket</td>
+                                <td class="num-col">3,500</td>
+                                <td class="num-col">৳38,500</td>
+                                <td><span class="preview-status">Synced</span></td>
+                            </tr>
+                            <tr>
+                                <td style="font-family: 'IBM Plex Mono', monospace; color: #939a87;">4814</td>
+                                <td>Karim Enterprise</td>
+                                <td>2nd Class</td>
+                                <td class="num-col">2,500</td>
+                                <td class="num-col">৳25,000</td>
+                                <td><span class="preview-status preview-status-pending">Pending</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
 
-            <!-- Footer Badge -->
             <div class="showcase-footer">
-                <div>
-                    Enterprise Build <strong>v1.2</strong> &bull; H. Auto Bricks Ltd
-                </div>
-                <div style="display: flex; align-items: center; gap: 8px;">
-                    <span style="color: #94a3b8;">Architected by</span>
-                    <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: #ffffff; font-weight: 700;">
-                        <img src="/static/img/setu-logo-vector.svg" alt="SetuOps Logo" style="height: 18px; width: 18px; object-fit: contain;">
-                        <span>SetuOps</span>
-                    </a>
-                    <span style="color: rgba(255, 255, 255, 0.3);">&bull;</span>
-                    <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="color: #60a5fa; text-decoration: none; font-weight: 600;">setuops.xyz</a>
-                </div>
+                <span>Smart Scan</span>
+                <span>Enterprise Dispatch Portal</span>
             </div>
         </aside>
 
-        <!-- ==================== RIGHT FORM COLUMN ==================== -->
+        <!-- Right Sign-In Column -->
         <main class="auth-pane">
+            <div class="mobile-login-hero">
+                <div class="brand-logo-badge">
+                    <img src="/static/img/logo.png" alt="Smart Scan Logo" style="width: 100%; height: 100%; object-fit: contain;">
+                </div>
+                <div>
+                    <div class="mobile-login-hero-title">Smart Scan</div>
+                    <div class="mobile-login-hero-sub">Handwritten memos to verified ERP ledgers</div>
+                </div>
+            </div>
             <div class="auth-card-inner">
-                
                 <div class="auth-header">
-                    <div style="display: inline-flex; align-items: center; gap: 8px; margin-bottom: 12px;">
-                        <img src="/static/img/logo.png" alt="SetuSync" style="width: 32px; height: 32px; object-fit: contain;">
-                        <span style="font-family: 'Outfit', sans-serif; font-weight: 700; font-size: 18px; color: #0f172a; letter-spacing: -0.3px;">SetuSync</span>
+                    <div class="auth-brand-row">
+                        <img src="/static/img/logo.png" alt="Smart Scan" style="width: 28px; height: 28px; object-fit: contain;">
+                        <span style="font-weight: 600; font-size: 16px; color: #171912;">Smart Scan</span>
                     </div>
                     <h1>Sign In</h1>
-                    <p>Enter your credentials to access the SetuSync portal.</p>
+                    <p>Enter your credentials to access the dispatch ledger</p>
                 </div>
-
 
                 {% if error %}
                 <div class="alert-error-box">
@@ -633,14 +690,13 @@
                 </div>
                 {% endif %}
 
-                <!-- Unified Login Form (Both Admin & Client) -->
                 <form method="post" action="/login" id="loginForm">
                     <div class="form-field">
                         <label class="field-label" for="username">Username</label>
                         <div class="input-icon-wrapper">
                             <i data-lucide="user" class="leading-icon"></i>
-                            <input type="text" id="username" name="username" class="form-input-styled" 
-                                   placeholder="Enter username" required autofocus autocomplete="username">
+                            <input type="text" id="username" name="username" class="form-input-styled"
+                                   placeholder="Username" required autofocus autocomplete="username">
                         </div>
                     </div>
 
@@ -648,10 +704,10 @@
                         <label class="field-label" for="password">Password</label>
                         <div class="input-icon-wrapper">
                             <i data-lucide="lock" class="leading-icon"></i>
-                            <input type="password" id="password" name="password" class="form-input-styled" 
-                                   placeholder="Enter password" required autocomplete="current-password">
-                            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility()" title="Show/Hide Password" aria-label="Toggle password visibility">
-                                <i data-lucide="eye" id="eyeIcon" style="width: 15px; height: 15px;"></i>
+                            <input type="password" id="password" name="password" class="form-input-styled"
+                                   placeholder="Password" required autocomplete="current-password">
+                            <button type="button" class="pw-toggle-btn" onclick="togglePasswordVisibility()" title="Show or hide password" aria-label="Toggle password visibility">
+                                <i data-lucide="eye" id="eyeIcon" style="width: 16px; height: 16px;"></i>
                             </button>
                         </div>
                     </div>
@@ -670,39 +726,19 @@
                 </form>
 
                 <div class="auth-footer">
-                    <p>Protected by 256-bit enterprise session encryption.</p>
-                    <div style="margin-top: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px;">
-                        <span style="color: #64748b;">Architected by</span>
-                        <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: #0f172a; font-weight: 700;">
-                            <img src="/static/img/setu-logo-vector.svg" alt="SetuOps" style="height: 16px; width: 16px; object-fit: contain;">
-                            <span>SetuOps</span>
-                        </a>
-                        <span style="color: #cbd5e1;">&bull;</span>
-                        <a href="https://setuops.xyz" target="_blank" rel="noopener noreferrer" style="color: #2563eb; text-decoration: none; font-weight: 600;">setuops.xyz</a>
-                    </div>
+                    <span>Smart Scan dispatch portal</span>
                 </div>
             </div>
         </main>
     </div>
 
     <script>
-        // Initialize Lucide Icons
         document.addEventListener('DOMContentLoaded', () => {
             if (window.lucide && typeof window.lucide.createIcons === 'function') {
                 window.lucide.createIcons();
             }
         });
 
-        // Quick Role Autofill
-        function fillRole(username, password) {
-            const userField = document.getElementById('username');
-            const pwField = document.getElementById('password');
-            userField.value = username;
-            pwField.value = password;
-            userField.focus();
-        }
-
-        // Toggle Password Visibility
         function togglePasswordVisibility() {
             const pwField = document.getElementById('password');
             const eyeIcon = document.getElementById('eyeIcon');
@@ -718,7 +754,6 @@
             }
         }
 
-        // Smooth Button Feedback on Submit
         document.getElementById('loginForm').addEventListener('submit', function() {
             const btn = document.getElementById('submitBtn');
             btn.disabled = true;
@@ -726,6 +761,12 @@
             btn.style.opacity = '0.9';
             btn.style.cursor = 'wait';
         });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js').catch(() => {});
+            });
+        }
     </script>
 </body>
 </html>
