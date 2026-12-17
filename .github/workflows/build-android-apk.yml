@@ -41,11 +41,14 @@ jobs:
           gradle-version: "8.10.2"
 
       - name: Decode release keystore (if configured)
-        if: ${{ secrets.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         shell: bash
         run: |
-          echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > android-app/release.keystore
-          echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/android-app/release.keystore" >> "$GITHUB_ENV"
+          if [[ -n "$KEYSTORE_BASE64" ]]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android-app/release.keystore
+            echo "KEYSTORE_FILE=$GITHUB_WORKSPACE/android-app/release.keystore" >> "$GITHUB_ENV"
+          fi
 
       - name: Resolve version and server URL
         id: meta
