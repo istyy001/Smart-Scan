@@ -812,6 +812,11 @@ table {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    transition: background-color 120ms var(--ease-snappy);
+}
+
+.app-list-item:active {
+    background-color: var(--bg-raised);
 }
 
 .app-list-item:last-child {
@@ -1421,6 +1426,10 @@ tbody tr:last-child td {
     }
     .mobile-nav-item.active {
         color: var(--primary);
+        font-weight: 600;
+    }
+    .mobile-nav-item.active [data-lucide] {
+        stroke-width: 2;
     }
     .mobile-nav-item.primary-scan {
         color: var(--primary);

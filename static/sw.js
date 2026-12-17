@@ -1,5 +1,5 @@
 /* Smart Scan Service Worker - App Shell & Static Caching */
-const CACHE_NAME = 'smart-scan-v3';
+const CACHE_NAME = 'smart-scan-v4';
 const STATIC_ASSETS = [
     '/static/css/style.css?v=4.1',
     '/static/js/lucide.min.js',
