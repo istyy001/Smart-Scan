@@ -11,9 +11,9 @@ on:
   workflow_dispatch:
     inputs:
       server_url:
-        description: "Default live server URL baked into APK (leave blank to enter in-app on first launch)"
+        description: "Default live server URL baked into APK"
         required: false
-        default: ""
+        default: "https://smart-scan-w3kh.onrender.com"
       version_name:
         description: "App version name (e.g. 1.2.0)"
         required: false
@@ -58,7 +58,7 @@ jobs:
             echo "version_name=${{ github.event.inputs.version_name || '1.2.0' }}" >> "$GITHUB_OUTPUT"
           fi
           echo "version_code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
-          echo "server_url=${{ github.event.inputs.server_url || vars.APP_SERVER_URL || '' }}" >> "$GITHUB_OUTPUT"
+          echo "server_url=${{ github.event.inputs.server_url || vars.APP_SERVER_URL || 'https://smart-scan-w3kh.onrender.com' }}" >> "$GITHUB_OUTPUT"
 
       - name: Build Android Release and Debug APKs
         working-directory: android-app

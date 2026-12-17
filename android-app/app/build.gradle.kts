@@ -5,7 +5,7 @@ plugins {
 
 val appVersionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 1
 val appVersionName = (project.findProperty("versionName") as String?) ?: "1.2.0"
-val defaultServerUrl = (project.findProperty("serverUrl") as String?) ?: ""
+val defaultServerUrl = (project.findProperty("serverUrl") as String?) ?: "https://smart-scan-w3kh.onrender.com"
 
 val keystorePath = System.getenv("KEYSTORE_FILE")
 val keystorePassword = System.getenv("KEYSTORE_PASSWORD")
